@@ -9330,6 +9330,13 @@ function licDeviceCode(state) {
   return 'MYC-' + licFormatCode(licHash(licDeviceSeed() + '|' + (state.installDate || '')));
 }
 
+/* ---------- پلتفرم لایسنس چندمحصولی ---------- */
+const LIC_PRODUCTS = {
+  MC: { name: 'MyC', prefix: 'MYC', secret: 'MyC-2026-KARANE-MANDEGAR' }
+};
+
+const LIC_DEFAULT_PRODUCT = 'MC';
+
 /* دوره‌های تمدید: کد → ماه */
 const LIC_TERMS = {
   M1: 1, M3: 3, M6: 6,
@@ -9346,22 +9353,66 @@ const LIC_TERM_LABEL = {
   Y1: 'یک سال', Y2: 'دو سال', Y3: 'سه سال', Y5: 'پنج سال'
 };
 
+/* محصول از روی پیشوند کد دستگاه */
+function licProductOf(deviceCode) {
+  const raw = String(deviceCode || '').toUpperCase();
+
+  for (const id of Object.keys(LIC_PRODUCTS)) {
+    const pr = LIC_PRODUCTS[id];
+    if (raw.startsWith(pr.prefix + '-')) return id;
+  }
+
+  return LIC_DEFAULT_PRODUCT;
+}
+
+/* مدت به روز */
+function licTermDays(term) {
+  if (LIC_TERM_DAYS[term]) return LIC_TERM_DAYS[term];
+
+  if (/^D[0-9A-Z]{3}$/.test(term)) {
+    const n = parseInt(term.slice(1), 36);
+    if (n > 0 && n <= 3650) return n;
+  }
+
+  return 365;
+}
+
+function licTermText(term) {
+  if (LIC_TERM_LABEL[term]) return LIC_TERM_LABEL[term];
+  if (/^D[0-9A-Z]{3}$/.test(term)) return fa(licTermDays(term)) + ' روز';
+  return 'یک سال';
+}
+
+/* ساخت کلید: MYC-Y1-XXXX-XXXX-XXXX */
 function licMakeKey(deviceCode, term) {
-  const t = LIC_TERMS[term] ? term : 'Y1';
-  return t + '-' + licFormatCode(licHash(String(deviceCode).toUpperCase() + '|' + t + '|' + LIC.SECRET));
+  const code = String(deviceCode || '').toUpperCase();
+  const pid = licProductOf(code);
+  const pr = LIC_PRODUCTS[pid] || LIC_PRODUCTS[LIC_DEFAULT_PRODUCT];
+  const t = (LIC_TERMS[term] || /^D[0-9A-Z]{3}$/.test(term)) ? term : 'Y1';
+
+  const sig = licFormatCode(licHash(code + '|' + t + '|' + pr.secret));
+
+  return pr.prefix + '-' + t + '-' + sig;
 }
 
 /* تجزیهٔ کلید: پشتیبانی از کلید قدیمی بدون دوره */
+/* تجزیهٔ کلید: نسخهٔ ۲ (محصول-دوره-امضا) + نسخهٔ ۱ */
 function licParseKey(input) {
   const raw = String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-  for (const t of Object.keys(LIC_TERMS)) {
-    if (raw.startsWith(t) && raw.length > 2) {
-      return { term: t, hash: raw.slice(t.length) };
-    }
+  let pid = LIC_DEFAULT_PRODUCT;
+  let body = raw;
+
+  for (const id of Object.keys(LIC_PRODUCTS)) {
+    const pr = LIC_PRODUCTS[id];
+    if (body.startsWith(pr.prefix)) { pid = id; body = body.slice(pr.prefix.length); break; }
   }
 
-  return { term: 'Y1', hash: raw };
+  const m = body.match(/^(M1|M3|M6|Y1|Y2|Y3|Y5|D[0-9A-Z]{3})/);
+
+  if (m) return { product: pid, term: m[1], hash: body.slice(m[1].length) };
+
+  return { product: pid, term: 'Y1', hash: body };
 }
 
 /* ---------- وضعیت ---------- */
@@ -9569,14 +9620,14 @@ function licApplyKey(input, onErr, onOk) {
   if (!parsed.hash) { onErr && onErr('کد را وارد کن'); return; }
 
   const expected = licMakeKey(inf.deviceCode, parsed.term);
-  const expectedHash = expected.split('-').slice(1).join('');
+  const expectedHash = expected.split('-').slice(2).join('');
 
   if (parsed.hash.replace(/[^A-Z0-9]/g, '') !== expectedHash.replace(/[^A-Z0-9]/g, '')) {
     onErr && onErr('کد نامعتبر است');
     return;
   }
 
-  const days = LIC_TERM_DAYS[parsed.term] || 365;
+  const days = licTermDays(parsed.term);
   inf.state.licensedUntil = Math.max(Date.now(), inf.state.licensedUntil || 0) + days * 86400000;
   inf.state.tamper = false;
   licSave(inf.state);
@@ -9585,7 +9636,7 @@ function licApplyKey(input, onErr, onOk) {
 
   licDialog(
     (nm ? nm + ' جان، ' : '') + 'تمدید انجام شد ✅',
-    '<p>دورهٔ تمدید: <b>' + (LIC_TERM_LABEL[parsed.term] || 'یک سال') + '</b></p>' +
+    '<p>دورهٔ تمدید: <b>' + licTermText(parsed.term) + '</b></p>' +
     '<p>نسخهٔ شما تا <b>' + licEndLabel(inf.state.licensedUntil) + '</b> فعال شد.</p>' +
     '<p class="lic-hint">' + LIC.ORG + '</p>',
     [{ t: 'عالی', primary: true }]
