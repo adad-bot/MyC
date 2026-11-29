@@ -546,6 +546,7 @@ function endLock() {
 
   try {
     licInit();
+    if (LIC_STATE && !LIC_STATE.trialStart) { LIC_STATE.trialStart = Date.now(); licSave(LIC_STATE); }
     const inf0 = licInfo();
     if (inf0.tamper || inf0.expired) {
       setTimeout(() => { try { licBlock(); } catch (e) { } }, 400);
@@ -6930,6 +6931,39 @@ $('settingsBtn').addEventListener('click', openSettings);
 if ($('renewFooter')) $('renewFooter').addEventListener('click', () => { try { openRenewal(); } catch (e) { } });
 if ($('homeRenew')) $('homeRenew').addEventListener('click', () => { try { openRenewal(); } catch (e) { } });
 
+/* دکمه‌های صفحهٔ تمدید — delegation مستقل از ترتیب DOM */
+document.addEventListener('click', ev => {
+  const t = ev.target;
+  if (!t || !t.id) return;
+
+  if (t.id === 'rnApply') {
+    const err = $('rnErr');
+    err.textContent = '';
+    err.classList.remove('on');
+
+    licApplyKey($('rnKey').value, m => {
+      err.textContent = m;
+      err.classList.add('on');
+    }, () => { });
+    return;
+  }
+
+  if (t.id === 'rnCopy') { licCopyCode(); return; }
+
+  if (t.id === 'rnClose') {
+    try { $('renewDlg').close(); } catch (e) { }
+    return;
+  }
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target && ev.target.id === 'rnKey') {
+    ev.preventDefault();
+    const btn = $('rnApply');
+    if (btn) btn.click();
+  }
+});
+
 const ICON_LOCKED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
 const ICON_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.3-2.1"/></svg>';
 
@@ -7007,7 +7041,7 @@ function openSettings() {
   $('fxChk').checked = st.fx !== false;
   if ($('sharpChk')) $('sharpChk').checked = st.docSharpen === true;
   if ($('userName')) $('userName').value = st.name || '';
-  try { licRefreshBox(); } catch (e) { /* */ }
+  /* اطلاعات تمدید در صفحهٔ تمدید است */
   if ($('welcomeChk')) $('welcomeChk').checked = st.welcome !== false;
   if ($('scrollChk')) $('scrollChk').checked = st.scrollHint !== false;
   if ($('tapHintChk')) $('tapHintChk').checked = st.tapHint !== false;
@@ -9438,6 +9472,7 @@ function licInit() {
   if (!st) {
     st = {
       installDate: new Date().toISOString(),
+      trialStart: 0,
       lastSeen: Date.now(),
       licensedUntil: 0,
       welcomed: false,
@@ -9463,7 +9498,8 @@ function licInit() {
 
 function licInfo() {
   const st = LIC_STATE || licInit();
-  const end = st.licensedUntil || (new Date(st.installDate).getTime() + LIC.TRIAL_DAYS * 86400000);
+  const start = st.trialStart || new Date(st.installDate).getTime();
+  const end = st.licensedUntil || (start + LIC.TRIAL_DAYS * 86400000);
   const left = Math.ceil((end - Date.now()) / 86400000);
 
   return {
@@ -9527,13 +9563,13 @@ function licWelcome() {
     (nm ? nm + ' جان، خوش آمدی 👋' : 'خوش آمدی 👋'),
     '<p>این نرم‌افزار از امروز به مدت <b>' + fa(LIC.TRIAL_DAYS) + ' روز رایگان</b> در اختیار توست.</p>' +
     '<p class="lic-end">پایان دورهٔ رایگان: <b>' + licEndLabel(inf.end) + '</b></p>' +
-    '<p class="lic-hint">اگر از برنامه راضی بودی، از بخش «تنظیمات → تمدید نرم‌افزار» اشتراک را فعال کن.</p>' +
+    '<p class="lic-hint">برای تمدید، از منوی «تمدید نرم‌افزار» در پایین صفحه استفاده کن.</p>' +
     '<div class="lic-contact"><div class="lic-contact-t">تماس برای تمدید</div>' +
     '<a class="lic-mail" dir="ltr" href="' + licMailto(licDeviceCode(inf.state)) + '">' + LIC.EMAIL + '</a>' +
     '<div class="lic-org">' + LIC.ORG + '</div></div>',
     [
       { t: 'شروع استفاده', primary: true },
-      { t: 'رفتن به تنظیمات', fn: () => { try { openSettings(); } catch (e) { } } }
+      { t: 'صفحهٔ تمدید', fn: () => { try { openRenewal(); } catch (e) { } } }
     ]
   );
 
@@ -9542,10 +9578,9 @@ function licWelcome() {
 }
 
 function licEndLabel(ms) {
-  const j = d2j(j2d(new Date(ms).getFullYear(), 1, 1));
   const d = new Date(ms);
-  const jj = d2j(j2d(d.getFullYear(), d.getMonth() + 1, d.getDate()));
-  return fa(jj.jd) + ' ' + MONTHS[jj.jm - 1] + ' ' + fa(jj.jy);
+  const j = d2j(g2d(d.getFullYear(), d.getMonth() + 1, d.getDate()));
+  return fa(j.jd) + ' ' + MONTHS[j.jm - 1] + ' ' + fa(j.jy);
 }
 
 /* هشدار روزانه (دو بار در روز) در هفت روز آخر */
@@ -9577,7 +9612,7 @@ function licWarnIfNeeded() {
       '<p>دورهٔ رایگان تو در <b>' + licEndLabel(inf.end) + '</b> به پایان می‌رسد.</p>' +
       '<p class="lic-hint">برای ادامهٔ استفاده، از «تنظیمات → تمدید نرم‌افزار» کد دستگاه را برای پشتیبانی بفرست.</p>',
       [
-        { t: 'تمدید از تنظیمات', primary: true, fn: () => { try { openSettings(); } catch (e) { } } },
+        { t: 'تمدید نرم‌افزار', primary: true, fn: () => { try { openRenewal(); } catch (e) { } } },
         { t: 'ارسال ایمیل تمدید', fn: () => { try { location.href = licMailto(inf.deviceCode); } catch (e) { } } },
         { t: 'بعداً' }
       ]
@@ -9585,119 +9620,134 @@ function licWarnIfNeeded() {
   }, 900);
 }
 
-/* صفحهٔ قفل هنگام انقضا */
-function licBlock() {
+/* ================= صفحهٔ تمدید ================= */
+function licSetStatus() {
   const inf = licInfo();
-  const nm = userName();
+  const el = $('rnStatus');
+  if (!el) return;
 
-  const overlay = document.createElement('div');
-  overlay.className = 'lic-block';
-  overlay.innerHTML =
-    '<div class="lic-block-in">' +
-    '<div class="lic-icon">⏳</div>' +
-    '<h2>' + (nm ? nm + ' جان، ' : '') + 'دورهٔ رایگان به پایان رسید</h2>' +
-    '<p>برای ادامهٔ استفاده، کد دستگاه را برای پشتیبانی بفرست و کد تمدید را وارد کن.</p>' +
-    '<div class="lic-code">کد دستگاه: <b dir="ltr">' + inf.deviceCode + '</b></div>' +
-    '<div class="lic-contact">' +
-    '  <div class="lic-contact-t">برای تمدید، کد دستگاه را برای ما بفرستید</div>' +
-    '  <a class="lic-mail" dir="ltr" href="' + licMailto(inf.deviceCode) + '">' + LIC.EMAIL + '</a>' +
-    '  <div class="lic-org">' + LIC.ORG + '</div>' +
-    '</div>' +
-    '<button type="button" class="btn block" id="licBlockMail">ارسال ایمیل تمدید</button>' +
-    '<input id="licBlockKey" dir="ltr" placeholder="کد تمدید">' +
-    '<button type="button" class="btn primary block" id="licBlockApply">فعال‌سازی</button>' +
-    '<div class="lic-err" id="licBlockErr"></div>' +
-    '</div>';
+  const end = licEndLabel(inf.end);
 
-  document.body.appendChild(overlay);
-
-  const apply = () => licApplyKey(document.getElementById('licBlockKey').value, msg => {
-    document.getElementById('licBlockErr').textContent = msg;
-  }, ok => { if (ok) overlay.remove(); });
-
-  document.getElementById('licBlockApply').addEventListener('click', apply);
-
-  const mailBtn = document.getElementById('licBlockMail');
-  if (mailBtn) mailBtn.addEventListener('click', () => {
-    try { location.href = licMailto(inf.deviceCode); } catch (e) { /* */ }
-  });
+  if (inf.tamper) {
+    el.innerHTML = '<b class="bad">ساعت سیستم تغییر کرده است.</b> <span>برای رفع مشکل با پشتیبانی تماس بگیرید.</span>';
+  } else if (inf.expired) {
+    el.innerHTML = '<b class="bad">اعتبار نرم‌افزار تمام شده است.</b> <span>برای ادامهٔ استفاده، کد تمدید را وارد کنید.</span>';
+  } else {
+    el.innerHTML = '<span>تا تاریخ</span> <b>' + end + '</b> <span>این نرم‌افزار اعتبار دارد.</span>' +
+      '<i>' + fa(inf.daysLeft) + ' روز باقی مانده</i>';
+  }
 }
 
-/* فعال‌سازی کد */
+function licCopyCode() {
+  const txt = ($('rnCode') && $('rnCode').textContent) || '';
+  const done = () => toast('کد دستگاه کپی شد');
+
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      done();
+    } catch (e) {
+      toast('کپی نشد؛ کد را دستی انتخاب کنید');
+    }
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done).catch(fallback);
+  } else fallback();
+}
+
+function openRenewal() {
+  const inf = licInfo();
+
+  $('rnCode').textContent = inf.deviceCode;
+  $('rnErr').textContent = '';
+  $('rnErr').classList.remove('on');
+  $('rnKey').value = '';
+
+  const mail = $('rnMail');
+  if (mail) mail.href = licMailto(inf.deviceCode);
+
+  licSetStatus();
+
+  try { $('renewDlg').showModal(); } catch (e) { }
+}
+
 function licApplyKey(input, onErr, onOk) {
   const inf = licInfo();
   const parsed = licParseKey(input);
 
-  if (!parsed.hash) { onErr && onErr('کد را وارد کن'); return; }
+  if (!parsed.hash) { onErr && onErr('کد را وارد کنید'); return; }
 
   const expected = licMakeKey(inf.deviceCode, parsed.term);
   const expectedHash = expected.split('-').slice(2).join('');
 
   if (parsed.hash.replace(/[^A-Z0-9]/g, '') !== expectedHash.replace(/[^A-Z0-9]/g, '')) {
-    onErr && onErr('کد نامعتبر است');
+    inf.state.badKeys = (inf.state.badKeys || 0) + 1;
+    licSave(inf.state);
+
+    if (inf.state.badKeys >= 5) {
+      licFatal();
+      onErr && onErr('کد اشتباه است. تعداد تلاش‌ها تمام شد.');
+      return;
+    }
+
+    onErr && onErr('کد وارد شده اشتباه است — ' + fa(5 - inf.state.badKeys) + ' تلاش دیگر باقی مانده');
     return;
   }
 
+  inf.state.badKeys = 0;
+
   const days = licTermDays(parsed.term);
-  inf.state.licensedUntil = Math.max(Date.now(), inf.state.licensedUntil || 0) + days * 86400000;
+  const base2 = Math.max(Date.now(), inf.state.licensedUntil || 0);
+  inf.state.licensedUntil = base2 + days * 86400000;
   inf.state.tamper = false;
   licSave(inf.state);
 
   const nm = userName();
 
+  try { $('renewDlg').close(); } catch (e) { }
+
   licDialog(
-    (nm ? nm + ' جان، ' : '') + 'تمدید انجام شد ✅',
-    '<p>دورهٔ تمدید: <b>' + licTermText(parsed.term) + '</b></p>' +
-    '<p>نسخهٔ شما تا <b>' + licEndLabel(inf.state.licensedUntil) + '</b> فعال شد.</p>' +
+    (nm ? nm + ' جان، تبریک 🎉' : 'تبریک 🎉'),
+    '<p>نرم‌افزار شما به مدت <b>' + licTermText(parsed.term) + '</b> (' + fa(days) + ' روز) تمدید شد.</p>' +
+    '<p>اعتبار تا تاریخ <b>' + licEndLabel(inf.state.licensedUntil) + '</b></p>' +
     '<p class="lic-hint">' + LIC.ORG + '</p>',
     [{ t: 'عالی', primary: true }]
   );
 
   onOk && onOk(true);
-  licRefreshBox();
 }
 
-/* ---------- جعبهٔ تنظیمات ---------- */
-/* ================= باز کردن بخش تمدید ================= */
-function openRenewal() {
-  try {
-    if (!$('settingsDlg').open) openSettings();
-  } catch (e) { /* */ }
+function licFatal() {
+  const overlay = document.createElement('div');
+  overlay.className = 'lic-block';
+  overlay.innerHTML =
+    '<div class="lic-block-in">' +
+    '<div class="lic-icon">⛔</div>' +
+    '<h2>دسترسی مسدود شد</h2>' +
+    '<p>پنج بار کد اشتباه وارد شد. برای ادامه، نرم‌افزار را حذف و دوباره نصب کنید یا با پشتیبانی تماس بگیرید.</p>' +
+    '<div class="lic-contact"><div class="lic-contact-t">پشتیبانی</div>' +
+    '<a class="lic-mail" dir="ltr" href="mailto:' + LIC.EMAIL + '">' + LIC.EMAIL + '</a>' +
+    '<div class="lic-org">' + LIC.ORG + '</div></div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
 
-  setTimeout(() => {
-    try {
-      const box = $('licBox');
-      if (!box) return;
-
-      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      box.classList.add('lic-flash');
-      setTimeout(() => box.classList.remove('lic-flash'), 1600);
-
-      const inp = $('licKeyInput');
-      if (inp) setTimeout(() => { try { inp.focus(); } catch (e) { } }, 500);
-    } catch (e) { /* */ }
-  }, 350);
+function licBlock() {
+  openRenewal();
+  const st = $('rnStatus');
+  if (st) st.classList.add('rn-expired');
 }
 
 function licRefreshBox() {
-  if (!S.d) return;
-
-  const inf = licInfo();
-
-  const st = $('licState'), left = $('licLeft'), end = $('licEnd'), code = $('licCode');
-  if (!st) return;
-
-  if (inf.tamper) { st.textContent = 'قفل (تغییر ساعت)'; st.className = 'lic-v bad'; }
-  else if (inf.expired) { st.textContent = 'منقضی'; st.className = 'lic-v bad'; }
-  else if (inf.licensed) { st.textContent = 'فعال'; st.className = 'lic-v good'; }
-  else { st.textContent = 'دورهٔ رایگان'; st.className = 'lic-v'; }
-
-  const bEl = $('licBuild');
-  if (bEl) bEl.textContent = BUILD_TAG;
-
-  left.textContent = inf.expired ? '۰ روز' : (fa(inf.daysLeft) + ' روز');
-  end.textContent = licEndLabel(inf.end);
-  code.textContent = inf.deviceCode;
+  /* اطلاعات تمدید فقط در صفحهٔ تمدید نمایش داده می‌شود */
 }
 
 try {

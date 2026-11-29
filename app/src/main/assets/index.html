@@ -53,7 +53,7 @@
     <button class="logo" id="aboutBtn" aria-label="دربارهٔ MyC"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 45V21l15 15 15-15v24" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="50" width="26" height="4.2" rx="2.1" fill="#fff"/></svg></button>
     <div id="titleWrap" style="cursor:pointer">
       <h1>MyC</h1>
-      <p class="sub brand-sub">KARANEH SEC TECH · گروه فناوری و امنیت کرانه</p>
+      <p class="sub brand-sub">گروه فناوری و امنیت کرانه</p>
     </div>
     <div class="spacer"></div>
     <button class="iconbtn" id="lockBtn" aria-label="قفل">
@@ -83,7 +83,7 @@
 <div class="home-renew" id="homeRenew">
   <button type="button" class="home-renew-btn">
     <span>تمدید نرم‌افزار</span>
-    <b>KARANEH SEC TECH</b>
+    <b>گروه فناوری و امنیت کرانه</b>
   </button>
 </div>
 <nav class="nav">
@@ -535,40 +535,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
     </div>
     <h2 style="text-align:center">تنظیمات</h2>
-    <div id="licBox" class="lic-box">
-      <div class="lic-row">
-        <span class="lic-k">ساخت</span>
-        <span class="lic-v" id="licBuild">—</span>
-      </div>
-      <div class="lic-row">
-        <span class="lic-k">وضعیت نسخه</span>
-        <span class="lic-v" id="licState">—</span>
-      </div>
-      <div class="lic-row">
-        <span class="lic-k">زمان باقی‌مانده</span>
-        <span class="lic-v" id="licLeft">—</span>
-      </div>
-      <div class="lic-row">
-        <span class="lic-k">تاریخ پایان</span>
-        <span class="lic-v" id="licEnd">—</span>
-      </div>
 
-      <div class="lic-code">کد دستگاه (برای تیم پشتیبانی):
-        <b id="licCode" dir="ltr">—</b>
-        <button type="button" class="lic-copy" id="licCopy">کپی</button>
-      </div>
-
-      <div class="lic-contact">
-        <div class="lic-contact-t">برای تمدید، کد دستگاه را برای ما بفرستید</div>
-        <a class="lic-mail" id="licMail" dir="ltr" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>
-        <div class="lic-org">گروه فناوری و امنیت کرانه</div>
-      </div>
-
-      <div class="lic-renew">
-        <input id="licKeyInput" dir="ltr" placeholder="کد تمدید را وارد کن">
-        <button type="button" class="btn primary" id="licApply">فعال‌سازی</button>
-      </div>
-    </div>
     <div class="row-btns" style="align-items:center;gap:6px">
       <input id="userName" placeholder="نام شما" style="flex:1;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-family:inherit;font-size:12.5px">
       <button type="button" class="btn" id="userNameSave" style="flex:0 0 auto">ذخیرهٔ نام</button>
@@ -930,6 +897,40 @@
   <button type="button" id="scrollUp" aria-label="بالا">↑</button>
   <button type="button" id="scrollDown" aria-label="پایین">↓</button>
 </div>
+
+<dialog id="renewDlg" class="renew-dlg">
+  <form method="dialog">
+    <div class="rn-hero">
+      <div class="rn-badge">M</div>
+      <div class="rn-brand">گروه فناوری و امنیت کرانه</div>
+    </div>
+
+    <h2 class="rn-title">تمدید نرم‌افزار</h2>
+
+    <div class="rn-status" id="rnStatus">—</div>
+
+    <div class="rn-code">
+      <div class="rn-code-k">کد دستگاه شما</div>
+      <div class="rn-code-row">
+        <b id="rnCode" dir="ltr">—</b>
+        <button type="button" class="rn-copy" id="rnCopy">کپی</button>
+      </div>
+      <div class="rn-hint">این کد را برای پشتیبانی بفرستید تا کد تمدید را دریافت کنید.</div>
+    </div>
+
+    <div class="rn-mail">
+      <a id="rnMail" dir="ltr" href="#">Karaneh.SecTech@mail.ir</a>
+    </div>
+
+    <label class="rn-label">کد تمدید</label>
+    <input id="rnKey" dir="ltr" placeholder="MYC-Y1-XXXX-XXXX-XXXX" autocomplete="off">
+
+    <div class="rn-err" id="rnErr"></div>
+
+    <button type="button" class="btn primary block" id="rnApply">فعال‌سازی</button>
+    <button type="button" class="btn block" id="rnClose">بستن</button>
+  </form>
+</dialog>
 </body>
 </html>
 
