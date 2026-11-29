@@ -9163,8 +9163,38 @@ function licDeviceCode(state) {
   return 'MYC-' + licFormatCode(licHash(licDeviceSeed() + '|' + (state.installDate || '')));
 }
 
-function licMakeKey(deviceCode) {
-  return licFormatCode(licHash(String(deviceCode).toUpperCase() + '|' + LIC.SECRET));
+/* دوره‌های تمدید: کد → ماه */
+const LIC_TERMS = {
+  M1: 1, M3: 3, M6: 6,
+  Y1: 12, Y2: 24, Y3: 36, Y5: 60
+};
+
+const LIC_TERM_DAYS = {
+  M1: 30, M3: 90, M6: 180,
+  Y1: 365, Y2: 730, Y3: 1095, Y5: 1825
+};
+
+const LIC_TERM_LABEL = {
+  M1: 'یک ماه', M3: 'سه ماه', M6: 'شش ماه',
+  Y1: 'یک سال', Y2: 'دو سال', Y3: 'سه سال', Y5: 'پنج سال'
+};
+
+function licMakeKey(deviceCode, term) {
+  const t = LIC_TERMS[term] ? term : 'Y1';
+  return t + '-' + licFormatCode(licHash(String(deviceCode).toUpperCase() + '|' + t + '|' + LIC.SECRET));
+}
+
+/* تجزیهٔ کلید: پشتیبانی از کلید قدیمی بدون دوره */
+function licParseKey(input) {
+  const raw = String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+  for (const t of Object.keys(LIC_TERMS)) {
+    if (raw.startsWith(t) && raw.length > 2) {
+      return { term: t, hash: raw.slice(t.length) };
+    }
+  }
+
+  return { term: 'Y1', hash: raw };
 }
 
 /* ---------- وضعیت ---------- */
@@ -9367,18 +9397,20 @@ function licBlock() {
 /* فعال‌سازی کد */
 function licApplyKey(input, onErr, onOk) {
   const inf = licInfo();
-  const code = String(input || '').trim().toUpperCase();
+  const parsed = licParseKey(input);
 
-  if (!code) { onErr && onErr('کد را وارد کن'); return; }
+  if (!parsed.hash) { onErr && onErr('کد را وارد کن'); return; }
 
-  const expected = licMakeKey(inf.deviceCode);
+  const expected = licMakeKey(inf.deviceCode, parsed.term);
+  const expectedHash = expected.split('-').slice(1).join('');
 
-  if (code.replace(/[^A-Z0-9]/g, '') !== expected.replace(/[^A-Z0-9]/g, '')) {
+  if (parsed.hash.replace(/[^A-Z0-9]/g, '') !== expectedHash.replace(/[^A-Z0-9]/g, '')) {
     onErr && onErr('کد نامعتبر است');
     return;
   }
 
-  inf.state.licensedUntil = Math.max(Date.now(), inf.state.licensedUntil || 0) + 365 * 86400000;
+  const days = LIC_TERM_DAYS[parsed.term] || 365;
+  inf.state.licensedUntil = Math.max(Date.now(), inf.state.licensedUntil || 0) + days * 86400000;
   inf.state.tamper = false;
   licSave(inf.state);
 
@@ -9386,6 +9418,7 @@ function licApplyKey(input, onErr, onOk) {
 
   licDialog(
     (nm ? nm + ' جان، ' : '') + 'تمدید انجام شد ✅',
+    '<p>دورهٔ تمدید: <b>' + (LIC_TERM_LABEL[parsed.term] || 'یک سال') + '</b></p>' +
     '<p>نسخهٔ شما تا <b>' + licEndLabel(inf.state.licensedUntil) + '</b> فعال شد.</p>' +
     '<p class="lic-hint">' + LIC.ORG + '</p>',
     [{ t: 'عالی', primary: true }]
