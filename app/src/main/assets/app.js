@@ -2286,7 +2286,7 @@ function exportReportWord3(type, sub) {
     '<tr style="font-weight:bold;background:#f3f4f6"><td colspan="3">جمع</td>' +
     '<td align="center">' + data.total.toLocaleString('fa-IR') + '</td></tr>' +
     '</table>' +
-    '<p style="margin-top:18px;font-size:9pt;color:#888;text-align:center">MyC — گروه فناوری و امنیت کرانه</p>' +
+    '<p style="margin-top:18px;font-size:9pt;color:#888;text-align:center">MyC — KARANEH SEC TECH — گروه فناوری و امنیت کرانه</p>' +
     '</body></html>';
 
   const name = 'MyC-report-' + type + '-' + Date.now() + '.doc';
@@ -6921,6 +6921,9 @@ function fabAdd() {
 
 $('settingsBtn').addEventListener('click', openSettings);
 
+if ($('renewFooter')) $('renewFooter').addEventListener('click', () => { try { openRenewal(); } catch (e) { } });
+if ($('homeRenew')) $('homeRenew').addEventListener('click', () => { try { openRenewal(); } catch (e) { } });
+
 const ICON_LOCKED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
 const ICON_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.3-2.1"/></svg>';
 
@@ -9253,8 +9256,10 @@ const LIC = {
   TRIAL_DAYS: 30,
   WARN_DAYS: 7,
   SECRET: 'MyC-2026-KARANE-MANDEGAR',
-  EMAIL: 'Software.Renewal.org@gmail.com',
-  ORG: 'گروه فناوری و امنیت کرانه'
+  EMAIL: 'Karaneh.SecTech@mail.ir',
+  ORG: 'گروه فناوری و امنیت کرانه',
+  BRAND_EN: 'KARANEH SEC TECH',
+  TAGLINE: 'فناوری هوشمند، آینده امن'
 };
 
 /* لینک ایمیل تمدید با متن آماده */
@@ -9647,6 +9652,27 @@ function licApplyKey(input, onErr, onOk) {
 }
 
 /* ---------- جعبهٔ تنظیمات ---------- */
+/* ================= باز کردن بخش تمدید ================= */
+function openRenewal() {
+  try {
+    if (!$('settingsDlg').open) openSettings();
+  } catch (e) { /* */ }
+
+  setTimeout(() => {
+    try {
+      const box = $('licBox');
+      if (!box) return;
+
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box.classList.add('lic-flash');
+      setTimeout(() => box.classList.remove('lic-flash'), 1600);
+
+      const inp = $('licKeyInput');
+      if (inp) setTimeout(() => { try { inp.focus(); } catch (e) { } }, 500);
+    } catch (e) { /* */ }
+  }, 350);
+}
+
 function licRefreshBox() {
   if (!S.d) return;
 
