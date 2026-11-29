@@ -1670,6 +1670,7 @@ $('qrFile').addEventListener('change', onQrFile);
 
 /* ---------- بررسی نسخه و تصمیم دربارهٔ دادهٔ قبلی ---------- */
 const APP_VER = 9;
+const BUILD_TAG = '58';
 let pendingResetAsk = false;
 let bioTries = 0;
 let bioAutoDone = false;
@@ -6861,6 +6862,11 @@ $('fnBack').addEventListener('click', () => {
 
 /* ---------- درباره ---------- */
 function openAbout() {
+  try {
+    const bt = $('buildTag');
+    if (bt) bt.textContent = '۱.۳ (' + BUILD_TAG + ')';
+  } catch (e) { /* */ }
+
   const wrap = $('demoWrap');
   if (wrap) wrap.classList.toggle('hidden', !S.d.settings.demo);
   $('aboutDlg').showModal();
@@ -9685,6 +9691,9 @@ function licRefreshBox() {
   else if (inf.expired) { st.textContent = 'منقضی'; st.className = 'lic-v bad'; }
   else if (inf.licensed) { st.textContent = 'فعال'; st.className = 'lic-v good'; }
   else { st.textContent = 'دورهٔ رایگان'; st.className = 'lic-v'; }
+
+  const bEl = $('licBuild');
+  if (bEl) bEl.textContent = BUILD_TAG;
 
   left.textContent = inf.expired ? '۰ روز' : (fa(inf.daysLeft) + ' روز');
   end.textContent = licEndLabel(inf.end);
