@@ -2277,7 +2277,7 @@ function exportReportWord3(type, sub) {
     '<tr style="font-weight:bold;background:#f3f4f6"><td colspan="3">جمع</td>' +
     '<td align="center">' + data.total.toLocaleString('fa-IR') + '</td></tr>' +
     '</table>' +
-    '<p style="margin-top:18px;font-size:9pt;color:#888;text-align:center">MyC — گروه فناوری کرانه ماندگار — علی دادمان</p>' +
+    '<p style="margin-top:18px;font-size:9pt;color:#888;text-align:center">MyC — گروه فناوری و امنیت کرانه</p>' +
     '</body></html>';
 
   const name = 'MyC-report-' + type + '-' + Date.now() + '.doc';
@@ -2511,7 +2511,7 @@ function reportWordHtml(data) {
     '<td align="center">' + (dExp >= 0 ? '+' : '') + dExp.toLocaleString('fa-IR') + '</td></tr>' +
     '</table>' +
     '<p style="margin-top:18px;font-size:9pt;color:#888;text-align:center">' +
-    'ساخته‌شده با MyC — گروه فناوری کرانه ماندگار — علی دادمان</p>' +
+    'ساخته‌شده با MyC — گروه فناوری و امنیت کرانه</p>' +
     '</body></html>';
 }
 
@@ -9085,8 +9085,25 @@ const LIC = {
   KEY: 'myc_lic_v1',
   TRIAL_DAYS: 30,
   WARN_DAYS: 7,
-  SECRET: 'MyC-2026-KARANE-MANDEGAR'
+  SECRET: 'MyC-2026-KARANE-MANDEGAR',
+  EMAIL: 'Software.Renewal.org@gmail.com',
+  ORG: 'گروه فناوری و امنیت کرانه'
 };
+
+/* لینک ایمیل تمدید با متن آماده */
+function licMailto(deviceCode) {
+  const nm = (typeof userName === 'function' ? userName() : '') || '';
+  const subject = encodeURIComponent('درخواست تمدید MyC');
+  const body = encodeURIComponent(
+    'سلام،\n' +
+    'درخواست تمدید نسخهٔ MyC را دارم.\n\n' +
+    'کد دستگاه: ' + deviceCode + '\n' +
+    (nm ? ('نام: ' + nm + '\n') : '') +
+    '\n' + LIC.ORG
+  );
+
+  return 'mailto:' + LIC.EMAIL + '?subject=' + subject + '&body=' + body;
+}
 
 let LIC_STATE = null;
 
@@ -9251,7 +9268,10 @@ function licWelcome() {
     (nm ? nm + ' جان، خوش آمدی 👋' : 'خوش آمدی 👋'),
     '<p>این نرم‌افزار از امروز به مدت <b>' + fa(LIC.TRIAL_DAYS) + ' روز رایگان</b> در اختیار توست.</p>' +
     '<p class="lic-end">پایان دورهٔ رایگان: <b>' + licEndLabel(inf.end) + '</b></p>' +
-    '<p class="lic-hint">اگر از برنامه راضی بودی، از بخش «تنظیمات → تمدید نرم‌افزار» اشتراک را فعال کن.</p>',
+    '<p class="lic-hint">اگر از برنامه راضی بودی، از بخش «تنظیمات → تمدید نرم‌افزار» اشتراک را فعال کن.</p>' +
+    '<div class="lic-contact"><div class="lic-contact-t">تماس برای تمدید</div>' +
+    '<a class="lic-mail" dir="ltr" href="' + licMailto(licDeviceCode(inf.state)) + '">' + LIC.EMAIL + '</a>' +
+    '<div class="lic-org">' + LIC.ORG + '</div></div>',
     [
       { t: 'شروع استفاده', primary: true },
       { t: 'رفتن به تنظیمات', fn: () => { try { openSettings(); } catch (e) { } } }
@@ -9298,7 +9318,8 @@ function licWarnIfNeeded() {
       '<p>دورهٔ رایگان تو در <b>' + licEndLabel(inf.end) + '</b> به پایان می‌رسد.</p>' +
       '<p class="lic-hint">برای ادامهٔ استفاده، از «تنظیمات → تمدید نرم‌افزار» کد دستگاه را برای پشتیبانی بفرست.</p>',
       [
-        { t: 'مشاهدهٔ تنظیمات', primary: true, fn: () => { try { openSettings(); } catch (e) { } } },
+        { t: 'تمدید از تنظیمات', primary: true, fn: () => { try { openSettings(); } catch (e) { } } },
+        { t: 'ارسال ایمیل تمدید', fn: () => { try { location.href = licMailto(inf.deviceCode); } catch (e) { } } },
         { t: 'بعداً' }
       ]
     );
@@ -9318,6 +9339,12 @@ function licBlock() {
     '<h2>' + (nm ? nm + ' جان، ' : '') + 'دورهٔ رایگان به پایان رسید</h2>' +
     '<p>برای ادامهٔ استفاده، کد دستگاه را برای پشتیبانی بفرست و کد تمدید را وارد کن.</p>' +
     '<div class="lic-code">کد دستگاه: <b dir="ltr">' + inf.deviceCode + '</b></div>' +
+    '<div class="lic-contact">' +
+    '  <div class="lic-contact-t">برای تمدید، کد دستگاه را برای ما بفرستید</div>' +
+    '  <a class="lic-mail" dir="ltr" href="' + licMailto(inf.deviceCode) + '">' + LIC.EMAIL + '</a>' +
+    '  <div class="lic-org">' + LIC.ORG + '</div>' +
+    '</div>' +
+    '<button type="button" class="btn block" id="licBlockMail">ارسال ایمیل تمدید</button>' +
     '<input id="licBlockKey" dir="ltr" placeholder="کد تمدید">' +
     '<button type="button" class="btn primary block" id="licBlockApply">فعال‌سازی</button>' +
     '<div class="lic-err" id="licBlockErr"></div>' +
@@ -9330,6 +9357,11 @@ function licBlock() {
   }, ok => { if (ok) overlay.remove(); });
 
   document.getElementById('licBlockApply').addEventListener('click', apply);
+
+  const mailBtn = document.getElementById('licBlockMail');
+  if (mailBtn) mailBtn.addEventListener('click', () => {
+    try { location.href = licMailto(inf.deviceCode); } catch (e) { /* */ }
+  });
 }
 
 /* فعال‌سازی کد */
@@ -9354,7 +9386,8 @@ function licApplyKey(input, onErr, onOk) {
 
   licDialog(
     (nm ? nm + ' جان، ' : '') + 'تمدید انجام شد ✅',
-    '<p>نسخهٔ شما تا <b>' + licEndLabel(inf.state.licensedUntil) + '</b> فعال شد.</p>',
+    '<p>نسخهٔ شما تا <b>' + licEndLabel(inf.state.licensedUntil) + '</b> فعال شد.</p>' +
+    '<p class="lic-hint">' + LIC.ORG + '</p>',
     [{ t: 'عالی', primary: true }]
   );
 
@@ -9391,3 +9424,18 @@ try {
     }
   });
 } catch (e) { /* */ }
+
+/* بررسی دوره‌ای انقضا در حین استفاده */
+(function () {
+  setInterval(function () {
+    try {
+      if (!window.S || !S.d) return;
+      const inf = licInfo();
+      if (inf.tamper || inf.expired) {
+        if (!document.querySelector('.lic-block')) licBlock();
+        return;
+      }
+      licWarnIfNeeded();
+    } catch (e) { /* */ }
+  }, 10 * 60 * 1000);
+})();
