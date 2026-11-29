@@ -415,9 +415,17 @@ function seedDemo(d) {
   rem('demo-r5', 'سالگرد ازدواج', 20, 7, true);
 }
 
+let lastSnapAt = 0;
+
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(S.d));
+
+    if (Date.now() - lastSnapAt > 5 * 60 * 1000) {
+      let made = false;
+      try { made = autoSnapshot(); } catch (e) { made = false; }
+      if (made) lastSnapAt = Date.now();
+    }
   } catch (e) {
     toast('ذخیره نشد؛ حافظه پر است');
   }
@@ -543,6 +551,7 @@ function endLock() {
       setTimeout(() => { try { licBlock(); } catch (e) { } }, 400);
     } else {
       setTimeout(() => { try { licWelcome(); licWarnIfNeeded(); } catch (e) { } }, 900);
+      setTimeout(() => { try { backupReminder(); } catch (e) { } }, 3200);
     }
   } catch (e) { /* */ }
 
@@ -7209,6 +7218,8 @@ $('exportBtn').addEventListener('click', () => {
   askPinGate('پشتیبان‌گیری', () => { doBackup(); });
 });
 $('closeBackupBtn').addEventListener('click', () => $('backupDlg').close());
+$('shareBackupBtn').addEventListener('click', () => shareBackup());
+$('autoRestoreBtn').addEventListener('click', () => autoRestore());
 $('copyBackupBtn').addEventListener('click', async () => {
   const box = $('backupText');
   try {
@@ -9079,6 +9090,162 @@ function fallbackBlob(blob, name, path) {
   }
 }
 
+
+
+/* ================= پشتیبان‌گیری هوشمند ================= */
+
+/* snapshot خودکار: ۳ نسخهٔ آخر در حافظهٔ اپ */
+const AUTO_KEY = 'myc_auto_snaps';
+
+function autoSnapshot() {
+  try {
+    const raw = JSON.stringify(S.d);
+    if (!raw || raw.length < 50) return false;
+
+    const count = (S.d.tx || []).length + (S.d.cheques || []).length +
+      (S.d.accounts || []).length + (S.d.loans || []).length;
+
+    if (count === 0) return false;
+
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(AUTO_KEY) || '[]'); } catch (e) { list = []; }
+
+    const last = list[0];
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (last && last.day === today) {
+      last.json = raw;
+      last.at = new Date().toISOString();
+    } else {
+      list.unshift({ day: today, at: new Date().toISOString(), json: raw });
+    }
+
+    list = list.slice(0, 3);
+    localStorage.setItem(AUTO_KEY, JSON.stringify(list));
+    return true;
+  } catch (e) { return false; }
+}
+
+function autoList() {
+  try { return JSON.parse(localStorage.getItem(AUTO_KEY) || '[]'); } catch (e) { return []; }
+}
+
+function autoRestore() {
+  const list = autoList();
+
+  if (!list.length) {
+    toast('نسخهٔ خودکاری موجود نیست');
+    return;
+  }
+
+  let dlg = document.getElementById('autoDlg');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'autoDlg';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<h2 style="text-align:center">بازیابی از نسخهٔ خودکار</h2>' +
+      '<div id="autoList" class="ev-list"></div>' +
+      '<div class="dact"><button type="button" id="autoClose">بستن</button></div>' +
+      '</form>';
+    document.body.appendChild(dlg);
+    dlg.querySelector('#autoClose').addEventListener('click', () => dlg.close());
+  }
+
+  const box = dlg.querySelector('#autoList');
+  box.textContent = '';
+
+  list.forEach((it, idx) => {
+    const row = el('div', 'ev-item');
+    const t = el('div', 'ev-t');
+    t.appendChild(el('div', 'ev-name', 'نسخهٔ ' + fa(idx + 1)));
+
+    let cnt = 0;
+    try {
+      const d = JSON.parse(it.json);
+      cnt = (d.tx || []).length + (d.cheques || []).length;
+    } catch (e) { /* */ }
+
+    t.appendChild(el('div', 'ev-meta', it.day + ' • ' + fa(cnt) + ' رکورد'));
+
+    const btn = el('button', 'btn', 'بازیابی');
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      try {
+        const d = JSON.parse(it.json);
+        S.d = d;
+        save();
+        dlg.close();
+        render();
+        toast('از نسخهٔ ' + it.day + ' بازیابی شد');
+      } catch (e) {
+        toast('بازیابی ممکن نشد');
+      }
+    });
+
+    row.append(t, btn);
+    box.appendChild(row);
+  });
+
+  dlg.showModal();
+}
+
+/* یادآوری پشتیبان‌گیری هر ۷ روز */
+function backupReminder() {
+  try {
+    if (!S.d || !S.d.tx || !S.d.tx.length) return;
+
+    const st = S.d.settings;
+    const last = st.lastBackup ? new Date(st.lastBackup).getTime() : 0;
+    const days = Math.floor((Date.now() - last) / 86400000);
+
+    if (last && days < 7) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (st.backupReminded === today) return;
+
+    st.backupReminded = today;
+    save();
+
+    setTimeout(() => {
+      licDialog(
+        (userName() ? userName() + ' جان، ' : '') + 'پشتیبان بگیر',
+        '<p>اگر گوشی گم شود یا بشکند، داده‌ها با پشتیبان قابل بازگشت است.</p>' +
+        '<p class="lic-hint">آخرین پشتیبان: ' + (last ? ('‎' + fa(days) + ' روز پیش') : 'هنوز نگرفته‌ای') + '</p>',
+        [
+          { t: 'همین حالا پشتیبان بگیر', primary: true, fn: () => { try { doBackup(); } catch (e) { } } },
+          { t: 'ارسال به ایمیل/تلگرام', fn: () => { try { shareBackup(); } catch (e) { } } },
+          { t: 'بعداً' }
+        ]
+      );
+    }, 1600);
+  } catch (e) { /* */ }
+}
+
+/* ارسال پشتیبان با پنجرهٔ اشتراک */
+function shareBackup() {
+  try {
+    const payload = backupPayload();
+    const name = backupName();
+
+    if (window.AndroidAqsat && AndroidAqsat.shareFileText) {
+      if (AndroidAqsat.shareFileText(name, payload, 'application/json')) return;
+    }
+
+    // مرورگر
+    const blob = new Blob([payload], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('فایل پشتیبان دانلود شد');
+  } catch (e) {
+    toast('ارسال پشتیبان ممکن نشد');
+  }
+}
 
 /* ================= لایسنس و دورهٔ رایگان ================= */
 const LIC = {

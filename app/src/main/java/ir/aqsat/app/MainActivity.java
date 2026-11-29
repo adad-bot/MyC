@@ -401,6 +401,42 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** اشتراک‌گذاری فایل متنی (پشتیبان) با سایر اپ‌ها */
+        @JavascriptInterface
+        public boolean shareFileText(final String fileName, String content, String mime) {
+            try {
+                java.io.File dir = new java.io.File(getCacheDir(), "share");
+                if (!dir.exists()) dir.mkdirs();
+
+                final java.io.File f = new java.io.File(dir, fileName);
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                fos.write(content.getBytes("UTF-8"));
+                fos.flush();
+                fos.close();
+
+                final String m = (mime == null || mime.isEmpty()) ? "application/json" : mime;
+
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        try {
+                            Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                                    MainActivity.this, getPackageName() + ".files", f);
+
+                            android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                            it.setType(m);
+                            it.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+                            it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(android.content.Intent.createChooser(it, "ارسال پشتیبان"));
+                        } catch (Throwable ignored) { }
+                    }
+                });
+
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
         /** خواندن فایل لایسنس از Documents/MyC (پایدار پس از حذف اپ) */
         @JavascriptInterface
         public String readLic() {
