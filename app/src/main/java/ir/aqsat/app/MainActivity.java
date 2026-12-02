@@ -163,7 +163,8 @@ public class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 33) {
                 return checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
             }
-            return NotificationManagerCompat.from(this).areNotificationsEnabled();
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            return nm != null && nm.areNotificationsEnabled();
         } catch (Throwable t) {
             return false;
         }
