@@ -654,6 +654,71 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) { }
         }
 
+        /** فهرست همهٔ پشتیبان‌ها (دستی و خودکار) */
+        @JavascriptInterface
+        public String listBackups() {
+            try {
+                java.util.List<String[]> rows = new java.util.ArrayList<String[]>();
+
+                Uri collection = MediaStore.Files.getContentUri("external");
+                String[] projection = { MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
+                        MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_ADDED };
+
+                String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+                String[] args = { "%.json" };
+
+                android.database.Cursor c = getContentResolver().query(
+                        collection, projection, sel, args, MediaStore.MediaColumns.DATE_ADDED + " DESC");
+
+                if (c == null) return "[]";
+
+                StringBuilder sb = new StringBuilder("[");
+
+                while (c.moveToNext()) {
+                    String name = c.getString(1);
+                    if (name == null) continue;
+                    if (!(name.startsWith("MyC-") || name.startsWith("auto-"))) continue;
+
+                    if (sb.length() > 1) sb.append(",");
+                    sb.append("{\"name\":\"").append(name).append("\",")
+                      .append("\"size\":").append(c.getLong(2)).append("}");
+                }
+
+                c.close();
+                sb.append("]");
+
+                return sb.toString();
+            } catch (Throwable t) {
+                return "[]";
+            }
+        }
+
+        /** حذف یک پشتیبان با نام */
+        @JavascriptInterface
+        public boolean deleteBackup(String name) {
+            try {
+                Uri collection = MediaStore.Files.getContentUri("external");
+                String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=?";
+                String[] args = { name };
+
+                android.database.Cursor c = getContentResolver().query(
+                        collection, new String[]{ MediaStore.MediaColumns._ID }, sel, args, null);
+
+                if (c == null) return false;
+
+                boolean ok = false;
+                if (c.moveToFirst()) {
+                    Uri uri = android.content.ContentUris.withAppendedId(collection, c.getLong(0));
+                    ok = getContentResolver().delete(uri, null, null) > 0;
+                }
+
+                c.close();
+                return ok;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
         /** خواندن فایل لایسنس از Documents/MyC (پایدار پس از حذف اپ) */
         @JavascriptInterface
         public String readLic() {

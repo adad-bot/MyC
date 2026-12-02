@@ -11882,3 +11882,122 @@ function drainQueue() {
     }
   });
 })();
+
+/* ================= مدیریت پشتیبان‌ها ================= */
+(function () {
+  'use strict';
+
+  function fmtSize(bytes) {
+    var kb = Math.round((bytes || 0) / 1024);
+    return kb < 1024 ? (kb + ' کیلوبایت') : ((Math.round(kb / 1024 * 10) / 10) + ' مگابایت');
+  }
+
+  function prettyName(name) {
+    var m = String(name).match(/^MyC-(\d{4})(\d{2})(\d{2})\.json$/);
+
+    if (m) {
+      return 'پشتیبان دستی — ' + fa(Number(m[3])) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + fa(Number(m[1]));
+    }
+
+    var a = String(name).match(/^auto-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})\.json$/);
+
+    if (a) {
+      return 'خودکار — ' + fa(Number(a[3])) + ' ' + MONTHS[Number(a[2]) - 1] + ' · ساعت ' + a[4] + ':' + a[5];
+    }
+
+    return name;
+  }
+
+  function backupManager() {
+    var files = [];
+
+    try {
+      if (!window.AndroidAqsat || typeof AndroidAqsat.listBackups !== 'function') {
+        toast('این بخش فقط در نسخهٔ نصب‌شده کار می‌کند');
+        return;
+      }
+      files = JSON.parse(AndroidAqsat.listBackups() || '[]');
+    } catch (e) { files = []; }
+
+    var dlg = document.getElementById('bkMgrDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'bkMgrDlg';
+      dlg.className = 'bk-mgr';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<h2 class="bk-title">پشتیبان‌های من</h2>' +
+        '<p class="bk-sub">هر پشتیبان با تاریخ همان روز ساخته می‌شود؛ نسخه‌های قدیمی اینجا می‌مانند تا خودت تصمیم بگیری.</p>' +
+        '<div class="bk-list" id="bkList"></div>' +
+        '<div class="dact"><button type="button" class="primary" id="bkClose">بستن</button></div>' +
+        '</form>';
+
+      document.body.appendChild(dlg);
+      dlg.querySelector('#bkClose').addEventListener('click', function () { dlg.close(); });
+    }
+
+    var list = dlg.querySelector('#bkList');
+    list.textContent = '';
+
+    if (!files.length) {
+      var em = document.createElement('div');
+      em.className = 'bk-empty';
+      em.innerHTML = '<b>هنوز پشتیبانی نداری</b>از تنظیمات ← پشتیبان‌گیری، اولین نسخه را بساز.';
+      list.appendChild(em);
+    }
+
+    files.forEach(function (f) {
+      var row = document.createElement('div');
+      row.className = 'bk-item';
+
+      var info = document.createElement('div');
+      info.className = 'bk-info';
+      info.innerHTML = '<b>' + prettyName(f.name) + '</b><span dir="ltr">' + f.name + ' · ' + fmtSize(f.size) + '</span>';
+
+      var actions = document.createElement('div');
+      actions.className = 'bk-actions';
+
+      var rest = document.createElement('button');
+      rest.type = 'button';
+      rest.className = 'bk-mini';
+      rest.textContent = 'بازیابی';
+      rest.addEventListener('click', function () {
+        try {
+          var raw = AndroidAqsat.readAuto(f.name);
+          if (!raw) { toast('خواندن فایل ممکن نشد'); return; }
+          if (restoreFrom(raw)) dlg.close();
+        } catch (e) { toast('بازیابی ناموفق بود'); }
+      });
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'bk-mini danger';
+      del.textContent = 'حذف';
+      del.addEventListener('click', function () {
+        if (!confirm('این پشتیبان حذف شود؟')) return;
+        try {
+          if (AndroidAqsat.deleteBackup(f.name)) {
+            row.remove();
+            toast('حذف شد');
+          } else toast('حذف ممکن نشد');
+        } catch (e) { toast('حذف ممکن نشد'); }
+      });
+
+      actions.append(rest, del);
+      row.append(info, actions);
+      list.appendChild(row);
+    });
+
+    dlg.showModal();
+  }
+
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.id === 'bkManagerBtn') {
+      ev.preventDefault();
+      backupManager();
+    }
+  });
+
+  window.backupManager = backupManager;
+})();
