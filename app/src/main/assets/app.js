@@ -10894,3 +10894,144 @@ function worldOcc(jdn) {
 
   window.MYC_WORLD = MYC_OCC.world;
 })();
+
+/* ================= اجازهٔ اعلان + آلارم (با تعویق ۳ روزه) ================= */
+const NOTIF_ASK_GAP = 3 * 86400000;
+
+function notifGranted() {
+  try {
+    if (window.AndroidAqsat && typeof AndroidAqsat.hasNotifPermission === 'function') {
+      return AndroidAqsat.hasNotifPermission() === true;
+    }
+  } catch (e) { }
+  return true; /* در مرورگر فرض می‌کنیم دارد */
+}
+
+function exactAlarmOk() {
+  try {
+    if (window.AndroidAqsat && typeof AndroidAqsat.hasExactAlarm === 'function') {
+      return AndroidAqsat.hasExactAlarm() === true;
+    }
+  } catch (e) { }
+  return true;
+}
+
+/* نزدیک‌ترین رویداد آینده (یادآوری/چک/قسط/طلب) */
+function nearestEventAt() {
+  var best = 0;
+
+  (S.d.reminders || []).forEach(function (r) {
+    var j = jdnOf(r);
+    if (j >= todayJdn() && (!best || j < best)) best = j;
+  });
+
+  dueItems().forEach(function (x) {
+    if (x.j >= todayJdn() && (!best || x.j < best)) best = x.j;
+  });
+
+  return best;
+}
+
+function notifAskDialog() {
+  var needNotif = !notifGranted();
+  var needExact = !exactAlarmOk();
+
+  var title = needNotif ? 'یادآوری‌ها به تو نیاز دارند' : 'یک اجازهٔ کوچک برای اعلان به‌موقع';
+
+  var body = needNotif
+    ? '<p>برای اینکه چک‌ها، اقساط و یادآوری‌ها <b>سر وقت</b> به تو اطلاع داده شوند، اجازهٔ اعلان این نرم‌افزار را فعال کن.</p>' +
+      '<p class="lic-hint">بدون این اجازه هیچ اعلانی نمایش داده نمی‌شود.</p>'
+    : '<p>اعلان فعال است، اما برای اجرای <b>دقیق</b> آلارم‌ها اجازهٔ «آلارم دقیق» را هم بده.</p>' +
+      '<p class="lic-hint">بدون آن ممکن است اعلان چند دقیقه دیرتر بیاید.</p>';
+
+  var dlg = licDialog(
+    title,
+    body,
+    [
+      {
+        t: needNotif ? 'فعال کردن اعلان' : 'فعال کردن آلارم دقیق',
+        primary: true,
+        fn: function () {
+          S.d.settings.notifAskAt = Date.now();
+          save();
+
+          try {
+            if (needNotif && window.AndroidAqsat && AndroidAqsat.requestNotifPermission) {
+              AndroidAqsat.requestNotifPermission();
+            } else if (!needNotif && window.AndroidAqsat && AndroidAqsat.openExactAlarmSettings) {
+              AndroidAqsat.openExactAlarmSettings();
+            }
+          } catch (e) { }
+        }
+      },
+      {
+        t: 'فعلاً نه',
+        fn: function () {
+          S.d.settings.notifAskAt = Date.now();
+          save();
+          toast('تا ۳ روز دیگر دوباره یادآوری می‌کنم');
+        }
+      }
+    ]
+  );
+
+  if (dlg) {
+    dlg.addEventListener('close', function () {
+      try {
+        if (!S.d.settings.notifAskAt) { S.d.settings.notifAskAt = Date.now(); save(); }
+      } catch (e) { }
+    });
+  }
+}
+
+/* بررسی: فقط وقتی آلارمی نزدیک است و ۳ روز از درخواست قبلی گذشته */
+function checkNotifPermission() {
+  try {
+    if (!S.d || !S.d.settings) return;
+    if (notifGranted() && exactAlarmOk()) return;
+
+    var last = S.d.settings.notifAskAt || 0;
+    if (Date.now() - last < NOTIF_ASK_GAP) return;
+
+    var near = nearestEventAt();
+    if (!near) return;
+
+    var days = near - todayJdn();
+    if (days > 3) return;   /* فقط وقتی آلارم نزدیک است */
+
+    notifAskDialog();
+  } catch (e) { }
+}
+
+/* نتیجهٔ اجازه از سمت اندروید */
+window.onNotifPermission = function (granted) {
+  try {
+    if (granted) {
+      toast('اعلان فعال شد ✅');
+      scheduleNotifications();
+
+      if (!exactAlarmOk()) {
+        setTimeout(function () {
+          licDialog(
+            'یک قدم دیگر',
+            '<p>برای اینکه آلارم دقیقاً سر ساعت اجرا شود، اجازهٔ <b>آلارم دقیق</b> را هم فعال کن.</p>',
+            [
+              { t: 'باز کردن تنظیمات', primary: true, fn: function () { try { AndroidAqsat.openExactAlarmSettings(); } catch (e) { } } },
+              { t: 'بعداً' }
+            ]
+          );
+        }, 600);
+      }
+    } else {
+      S.d.settings.notifAskAt = Date.now();
+      save();
+      toast('اجازه داده نشد؛ ۳ روز دیگر دوباره می‌پرسم');
+    }
+  } catch (e) { }
+};
+
+/* اجرای بررسی هنگام ورود و هر ساعت */
+try {
+  setTimeout(checkNotifPermission, 4000);
+  setInterval(checkNotifPermission, 60 * 60 * 1000);
+} catch (e) { }

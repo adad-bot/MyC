@@ -131,15 +131,7 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/index.html");
 
         // اجازهٔ اعلان در اندروید ۱۳ و بالاتر
-        if (Build.VERSION.SDK_INT >= 33) {
-            try {
-                if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                        != PackageManager.PERMISSION_GRANTED) {
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7801);
-                }
-            } catch (Exception ignored) { }
-        }
-
+        // درخواست اعلان فقط یک‌بار؛ بعداً از داخل اپ هم درخواست می‌شود
         askNotificationPermission();
     }
 
@@ -162,6 +154,95 @@ public class MainActivity extends Activity {
 
     private void failBiometric() {
         runJs("window.onBiometricFail && window.onBiometricFail()");
+    }
+
+    /** آیا اجازهٔ اعلان داده شده است؟ */
+    @JavascriptInterface
+    public boolean hasNotifPermission() {
+        try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                return checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+            }
+            return NotificationManagerCompat.from(this).areNotificationsEnabled();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** درخواست اجازهٔ اعلان */
+    @JavascriptInterface
+    public void requestNotifPermission() {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIF);
+                    } else {
+                        openNotifSettings();
+                    }
+                } catch (Throwable ignored) { }
+            }
+        });
+    }
+
+    /** اجازهٔ آلارم دقیق (اندروید ۱۲+) */
+    @JavascriptInterface
+    public boolean hasExactAlarm() {
+        try {
+            if (Build.VERSION.SDK_INT >= 31) {
+                AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+                return am != null && am.canScheduleExactAlarms();
+            }
+            return true;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** باز کردن صفحهٔ اجازهٔ آلارم دقیق */
+    @JavascriptInterface
+    public void openExactAlarmSettings() {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                        i.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } else {
+                        openNotifSettings();
+                    }
+                } catch (Throwable t) {
+                    openNotifSettings();
+                }
+            }
+        });
+    }
+
+    /** تنظیمات اعلان همین اپ */
+    @JavascriptInterface
+    public void openNotifSettings() {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    startActivity(i);
+                } catch (Throwable ignored) { }
+            }
+        });
+    }
+
+    /** نتیجهٔ درخواست اجازه */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode == REQ_NOTIF) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            runJs("window.onNotifPermission && window.onNotifPermission(" + (ok ? "true" : "false") + ")");
+        }
     }
 
     /** پل جاوااسکریپت ← اندروید */
