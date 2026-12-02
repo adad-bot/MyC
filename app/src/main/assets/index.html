@@ -689,7 +689,6 @@
       <div id="calTitle">—</div>
       <button type="button" id="calNext" aria-label="ماه بعد">›</button>
     </div>
-    <button type="button" class="cal-rem-link" id="calRemAllBtn">یادآوری‌ها</button>
     <div class="cal-hero" id="calHero"></div>
     <div class="cal-sub" id="calSub"></div>
     <div class="cal-week" id="calWeek"></div>
@@ -707,12 +706,12 @@
     </div>
 
 <div class="dayrem">
-      <div class="seg cal-rem-seg" id="calRemSeg">
-        <button type="button" data-rem="day" class="on">این روز</button>
-        <button type="button" data-rem="upto">تا این تاریخ</button>
-      </div>
       <div class="mhead" style="margin:8px 4px 6px"><span id="calRemHead">یادآوری‌های این روز</span></div>
       <div id="dayRemList" class="list"></div>
+      <div class="cal-rem-menu" id="calRemMenu">
+        <button type="button" class="crm-btn" id="crmAll">همهٔ یادآوری‌ها</button>
+        <button type="button" class="crm-btn ghost" id="crmPast">یادآوری‌های گذشته</button>
+      </div>
       <button type="button" class="btn block" id="addRemBtn" style="margin-top:8px">+ افزودن یادآور</button>
     </div>
     <div class="dact">
@@ -729,7 +728,7 @@
     <h2>خدمات — سن و روز خاص</h2>
 
     <div class="seg" id="svcSeg" style="margin-bottom:10px">
-      <button type="button" data-svc="age" class="on">سن من</button>
+      <button type="button" data-svc="age" class="on svc-accent">تبدیل و بررسی سن / یک روز خاص</button>
       <button type="button" data-svc="day">یک روز خاص</button>
     </div>
 
@@ -953,6 +952,7 @@
       <button type="button" data-cat="cheque">چک‌ها</button>
       <button type="button" data-cat="loan">اقساط</button>
       <button type="button" data-cat="account">طلب و بدهی</button>
+      <button type="button" data-cat="past">رویدادهای گذشته</button>
     </div>
 
     <div class="ev-chips" id="evRange">

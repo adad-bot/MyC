@@ -4797,9 +4797,9 @@ function renderHome() {
 
   view.appendChild(buildDateCard());
 
-  view.appendChild(buildEventsMenu());
-
   view.appendChild(buildRings());
+
+  view.appendChild(buildEventsMenu());
 
   const t = effToday();
 
@@ -9950,11 +9950,14 @@ const REM_ALL = { mode: 'day', date: null };
 
 function remAllItems() {
   var sel = REM_ALL.date || todayJdn();
+  var today = todayJdn();
   var list = (S.d.reminders || []).slice();
 
   return list.filter(function (r) {
     var j = jdnOf(r);
-    return REM_ALL.mode === 'upto' ? j <= sel : j === sel;
+    if (REM_ALL.mode === 'past') return j < today;
+    if (REM_ALL.mode === 'upto') return j <= sel;
+    return j === sel;
   }).sort(function (a, b) { return jdnOf(a) - jdnOf(b); });
 }
 
@@ -9968,8 +9971,10 @@ function remAllRender() {
   var head = $('remAllHead');
 
   if (head) {
-    head.textContent = (REM_ALL.mode === 'upto' ? 'یادآوری‌ها تا ' : 'یادآوری‌های ') +
-      fa(sel.jd) + ' ' + MONTHS[sel.jm - 1] + ' ' + fa(sel.jy);
+    head.textContent = REM_ALL.mode === 'past'
+      ? 'یادآوری‌های گذشته'
+      : ((REM_ALL.mode === 'upto' ? 'یادآوری‌ها تا ' : 'یادآوری‌های ') +
+        fa(sel.jd) + ' ' + MONTHS[sel.jm - 1] + ' ' + fa(sel.jy));
   }
 
   var items = remAllItems();
@@ -11143,14 +11148,6 @@ function buildRings() {
 
   var pastCount = all.filter(function (x) { return x.days < 0; }).length;
 
-  var header = el('div', 'rings-head');
-  header.id = 'ringsHead';
-  header.innerHTML = '<span class="rh-ico">✦</span><span class="rh-txt">رویدادهای پیش رو</span><span class="rh-arrow">‹</span>';
-  header.addEventListener('click', function () {
-    try { EV.cat = 'all'; EV.range = 'month'; EV.date = null; evOpen(); } catch (e) { }
-  });
-  box.appendChild(header);
-
   var row = el('div', 'rings-row');
 
   var defs = [
@@ -11178,14 +11175,6 @@ function buildRings() {
   });
 
   box.appendChild(row);
-
-  if (pastCount) {
-    var pl = el('button', 'rings-past');
-    pl.type = 'button';
-    pl.textContent = 'رویدادهای گذشته: ' + fa(pastCount);
-    pl.addEventListener('click', function () { openRing('past'); });
-    box.appendChild(pl);
-  }
 
   return box;
 }
@@ -11253,3 +11242,68 @@ function openRing(bucket) {
 
   dlg.showModal();
 }
+
+/* ================= وصلهٔ نهایی رابط کاربری ================= */
+(function () {
+  'use strict';
+
+  /* ۱) دکمه‌های منوی یادآوری تقویم */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+
+    if (t && t.id === 'crmAll') { REM_ALL.mode = 'day'; remAllOpen(); return; }
+    if (t && t.id === 'crmPast') { REM_ALL.mode = 'past'; remAllOpen(); return; }
+  });
+
+  /* ۲) حالت گذشتهٔ یادآوری‌ها */
+  try {
+    var _remItems = remAllItems;
+
+    remAllItems = function () {
+      if (REM_ALL.mode !== 'past') return _remItems();
+
+      var today = todayJdn();
+      return (S.d.reminders || []).filter(function (r) { return jdnOf(r) < today; })
+        .sort(function (a, b) { return jdnOf(a) - jdnOf(b); });
+    };
+  } catch (e) { }
+
+  /* ۳) حالت گذشتهٔ رویدادها */
+  try {
+    var _evCollect = evCollect;
+
+    evCollect = function () {
+      if (EV.cat !== 'past') return _evCollect();
+
+      var today = todayJdn();
+
+      return ringEvents()
+        .filter(function (e) { return e.j < today; })
+        .map(function (e) {
+          return {
+            kind: e.kind, title: e.title, j: e.j, ref: e.ref,
+            amount: e.amount, sub: e.sub, tag: ''
+          };
+        })
+        .sort(function (a, b) { return b.j - a.j; });
+    };
+  } catch (e) { }
+
+  /* ۴) پنهان کردن دکمهٔ + در صفحهٔ اصلی */
+  var _render = render;
+
+  render = function () {
+    _render();
+
+    try {
+      var fab = document.getElementById('fab');
+      if (fab) {
+        if (S.tab === 'home') fab.style.display = 'none';
+        else if (S.tab !== 'report') fab.style.display = '';
+      }
+    } catch (e) { }
+  };
+
+  /* اجرای اولیه */
+  try { render(); } catch (e) { }
+})();
