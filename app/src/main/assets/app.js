@@ -7377,7 +7377,7 @@ function backupPayload() {
 
 function backupName() {
   const t = todayJalali();
-  return 'MyC-' + t.jy + '-' + String(t.jm).padStart(2, '0') + '-' + String(t.jd).padStart(2, '0') + '.json';
+  return 'MyC-' + t.jy + String(t.jm).padStart(2, '0') + String(t.jd).padStart(2, '0') + '.json';
 }
 
 function nativeSave(name, content) {
@@ -7438,33 +7438,26 @@ function doBackup() {
     save();
   }
 
-  $('backupText').value = payload;
+  const nm2 = userName();
 
-  const st = $('backupStatus2');
-  if (st) {
-    st.textContent = saved
-      ? ('ذخیره شد در ' + where)
-      : 'ذخیرهٔ فایل ممکن نشد؛ متن زیر را کپی کن';
-    st.style.color = saved ? '#15803d' : '#b91c1c';
-  }
-
-  $('backupDlg').showModal();
-
-  if (saved) {
-    toast('پشتیبان ذخیره شد');
-
-    try {
-      licDialog(
-        'پشتیبان شما آماده است ✅',
-        '<p>نسخهٔ پشتیبان با موفقیت ساخته شد.</p>' +
-        '<div class="bk-file"><div class="bk-row"><span>نام فایل</span><b dir="ltr">' + backupName() + '</b></div>' +
-        '<div class="bk-row"><span>محل ذخیره</span><b>' + where + '</b></div>' +
-        '<div class="bk-row"><span>تعداد رکورد</span><b>' + fa(backupCount()) + '</b></div></div>' +
-        '<p class="lic-hint">این فایل را در جای امن نگه دار؛ برای بازیابی از «تنظیمات ← بازیابی» استفاده کن.</p>',
-        [{ t: 'عالی', primary: true }]
-      );
-    } catch (e) { }
-  }
+  licDialog(
+    saved ? ((nm2 ? nm2 + ' جان، ' : '') + 'پشتیبان شما آماده است ✅') : 'پشتیبان‌گیری انجام نشد',
+    saved
+      ? '<p>نسخهٔ پشتیبان با موفقیت ساخته شد.</p>' +
+        '<div class="bk-file">' +
+        '<div class="bk-row"><span>نام فایل</span><b dir="ltr">' + backupName() + '</b></div>' +
+        '<div class="bk-row"><span>محل ذخیره</span><b dir="ltr">' + where + '</b></div>' +
+        '<div class="bk-row"><span>تعداد رکورد</span><b>' + fa(backupCount()) + '</b></div>' +
+        '</div>' +
+        '<p class="lic-hint">این فایل در حافظهٔ گوشی توست و با حذف برنامه پاک نمی‌شود.</p>'
+      : '<p>ذخیرهٔ فایل ممکن نشد. لطفاً دوباره تلاش کن یا از گزینهٔ «ارسال پشتیبان» استفاده کن.</p>',
+    saved
+      ? [
+          { t: 'ارسال به ایمیل/تلگرام', fn: function () { try { shareBackup(); } catch (e) { } } },
+          { t: 'عالی', primary: true }
+        ]
+      : [{ t: 'تلاش دوباره', primary: true, fn: function () { setTimeout(doBackup, 300); } }]
+  );
 }
 
 $('exportBtn').addEventListener('click', () => { doBackup(); });
@@ -11839,4 +11832,53 @@ function drainQueue() {
   } else {
     setTimeout(ready, 200);
   }
+})();
+
+/* اصلاح چرخهٔ تنظیمات: همیشه از منو شروع شود و دکمهٔ بازگشت داشته باشد */
+(function () {
+  'use strict';
+
+  function resetToMenu() {
+    var dlg = document.getElementById('settingsDlg');
+    if (!dlg) return;
+
+    var menu = dlg.querySelector('#stMenu');
+    var panes = dlg.querySelectorAll('.st-pane');
+    var h2 = dlg.querySelector('h2');
+
+    if (menu) menu.style.display = '';
+    panes.forEach(function (p) { p.classList.remove('on'); });
+    if (h2) h2.style.display = '';
+    try { dlg.scrollTop = 0; } catch (e) { }
+  }
+
+  var dlg = document.getElementById('settingsDlg');
+
+  if (dlg) {
+    /* هر بار که بسته می‌شود، به حالت منو برگرد */
+    dlg.addEventListener('close', function () { setTimeout(resetToMenu, 30); });
+
+    /* اگر از دکمهٔ چرخ‌دنده باز شد، از منو شروع کن */
+    var gear = document.getElementById('settingsBtn');
+    if (gear) {
+      gear.addEventListener('click', function () { setTimeout(resetToMenu, 20); });
+    }
+  }
+
+  /* دکمهٔ بازگشت روی هر پنل */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+
+    if (t && t.classList && t.classList.contains('st-back')) {
+      ev.preventDefault();
+      resetToMenu();
+    }
+  });
+
+  /* دکمهٔ بستن تنظیمات */
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.id === 'settingsClose') {
+      try { document.getElementById('settingsDlg').close(); } catch (e) { }
+    }
+  });
 })();

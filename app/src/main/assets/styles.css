@@ -2762,3 +2762,58 @@ dialog.renew-dlg{
 
 .st-hidden{display:none !important}
 .st-in-pane{display:block}
+
+/* ===== خط نور کوتاه (نه هاله) دور باکس‌ها ===== */
+.beam::after,.topbar .logo::after,.ring .dot::after,.datecard::after,.ev-menu::after,
+.note::after,.card.pad::after,.st-cat::after,.rings::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  padding:1.5px;
+  background:conic-gradient(from 0deg,
+    transparent 0 86%,
+    rgba(255,255,255,.15) 87.5%,
+    rgba(255,255,255,.95) 89.5%,
+    rgba(255,255,255,.15) 91.5%,
+    transparent 93%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:beamSpin 22s linear infinite;
+  opacity:.85;z-index:3;
+}
+.topbar .logo::after{animation-duration:16s}
+.ring .dot::after{animation-duration:20s}
+.datecard::after{animation-duration:26s}
+.ev-menu::after,.note::after,.card.pad::after,.st-cat::after{animation-duration:30s;opacity:.6}
+.rings::after{padding:0;background:none;display:none}
+
+@media (prefers-reduced-motion: reduce){
+  .beam::after,.topbar .logo::after,.ring .dot::after,.datecard::after,
+  .ev-menu::after,.note::after,.card.pad::after,.st-cat::after{animation:none;opacity:.2}
+}
+
+/* ===== تنظیمات زیباتر ===== */
+#settingsDlg{border:0;border-radius:22px;max-width:calc(100vw - 20px);width:430px;
+  padding:0;background:linear-gradient(170deg,#ffffff,#f4f7ff 70%,#eef2ff);
+  box-shadow:0 26px 70px rgba(15,20,40,.35)}
+#settingsDlg form{padding:16px 14px 12px}
+#settingsDlg h2{font-size:16px;color:var(--brand);margin:2px 0 14px}
+.st-menu{gap:9px}
+.st-cat{
+  padding:13px 12px;border-radius:18px;
+  background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--brand) 6%,#fff));
+  border:1px solid color-mix(in srgb,var(--brand) 14%,var(--line));
+  box-shadow:0 4px 12px rgba(20,25,45,.05);
+  transition:transform .12s ease;
+}
+.st-cat:active{transform:scale(.985)}
+.st-cat-ico{
+  width:40px;height:40px;font-size:19px;border-radius:13px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  box-shadow:0 6px 14px rgba(0,0,0,.15);
+}
+.st-cat-txt b{font-size:13px}
+.st-cat-txt i{font-size:10.5px}
+.st-pane-title{font-size:14px;margin:2px 0 8px}
+.st-back{
+  background:color-mix(in srgb,var(--brand) 8%,#fff);border-radius:10px;
+  padding:6px 12px;margin-bottom:8px;font-size:11px;
+}
