@@ -707,25 +707,34 @@ function endLock() {
 /* اجرای مرحله‌به‌مرحلهٔ پیام‌ها: هر پیام بعد از بسته‌شدن قبلی */
 function runPopupStep(i) {
   var steps = window.__POPUP_STEPS || [];
-  if (i >= steps.length) return;
+  if (i >= steps.length) { window.__POPUP_DONE = true; return; }
 
-  var anyOpen = false;
+  /* تا وقتی پنجره‌ای باز است، جلو نرو */
+  var busy = false;
+  try { busy = !!document.querySelector('dialog[open]'); } catch (e) { }
 
-  try {
-    document.querySelectorAll('dialog[open]').forEach(function (d) {
-      anyOpen = true;
-    });
-  } catch (e) { }
-
-  if (anyOpen) {
-    setTimeout(function () { runPopupStep(i); }, 600);
+  if (busy) {
+    setTimeout(function () { runPopupStep(i); }, 400);
     return;
   }
 
+  /* هر مرحله فقط یک‌بار */
+  window.__POPUP_RUN = window.__POPUP_RUN || {};
+  if (window.__POPUP_RUN[i]) { setTimeout(function () { runPopupStep(i + 1); }, 300); return; }
+  window.__POPUP_RUN[i] = true;
+
   try { steps[i](); } catch (e) { }
 
-  setTimeout(function () { runPopupStep(i + 1); }, 900);
+  /* صبر کن تا پنجرهٔ همین مرحله بسته شود */
+  setTimeout(function waitClose() {
+    var open = false;
+    try { open = !!document.querySelector('dialog[open]'); } catch (e) { }
+
+    if (open) { setTimeout(waitClose, 400); return; }
+    runPopupStep(i + 1);
+  }, 400);
 }
+
 
 function shakeLock() {
   lockEl.classList.remove('shake');
@@ -793,7 +802,6 @@ function submitPin() {
     endLock();
     toast('رمز ذخیره شد');
 
-    if (isFirstRun) setTimeout(() => { try { askName(true); } catch (e) { } }, 500);
     return;
   }
 
