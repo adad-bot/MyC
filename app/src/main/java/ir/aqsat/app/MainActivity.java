@@ -878,6 +878,31 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean hasNotifPermission() {
+            return MainActivity.this.hasNotifPermission();
+        }
+
+        @JavascriptInterface
+        public void requestNotifPermission() {
+            MainActivity.this.requestNotifPermission();
+        }
+
+        @JavascriptInterface
+        public boolean hasExactAlarm() {
+            return MainActivity.this.hasExactAlarm();
+        }
+
+        @JavascriptInterface
+        public void openExactAlarmSettings() {
+            MainActivity.this.openExactAlarmSettings();
+        }
+
+        @JavascriptInterface
+        public void openNotifSettings() {
+            MainActivity.this.openNotifSettings();
+        }
+
+        @JavascriptInterface
         public void schedule(String json) {
             try {
                 JSONObject root = new JSONObject(json);
