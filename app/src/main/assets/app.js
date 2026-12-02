@@ -4797,11 +4797,12 @@ function renderHome() {
 
   view.appendChild(buildDateCard());
 
+  view.appendChild(buildEventsMenu());
+
   view.appendChild(buildRings());
 
   const t = effToday();
 
-  // نوار امروز
   const dueToday = dueItems().filter(x => x.days === 0);
   const txToday = S.d.tx.filter(x => jdnOf(x) === t);
   const line = el('div', 'todayline');
@@ -4812,9 +4813,6 @@ function renderHome() {
   line.style.cursor = 'pointer';
   line.addEventListener('click', () => openToday(false));
   view.appendChild(line);
-
-  // خلاصه
-  view.appendChild(buildEventsMenu());
 }
 
 function renderTx() {
@@ -11035,3 +11033,223 @@ try {
   setTimeout(checkNotifPermission, 4000);
   setInterval(checkNotifPermission, 60 * 60 * 1000);
 } catch (e) { }
+
+/* ================= دایره‌ها + منوی رویدادها (نسخهٔ جدید) ================= */
+
+function ringEvents() {
+  var out = [];
+  var t = todayJdn();
+
+  (S.d.reminders || []).forEach(function (r) {
+    out.push({
+      kind: 'rem', title: r.title || 'یادآوری', j: jdnOf(r), ref: r,
+      amount: null, sub: r.note || ''
+    });
+  });
+
+  dueItems().forEach(function (x) {
+    if (x.kind === 'cheque') {
+      out.push({
+        kind: 'cheque', title: (x.cheque.party || 'چک'), j: x.j, ref: x.cheque,
+        amount: x.amount, sub: (x.cheque.bank || '')
+      });
+    } else if (x.kind === 'loan') {
+      out.push({
+        kind: 'loan', title: (x.loan.title || 'قسط'), j: x.j,
+        ref: { loan: x.loan, inst: x.inst }, amount: x.amount,
+        sub: 'قسط'
+      });
+    } else if (x.kind === 'account') {
+      out.push({
+        kind: 'account', title: (x.account.name || 'حساب'), j: x.j, ref: x.account,
+        amount: x.amount, sub: (x.account.kind === 'receivable' ? 'طلب' : 'بدهی')
+      });
+    }
+  });
+
+  out.forEach(function (e) { e.days = e.j - t; });
+
+  return out.sort(function (a, b) { return a.j - b.j; });
+}
+
+function ringBucketOf(days) {
+  if (days === 0 || days === 1) return 'red';
+  if (days >= 2 && days <= 3) return 'yellow';
+  if (days >= 4 && days <= 5) return 'orange';
+  return null;
+}
+
+function ringOpenItem(e) {
+  try {
+    if (e.kind === 'rem') openRem(e.ref);
+    else if (e.kind === 'cheque') openCheque(e.ref);
+    else if (e.kind === 'loan') openInst(e.ref.loan, e.ref.inst);
+    else if (e.kind === 'account') openAccount(e.ref);
+  } catch (err) { }
+}
+
+function ringEventRow(e, dlg) {
+  var row = el('div', 'ev-row');
+
+  var ico = el('div', 'ev-ico',
+    e.kind === 'rem' ? '⏰' : e.kind === 'cheque' ? '🧾' : e.kind === 'loan' ? '📆' : '🤝');
+
+  var main = el('div', 'ev-main');
+  main.appendChild(el('div', 'ev-name', e.title));
+
+  var meta = el('div', 'ev-meta');
+  meta.appendChild(el('span', null, dateLabel(
+    e.kind === 'loan' ? e.ref.inst : (e.kind === 'account' ? (e.ref.due || e.ref) : e.ref))));
+
+  if (e.sub) meta.appendChild(el('span', null, e.sub));
+  main.appendChild(meta);
+
+  var side = el('div', 'ev-side');
+  if (e.amount) side.appendChild(el('div', 'ev-amt', money(e.amount)));
+  side.appendChild(el('span', 'pill ' + (e.days < 0 ? 'late' : e.days === 0 ? 'info' : 'ok'),
+    e.days < 0 ? (fa(-e.days) + ' روز گذشته') : e.days === 0 ? 'امروز' : (fa(e.days) + ' روز')));
+
+  row.append(ico, main, side);
+
+  row.style.cursor = 'pointer';
+  row.setAttribute('role', 'button');
+
+  row.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    try { if (dlg && dlg.open) dlg.close(); } catch (err) { }
+
+    setTimeout(function () {
+      try { ringOpenItem(e); }
+      catch (err) { toast('باز کردن ممکن نشد: ' + err.message); }
+    }, 120);
+  });
+
+  return row;
+}
+
+function buildRings() {
+  var box = el('section', 'rings');
+  box.id = 'rings';
+
+  var all = ringEvents();
+
+  var counts = { red: 0, yellow: 0, orange: 0 };
+  all.forEach(function (x) {
+    var b = ringBucketOf(x.days);
+    if (b) counts[b] += 1;
+  });
+
+  var pastCount = all.filter(function (x) { return x.days < 0; }).length;
+
+  var header = el('div', 'rings-head');
+  header.id = 'ringsHead';
+  header.innerHTML = '<span class="rh-ico">✦</span><span class="rh-txt">رویدادهای پیش رو</span><span class="rh-arrow">‹</span>';
+  header.addEventListener('click', function () {
+    try { EV.cat = 'all'; EV.range = 'month'; EV.date = null; evOpen(); } catch (e) { }
+  });
+  box.appendChild(header);
+
+  var row = el('div', 'rings-row');
+
+  var defs = [
+    ['red', 'امروز و فردا'],
+    ['yellow', '۲ تا ۳ روز'],
+    ['orange', '۴ تا ۵ روز']
+  ];
+
+  defs.forEach(function (d) {
+    var bucket = d[0];
+    var r = ringRow(d[1], bucket);
+
+    r.dot.textContent = fa(counts[bucket]);
+
+    if (!counts[bucket]) {
+      r.wrap.style.opacity = '.45';
+    } else {
+      r.wrap.style.cursor = 'pointer';
+      r.wrap.addEventListener('click', function () { openRing(bucket); });
+    }
+
+    if (bucket === 'red') r.wrap.classList.add('ring-today');
+
+    row.appendChild(r.wrap);
+  });
+
+  box.appendChild(row);
+
+  if (pastCount) {
+    var pl = el('button', 'rings-past');
+    pl.type = 'button';
+    pl.textContent = 'رویدادهای گذشته: ' + fa(pastCount);
+    pl.addEventListener('click', function () { openRing('past'); });
+    box.appendChild(pl);
+  }
+
+  return box;
+}
+
+function openRing(bucket) {
+  var all = ringEvents();
+
+  var list, title, sub;
+
+  if (bucket === 'past') {
+    list = all.filter(function (x) { return x.days < 0; });
+    title = 'رویدادهای گذشته';
+    sub = fa(list.length) + ' مورد';
+  } else {
+    list = all.filter(function (x) { return ringBucketOf(x.days) === bucket; });
+    title = bucket === 'red' ? 'امروز و فردا' : (bucket === 'yellow' ? '۲ تا ۳ روز آینده' : '۴ تا ۵ روز آینده');
+    sub = fa(list.length) + ' رویداد';
+  }
+
+  if (!list.length) { toast('در این گروه موردی نیست'); return; }
+
+  var dlg = document.getElementById('ringEventsDlg');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'ringEventsDlg';
+    dlg.className = 'ring-ev-dlg';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<div class="re-head"><div class="re-title" id="reTitle"></div><div class="re-sub" id="reSub"></div></div>' +
+      '<div class="ev-chips" id="reChips">' +
+      '  <button type="button" data-b="red" class="on">امروز و فردا</button>' +
+      '  <button type="button" data-b="yellow">۲ تا ۳ روز</button>' +
+      '  <button type="button" data-b="orange">۴ تا ۵ روز</button>' +
+      '  <button type="button" data-b="past">گذشته</button>' +
+      '</div>' +
+      '<div class="ev-list" id="reList"></div>' +
+      '<div class="dact"><button type="button" class="primary" id="reClose">بستن</button></div>' +
+      '</form>';
+
+    document.body.appendChild(dlg);
+
+    dlg.querySelector('#reClose').addEventListener('click', function () { dlg.close(); });
+
+    dlg.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('#reChips button');
+      if (!b) return;
+
+      dlg.close();
+      openRing(b.dataset.b);
+    });
+  }
+
+  dlg.querySelector('#reTitle').textContent = title;
+  dlg.querySelector('#reSub').textContent = sub;
+
+  dlg.querySelectorAll('#reChips button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.b === bucket);
+  });
+
+  var box = dlg.querySelector('#reList');
+  box.textContent = '';
+
+  list.forEach(function (e) { box.appendChild(ringEventRow(e, dlg)); });
+
+  dlg.showModal();
+}
