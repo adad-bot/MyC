@@ -136,6 +136,105 @@ function el(tag, cls, text) {
 
 /* ---------- ۳) داده ---------- */
 const KEY = 'myc_v3';
+
+/* ================= ذخیره‌سازی نامحدود (IndexedDB) ================= */
+const IDB = (function () {
+  const NAME = 'myc_db';
+  const STORE = 'kv';
+  let dbp = null;
+
+  function open() {
+    if (dbp) return dbp;
+
+    dbp = new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error('no-idb')); return; }
+
+      const req = indexedDB.open(NAME, 1);
+
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      };
+
+      req.onsuccess = function () { res(req.result); };
+      req.onerror = function () { rej(req.error || new Error('idb-error')); };
+    });
+
+    return dbp;
+  }
+
+  function get(k) {
+    return open().then(function (db) {
+      return new Promise(function (res, rej) {
+        const tx = db.transaction(STORE, 'readonly');
+        const rq = tx.objectStore(STORE).get(k);
+        rq.onsuccess = function () { res(rq.result); };
+        rq.onerror = function () { rej(rq.error); };
+      });
+    });
+  }
+
+  function set(k, v) {
+    return open().then(function (db) {
+      return new Promise(function (res, rej) {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(v, k);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { rej(tx.error); };
+        tx.onabort = function () { rej(tx.error || new Error('aborted')); };
+      });
+    });
+  }
+
+  return { open: open, get: get, set: set };
+})();
+
+let saveTimer = null;
+let pendingJson = '';
+
+function flushPending() {
+  if (!pendingJson) return;
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  persistData(pendingJson);
+}
+
+try {
+  window.addEventListener('pagehide', flushPending);
+  window.addEventListener('beforeunload', flushPending);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) flushPending();
+  });
+} catch (e) { /* */ }
+let savePending = false;
+let quotaAlerted = false;
+
+function storageFullDialog() {
+  if (quotaAlerted) return;
+  quotaAlerted = true;
+
+  const nm = (typeof userName === 'function' ? userName() : '') || '';
+
+  licDialog(
+    (nm ? nm + ' جان، ' : '') + 'حافظهٔ دستگاه پر شد',
+    '<p>فضای ذخیره‌سازی این دستگاه برای نوشتن دادهٔ جدید کافی نیست.</p>' +
+    '<p class="lic-hint">برای آزاد کردن فضا: عکس‌های اضافی گالری را پاک کن یا یک پشتیبان بگیر و سپس داده‌های قدیمی را حذف کن.</p>',
+    [{ t: 'متوجه شدم', primary: true }]
+  );
+}
+
+/* نوشتن بدون محدودیت در IndexedDB */
+function persistData(json) {
+  return IDB.set('data', json).then(function () {
+    return true;
+  }).catch(function (err) {
+    const name = (err && (err.name || err.message)) || '';
+
+    if (/quota|QuotaExceeded/i.test(String(name))) storageFullDialog();
+    else toast('ذخیره در حافظهٔ داخلی انجام نشد');
+
+    return false;
+  });
+}
 const LEGACY2 = 'aqsat_v2';
 const LEGACY1 = 'aqsat_v1';
 
@@ -418,16 +517,36 @@ function seedDemo(d) {
 let lastSnapAt = 0;
 
 function save() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(S.d));
+  let json = '';
 
-    if (Date.now() - lastSnapAt > 5 * 60 * 1000) {
-      let made = false;
-      try { made = autoSnapshot(); } catch (e) { made = false; }
-      if (made) lastSnapAt = Date.now();
-    }
+  try { S.d.__ts = Date.now(); } catch (e) { }
+
+  try {
+    json = JSON.stringify(S.d);
   } catch (e) {
-    toast('ذخیره نشد؛ حافظه پر است');
+    toast('ذخیره نشد؛ دادهٔ نامعتبر');
+    return;
+  }
+
+  pendingJson = json;
+
+  if (saveTimer) clearTimeout(saveTimer);
+
+  saveTimer = setTimeout(function () {
+    saveTimer = null;
+    persistData(pendingJson);
+  }, 250);
+
+  /* آینهٔ سبک در localStorage — فقط تا وقتی کوچک است */
+  try {
+    if (json.length < 3500000) localStorage.setItem(KEY, json);
+    else { try { localStorage.removeItem(KEY); } catch (e) { } }
+  } catch (e) { /* پر بودن localStorage مهم نیست */ }
+
+  if (Date.now() - lastSnapAt > 10 * 60 * 1000) {
+    let made = false;
+    try { made = autoSnapshot(); } catch (e) { made = false; }
+    if (made) lastSnapAt = Date.now();
   }
 }
 
@@ -7539,6 +7658,20 @@ function edRender() {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+  const bgUrl = ED.note.pages[ED.pageIdx] && ED.note.pages[ED.pageIdx].bg;
+
+  if (bgUrl) {
+    if (!ED.bgImg || ED.bgImg.src !== bgUrl) {
+      const im = new Image();
+      im.onload = function () { ED.bgImg = im; try { edRender(); } catch (e) { } };
+      im.src = bgUrl;
+      ED.bgImg = im;
+    }
+    if (ED.bgImg && ED.bgImg.complete && ED.bgImg.naturalWidth) {
+      ctx.drawImage(ED.bgImg, 0, 0, canvas.width, canvas.height);
+    }
+  }
+
   for (const s of currentStrokes()) drawItem(ctx, s, ED.scale);
 }
 
@@ -7745,14 +7878,14 @@ $('editor').addEventListener('click', ev => {
 
 $('edZoomIn').addEventListener('click', () => {
   if (!ED.note) return;
-  ED.zoom = Math.min(3, (ED.zoom || 1) + 0.5);
+  ED.zoom = Math.min(6, (ED.zoom || 1) + 0.25);
   edRender();
   toast('بزرگ‌نمایی ' + fa(Math.round(ED.zoom * 100)) + '٪');
 });
 
 $('edZoomOut').addEventListener('click', () => {
   if (!ED.note) return;
-  ED.zoom = Math.max(1, (ED.zoom || 1) - 0.5);
+  ED.zoom = Math.max(0.6, (ED.zoom || 1) - 0.25);
   edRender();
   toast(ED.zoom === 1 ? 'اندازهٔ عادی' : 'بزرگ‌نمایی ' + fa(Math.round(ED.zoom * 100)) + '٪');
 });
@@ -7811,6 +7944,14 @@ $('edSave').addEventListener('click', () => {
 });
 
 $('edClose').addEventListener('click', () => closeEditor());
+
+$('edImport').addEventListener('click', () => $('edFile').click());
+$('edFile').addEventListener('change', function () {
+  const f = this.files && this.files[0];
+  if (f) edImportFile(f);
+  this.value = '';
+});
+$('edExport').addEventListener('click', () => edExport());
 
 $('edRemind').addEventListener('click', () => {
   if (!ED.note) return;
@@ -8086,7 +8227,35 @@ function petalShower() {
 }
 
 /* ---------- ۱۵) شروع ---------- */
+function syncFromIdb() {
+  IDB.get('data').then(function (raw) {
+    if (!raw) {
+      IDB.set('data', JSON.stringify(S.d)).catch(function () { });
+      return;
+    }
+
+    var d = (typeof raw === 'string') ? JSON.parse(raw) : raw;
+    if (!d || !Array.isArray(d.loans)) return;
+
+    var localTs = (S.d && S.d.__ts) || 0;
+    var idbTs = d.__ts || 0;
+
+    if (idbTs > localTs) {
+      d.settings = Object.assign({}, DEFAULT_SETTINGS, d.settings || {});
+      d.cheques = d.cheques || [];
+      d.accounts = d.accounts || [];
+      d.tx = d.tx || [];
+      d.notes = d.notes || [];
+      d.reminders = d.reminders || [];
+
+      S.d = d;
+      try { render(); } catch (e) { }
+    }
+  }).catch(function () { });
+}
+
 function boot() {
+  if (!S.d) S.d = loadData();
   S.d = loadData();
   applyTheme();
   applyFontScale();
@@ -8153,6 +8322,9 @@ function boot() {
 }
 
 boot();
+
+/* ارتقا به IndexedDB در پس‌زمینه (بدون تأخیر در اجرا) */
+syncFromIdb();
 
 /* ================= ویرایش هوشمند تصویر چک ================= */
 
@@ -9775,3 +9947,324 @@ try {
     } catch (e) { /* */ }
   }, 10 * 60 * 1000);
 })();
+
+/* ================= امکانات یادداشت: زوم، ورود تصویر/PDF، خروجی ================= */
+
+function bindPinchZoom() {
+  var wrap = $('edWrap');
+  if (!wrap) return;
+
+  var startDist = 0;
+  var startZoom = 1;
+
+  function dist(t) {
+    var dx = t[0].clientX - t[1].clientX;
+    var dy = t[0].clientY - t[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  wrap.addEventListener('touchstart', function (e) {
+    if (e.touches.length === 2) {
+      startDist = dist(e.touches);
+      startZoom = ED.zoom || 1;
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  wrap.addEventListener('touchmove', function (e) {
+    if (e.touches.length === 2 && startDist > 0) {
+      var z = startZoom * (dist(e.touches) / startDist);
+      ED.zoom = Math.max(0.6, Math.min(6, z));
+      edRender();
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  wrap.addEventListener('touchend', function () { startDist = 0; });
+
+  wrap.addEventListener('wheel', function (e) {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    ED.zoom = Math.max(0.6, Math.min(6, (ED.zoom || 1) - e.deltaY / 300));
+    edRender();
+  }, { passive: false });
+}
+
+bindPinchZoom();
+
+try {
+  if (window.pdfjsLib && pdfjsLib.GlobalWorkerOptions) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+  }
+} catch (e) { }
+
+/* ---------- ورود تصویر / PDF به عنوان صفحه ---------- */
+function edImportFile(file) {
+  if (!file || !ED.note) return;
+
+  var isPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
+
+  if (isPdf) {
+    edPdfToPage(file).then(function (ok) {
+      if (!ok) toast('برای PDF به نسخهٔ بعدی نیاز است');
+    });
+    return;
+  }
+
+  var reader = new FileReader();
+
+  reader.onload = function () {
+    ED.note.pages.push({ strokes: [], bg: reader.result });
+    ED.pageIdx = ED.note.pages.length - 1;
+    updatePageLbl();
+    edRender();
+    save();
+    toast('تصویر به عنوان صفحه اضافه شد');
+  };
+
+  reader.readAsDataURL(file);
+}
+
+
+function edPdfToPage(file) {
+  return new Promise(function (finish) {
+    var done = false;
+
+    function doneOnce(v) {
+      if (done) return;
+      done = true;
+      finish(v);
+    }
+
+    setTimeout(function () { doneOnce(false); }, 9000);
+
+    try {
+      if (!window.pdfjsLib) { doneOnce(false); return; }
+
+      var fr = new FileReader();
+
+      fr.onload = function () {
+        pdfjsLib.getDocument({ data: new Uint8Array(fr.result) }).promise.then(function (pdf) {
+          return pdf.getPage(1).then(function (pg) {
+            var vp = pg.getViewport({ scale: 2 });
+            var c = document.createElement('canvas');
+            c.width = vp.width;
+            c.height = vp.height;
+
+            var g = c.getContext('2d');
+            g.fillStyle = '#fff';
+            g.fillRect(0, 0, c.width, c.height);
+
+            return pg.render({ canvasContext: g, viewport: vp }).promise.then(function () {
+              ED.note.page = { w: c.width, h: c.height };
+              ED.note.pages.push({ strokes: [], bg: c.toDataURL('image/jpeg', 0.85) });
+              ED.pageIdx = ED.note.pages.length - 1;
+              updatePageLbl();
+              edRender();
+              save();
+              toast('صفحه‌ٔ PDF اضافه شد');
+              doneOnce(true);
+            });
+          });
+        }).catch(function () { doneOnce(false); });
+      };
+
+      fr.readAsArrayBuffer(file);
+    } catch (e) { doneOnce(false); }
+  });
+}
+/* ---------- رندر یک صفحه روی کانواس ---------- */
+function edPageCanvas(idx) {
+  return new Promise(function (res) {
+    var page = ED.note.page;
+    var pg = ED.note.pages[idx] || { strokes: [] };
+
+    var c = document.createElement('canvas');
+    c.width = Math.round(page.w * 2);
+    c.height = Math.round(page.h * 2);
+
+    var g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+
+    function strokes() {
+      var k = c.width / page.w;
+      (pg.strokes || []).forEach(function (st) { drawItem(g, st, k); });
+      res(c);
+    }
+
+    if (pg.bg) {
+      var im = new Image();
+      im.onload = function () { g.drawImage(im, 0, 0, c.width, c.height); strokes(); };
+      im.onerror = strokes;
+      im.src = pg.bg;
+    } else strokes();
+  });
+}
+
+/* ---------- خروجی: تصاویر + PDF ---------- */
+function edExport() {
+  if (!ED.note) return;
+
+  var title = ($('edTitle').value || ED.note.title || 'یادداشت').trim();
+  toast('در حال ساخت خروجی…');
+
+  var list = [];
+  var chain = Promise.resolve();
+
+  for (var i = 0; i < ED.note.pages.length; i++) {
+    (function (idx) {
+      chain = chain.then(function () {
+        return edPageCanvas(idx).then(function (c) { list.push(c); });
+      });
+    })(i);
+  }
+
+  chain.then(function () {
+    var saved = 0;
+
+    list.forEach(function (c, i) {
+      var url = c.toDataURL('image/jpeg', 0.9);
+      var name = title + ' ' + (i + 1) + '.jpg';
+
+      if (window.AndroidAqsat && AndroidAqsat.saveImage) {
+        try { if (AndroidAqsat.saveImage(name, url)) saved++; } catch (e) { }
+      } else {
+        edDownload(url, name);
+        saved++;
+      }
+    });
+
+    var blob = edBuildPdf(list);
+
+    if (window.AndroidAqsat && AndroidAqsat.saveBase64File) {
+      blobToBase64(blob).then(function (b64) {
+        AndroidAqsat.saveBase64File(title + '.pdf', b64);
+        toast(fa(saved) + ' تصویر و فایل PDF ذخیره شد');
+      });
+    } else {
+      edDownloadBlob(blob, title + '.pdf');
+      toast(fa(saved) + ' تصویر و فایل PDF ذخیره شد');
+    }
+  });
+}
+
+function edDownload(url, name) {
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function edDownloadBlob(blob, name) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function blobToBase64(blob) {
+  return new Promise(function (res) {
+    var fr = new FileReader();
+    fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
+    fr.readAsDataURL(blob);
+  });
+}
+
+/* ساخت PDF از تصاویر JPEG */
+function edBuildPdf(canvases) {
+  var enc = new TextEncoder();
+  var chunks = [];
+  var len = 0;
+
+  function pushStr(str) {
+    var b = enc.encode(str);
+    chunks.push(b);
+    len += b.length;
+    return b.length;
+  }
+
+  function pushBin(arr) {
+    chunks.push(arr);
+    len += arr.length;
+  }
+
+  var pageW = canvases[0].width;
+  var pageH = canvases[0].height;
+
+  var jpegs = canvases.map(function (c) {
+    var b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+    var bin = atob(b64);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  });
+
+  var n = canvases.length;
+  var pagesId = 2;
+  var firstPageId = 3;
+  var pageIds = [];
+  for (var i = 0; i < n; i++) pageIds.push(firstPageId + i * 3);
+
+  var imgIds = pageIds.map(function (id) { return id + 1; });
+  var contIds = pageIds.map(function (id) { return id + 2; });
+
+  var total = firstPageId + n * 3 - 1;
+
+  pushStr('%PDF-1.4\n');
+
+  var offsets = {};
+  var pos = len;
+
+  function obj(id, body) {
+    offsets[id] = pos;
+    pos += pushStr(id + ' 0 obj\n' + body + '\nendobj\n');
+    return len;
+  }
+
+  function rawObj(id, head, bytes) {
+    offsets[id] = pos;
+    pos += pushStr(id + ' 0 obj\n' + head + 'stream\n');
+    pushBin(bytes);
+    pos += bytes.length;
+    pos += pushStr('\nendstream\nendobj\n');
+  }
+
+  obj(1, '<< /Type /Catalog /Pages ' + pagesId + ' 0 R >>');
+  obj(pagesId, '<< /Type /Pages /Count ' + n + ' /Kids [' + pageIds.map(function (id) { return id + ' 0 R'; }).join(' ') + '] >>');
+
+  for (var i = 0; i < n; i++) {
+    obj(pageIds[i], '<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] ' +
+      '/Resources << /XObject << /Im' + (i + 1) + ' ' + imgIds[i] + ' 0 R >> >> /Contents ' + contIds[i] + ' 0 R >>');
+
+    var content = 'q ' + pageW + ' 0 0 ' + pageH + ' 0 0 cm /Im' + (i + 1) + ' Do Q';
+    obj(contIds[i], '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+  }
+
+  for (var j = 0; j < n; j++) {
+    rawObj(imgIds[j],
+      '<< /Type /XObject /Subtype /Image /Width ' + canvases[j].width + ' /Height ' + canvases[j].height +
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpegs[j].length + ' >>\n',
+      jpegs[j]);
+  }
+
+  var xrefPos = pos;
+  var xref = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+
+  for (var k = 1; k <= total; k++) {
+    xref += String(offsets[k] || 0).padStart(10, '0') + ' 00000 n \n';
+  }
+
+  pushStr(xref);
+  pushStr('trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF');
+
+  var out = new Uint8Array(len);
+  var p2 = 0;
+  chunks.forEach(function (c) { out.set(c, p2); p2 += c.length; });
+
+  return new Blob([out], { type: 'application/pdf' });
+}
