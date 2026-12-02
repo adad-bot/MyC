@@ -2536,3 +2536,47 @@ dialog.renew-dlg{
 .ev-menu-title,.ev-menu-sub{color:var(--ink) !important}
 .rings .lbl{color:var(--ink) !important;font-weight:800}
 .rings .dot{color:#fff !important}
+
+/* ===== راهنمای اولیه — ظاهر جذاب ===== */
+.onb-dlg{
+  border:0;padding:0;border-radius:24px;width:370px;max-width:calc(100vw - 22px);
+  background:linear-gradient(165deg,#ffffff 0%,#f6f8ff 55%,#eef2ff 100%);
+  font-family:inherit;direction:rtl;color:#111827;
+  box-shadow:0 26px 70px rgba(20,24,40,.35);
+  overflow:hidden;
+  animation:onbIn .28s ease-out;
+}
+@keyframes onbIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.onb-dlg::backdrop{background:rgba(8,10,16,.66);backdrop-filter:blur(5px)}
+.onb-dlg form{padding:24px 18px 18px;text-align:center;position:relative}
+
+.onb-dlg::before{
+  content:'';position:absolute;inset:0 0 auto 0;height:6px;
+  background:linear-gradient(90deg,var(--brand),var(--brand2),var(--brand));
+}
+.onb-icon{
+  width:72px;height:72px;border-radius:24px;margin:2px auto 14px;
+  display:grid;place-items:center;font-size:32px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  box-shadow:0 14px 30px rgba(0,0,0,.22), inset 0 0 0 4px rgba(255,255,255,.25);
+  animation:onbPop .35s cubic-bezier(.3,1.4,.5,1);
+}
+@keyframes onbPop{from{transform:scale(.75);opacity:.4}to{transform:scale(1);opacity:1}}
+
+.onb-title{font-size:17px;line-height:1.6;margin:0 0 10px;color:var(--brand);font-weight:900}
+.onb-body{font-size:13px;line-height:2.1;color:#374151;margin-bottom:14px}
+.onb-body b{color:var(--brand);font-weight:900;background:color-mix(in srgb,var(--brand) 10%,transparent);
+  padding:1px 6px;border-radius:6px}
+.onb-step{
+  font-size:10.5px;color:var(--muted);margin-bottom:10px;letter-spacing:.3px;
+}
+.onb-dlg .primary.block{
+  padding:14px;border-radius:16px;font-size:13.5px;font-weight:900;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  box-shadow:0 10px 24px rgba(0,0,0,.18);
+}
+.onb-dlg .primary.block:active{transform:scale(.985)}
+
+/* ابزار دادهٔ نمونه در تنظیمات */
+.demo-tools{margin:10px 0 6px}
+.demo-tools .btn.block{font-size:11.5px}

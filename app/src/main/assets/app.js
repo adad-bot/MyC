@@ -10082,7 +10082,7 @@ try {
 } catch (e) { }
 
 /* ================= راهنمای اولین اجرا (مرحله‌به‌مرحله) ================= */
-function showOnboarding() {
+function showOnboarding(replay) {
   var steps = [
     {
       icon: '👋',
@@ -10093,6 +10093,12 @@ function showOnboarding() {
       icon: '🎁',
       title: 'دورهٔ رایگان ۳۰ روزه',
       body: 'این نسخه از امروز <b>۳۰ روز رایگان</b> است.<br>برای تمدید: پایین صفحهٔ اصلی ← «تمدید نرم‌افزار» یا تنظیمات.'
+    },
+    {
+      icon: '🧪',
+      title: 'داده‌های آماده برای تمرین',
+      body: 'برای یادگیری بهتر، چند <b>دادهٔ نمونه</b> (چک، قسط، تراکنش، یادداشت) از پیش ثبت شده است.<br>' +
+        'هر وقت آماده شدی، از <b>تنظیمات ← حذف داده‌های آمادهٔ تست</b> پاکشان کن و از صفر شروع کن.'
     },
     {
       icon: '📅',
@@ -11307,3 +11313,69 @@ function openRing(bucket) {
   /* اجرای اولیه */
   try { render(); } catch (e) { }
 })();
+
+
+/* ================= دادهٔ نمونه و آموزش ================= */
+
+function hasDemoData() {
+  try {
+    if (!S.d || !S.d.settings) return false;
+    if (S.d.settings.demoRemoved) return false;
+    return S.d.settings.demo === true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function refreshDemoTools() {
+  const box = document.getElementById('demoTools');
+  const btn = document.getElementById('demoClearBtn');
+
+  if (!box) return;
+
+  box.style.display = hasDemoData() ? '' : 'none';
+  if (btn) btn.style.display = hasDemoData() ? '' : 'none';
+}
+
+function clearDemoData() {
+  licDialog(
+    'حذف داده‌های آمادهٔ تست',
+    '<p>همهٔ داده‌های نمونه (چک، قسط، تراکنش، یادداشت و یادآوری) پاک می‌شوند.</p>' +
+    '<p class="lic-hint">تنظیمات، رمز و نام تو حفظ می‌شود. این کار قابل بازگشت نیست.</p>',
+    [
+      {
+        t: 'پاک کن و شروع کن',
+        primary: true,
+        fn: function () {
+          S.d.loans = [];
+          S.d.cheques = [];
+          S.d.accounts = [];
+          S.d.tx = [];
+          S.d.notes = [];
+          S.d.reminders = [];
+          S.d.settings.demo = false;
+          S.d.settings.demoRemoved = true;
+          save();
+          render();
+          refreshDemoTools();
+          toast('داده‌های آماده پاک شد — از همین حالا شروع کن');
+        }
+      },
+      { t: 'انصراف' }
+    ]
+  );
+}
+
+function openOnboardingReplay() {
+  try { showOnboarding(true); } catch (e) { }
+}
+
+try {
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.id) return;
+
+    if (t.id === 'demoClearBtn') { clearDemoData(); }
+    if (t.id === 'onbReplayBtn') { openOnboardingReplay(); }
+  });
+} catch (e) { }
