@@ -7334,7 +7334,7 @@ $('pinFrm').addEventListener('submit', ev => {
 });
 
 /* ---------- ۱۳) پشتیبان ---------- */
-const IN_APP = /;\s*wv\)/.test(navigator.userAgent);
+const IN_APP = !!(window.AndroidAqsat) || /;\s*wv\)/.test(navigator.userAgent);
 
 function backupPayload() {
   return JSON.stringify({
@@ -7359,33 +7359,70 @@ function nativeSave(name, content) {
 }
 
 function doBackup() {
-  if (!S.d.loans.length && !S.d.cheques.length && !S.d.accounts.length && !S.d.tx.length) {
-    toast('چیزی برای پشتیبان‌گیری نیست'); return;
-  }
   const payload = backupPayload();
-  if (IN_APP && nativeSave(backupName(), payload)) {
-    S.d.settings.lastBackup = fa(todayJalali().jd) + ' ' + MONTHS[todayJalali().jm - 1] + ' ' + new Date().toTimeString().slice(0, 5);
+
+  let saved = false;
+  let where = '';
+
+  try {
+    if (window.AndroidAqsat && typeof AndroidAqsat.saveDocs === 'function') {
+      AndroidAqsat.saveDocs(backupName(), payload);
+      saved = true;
+      where = 'Documents/MyC';
+    }
+  } catch (e) { }
+
+  if (!saved) {
+    try {
+      if (window.AndroidAqsat && typeof AndroidAqsat.saveFile === 'function') {
+        saved = AndroidAqsat.saveFile(backupName(), payload) === true;
+        if (saved) where = 'Download';
+      }
+    } catch (e) { }
+  }
+
+  try {
+    if (window.AndroidAqsat && typeof AndroidAqsat.autoBackup === 'function') {
+      const nm = AndroidAqsat.autoBackup(payload);
+      if (nm && !saved) { saved = true; where = 'Documents/MyC'; }
+    }
+  } catch (e) { }
+
+  if (!saved && !window.AndroidAqsat) {
+    try {
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = backupName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      saved = true;
+      where = 'Download';
+    } catch (e) { }
+  }
+
+  if (saved) {
+    const t = todayJalali();
+    S.d.settings.lastBackup = fa(t.jd) + ' ' + MONTHS[t.jm - 1];
     save();
-    toast('فایل در Download ذخیره شد');
-    return;
   }
-  if (!IN_APP) {
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = backupName();
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    toast('فایل پشتیبان ذخیره شد');
-    return;
-  }
+
   $('backupText').value = payload;
+
+  const st = $('backupStatus2');
+  if (st) {
+    st.textContent = saved
+      ? ('ذخیره شد در ' + where)
+      : 'ذخیرهٔ فایل ممکن نشد؛ متن زیر را کپی کن';
+    st.style.color = saved ? '#15803d' : '#b91c1c';
+  }
+
   $('backupDlg').showModal();
+
+  if (saved) toast('پشتیبان ذخیره شد');
 }
 
-$('exportBtn').addEventListener('click', () => {
-  askPinGate('پشتیبان‌گیری', () => { doBackup(); });
-});
+$('exportBtn').addEventListener('click', () => { doBackup(); });
 $('closeBackupBtn').addEventListener('click', () => $('backupDlg').close());
 $('shareBackupBtn').addEventListener('click', () => shareBackup());
 $('autoRestoreBtn').addEventListener('click', () => autoRestore());
@@ -7405,15 +7442,12 @@ $('copyBackupBtn').addEventListener('click', async () => {
 });
 
 $('importBtn').addEventListener('click', () => {
-  askPinGate('بازیابی از فایل پشتیبان', () => {
-    $('settingsDlg').close();
-    if (IN_APP) {
-      $('restoreText').value = '';
-      $('restoreDlg').showModal();
-    } else {
-      $('importFile').click();
-    }
-  });
+  try { $('settingsDlg').close(); } catch (e) { }
+  const txt = $('restoreText');
+  if (txt) txt.value = '';
+  const dlg = $('restoreDlg');
+  if (dlg && dlg.showModal) dlg.showModal();
+  else $('importFile').click();
 });
 
 $('pickFileBtn').addEventListener('click', () => $('importFile').click());
@@ -7468,18 +7502,35 @@ function migrateV1Items(items) {
 }
 
 function restoreFrom(raw) {
-  const data = applyImport(raw);
-  const count = data.loans.length + data.cheques.length + data.accounts.length + data.tx.length;
-  if (!count) throw new Error('empty');
+  let data;
+
+  try {
+    data = applyImport(raw);
+  } catch (e) {
+    toast('فایل یا متن پشتیبان معتبر نیست');
+    return false;
+  }
+
+  const count = data.loans.length + data.cheques.length + data.accounts.length +
+    data.tx.length + (data.notes || []).length + (data.reminders || []).length;
+
+  if (!count) { toast('این پشتیبان خالی است'); return false; }
+
   if (!confirm('همهٔ داده‌های فعلی با ' + fa(count) + ' رکورد این پشتیبان جایگزین شود؟')) return false;
+
   S.d.loans = data.loans;
   S.d.cheques = data.cheques;
   S.d.accounts = data.accounts;
   S.d.tx = data.tx;
   S.d.notes = data.notes || [];
   S.d.reminders = data.reminders || [];
-  save(); render();
-  toast('داده‌ها بازیابی شد');
+
+  try { S.d.__ts = Date.now(); } catch (e) { }
+
+  save();
+  render();
+
+  toast('بازیابی شد: ' + fa(count) + ' رکورد');
   return true;
 }
 
