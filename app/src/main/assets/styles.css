@@ -2838,3 +2838,77 @@ dialog.renew-dlg{
 .bk-mini.danger{background:#fee2e2;color:#b91c1c}
 .bk-empty{text-align:center;font-size:11px;color:var(--muted);line-height:2;padding:16px}
 .bk-empty b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:4px}
+
+/* ===== خط نور بلندتر و روی همهٔ باکس‌ها ===== */
+:root{--beam-dur:22s}
+
+.beam::after,.topbar .logo::after,.ring .dot::after,.datecard::after,.ev-menu::after,
+.note::after,.card::after,.st-cat::after,.item::after,.list::after,.stats::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  padding:1.6px;
+  background:conic-gradient(from 0deg,
+    rgba(255,255,255,.95) 0 12%,
+    rgba(255,255,255,.55) 14%,
+    transparent 18% 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:beamSpin var(--beam-dur) linear infinite;
+  opacity:.9;z-index:3;
+  filter:drop-shadow(0 0 3px rgba(255,255,255,.55));
+}
+/* دایره‌ها: کمان بلندتر */
+.ring .dot::after{
+  padding:2px;
+  background:conic-gradient(from 0deg,
+    rgba(255,255,255,.98) 0 52%,
+    rgba(255,255,255,.5) 56%,
+    transparent 62% 100%);
+  animation-duration:18s;
+  filter:drop-shadow(0 0 5px rgba(255,255,255,.7));
+}
+/* لوگو: حدود ۸ خط تیره */
+.topbar .logo::after{
+  padding:2px;
+  background:conic-gradient(from 0deg,
+    rgba(255,255,255,.98) 0 34%,
+    rgba(255,255,255,.45) 40%,
+    transparent 46% 100%);
+  animation-duration:12s;
+  filter:drop-shadow(0 0 5px rgba(255,255,255,.75));
+}
+/* تقویم: کمان بلند ~۲۰ خط */
+.datecard::after{
+  padding:2.4px;
+  background:conic-gradient(from 0deg,
+    rgba(255,255,255,.98) 0 62%,
+    rgba(255,255,255,.5) 66%,
+    transparent 72% 100%);
+  animation-duration:26s;
+  filter:drop-shadow(0 0 6px rgba(255,255,255,.65));
+}
+.card::after,.note::after,.ev-menu::after,.st-cat::after,.item::after{animation-duration:32s;opacity:.55}
+
+/* ===== تنظیمات: ثابت و اسکرول داخلی ===== */
+#settingsDlg{
+  position:fixed !important;inset:0 !important;margin:auto !important;
+  width:min(430px, calc(100vw - 18px)) !important;
+  max-height:86vh !important;
+  overflow:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#settingsDlg form{padding-top:8px}
+#settingsDlg h2{
+  position:sticky;top:0;z-index:5;
+  background:linear-gradient(180deg,#fff 70%,rgba(255,255,255,0));
+  padding:6px 0 10px;margin:-6px 0 8px;
+}
+#settingsDlg .dact{
+  position:sticky;bottom:0;z-index:5;
+  background:linear-gradient(0deg,#fff 70%,rgba(255,255,255,0));
+  padding-top:8px;
+}
+
+/* دکمهٔ بازگشت بدون علامت اضافه */
+.st-back{font-size:11.5px;padding:7px 12px}
+.st-back::before{content:'';display:none}

@@ -11774,7 +11774,7 @@ function drainQueue() {
       var back = document.createElement('button');
       back.type = 'button';
       back.className = 'st-back';
-      back.innerHTML = '‹ بازگشت به تنظیمات';
+      back.innerHTML = 'بازگشت به تنظیمات';
       back.addEventListener('click', showMenu);
 
       var title = document.createElement('div');
