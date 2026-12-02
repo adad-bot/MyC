@@ -669,31 +669,62 @@ function endLock() {
   try {
     licInit();
     if (LIC_STATE && !LIC_STATE.trialStart) { LIC_STATE.trialStart = Date.now(); licSave(LIC_STATE); }
-    const inf0 = licInfo();
-    if (inf0.tamper || inf0.expired) {
-      setTimeout(() => { try { licBlock(); } catch (e) { } }, 400);
-    } else {
-      setTimeout(() => {
-        try {
-          if (!S.d.settings.onboarded) showOnboarding();
-          else { licWelcome(); licWarnIfNeeded(); }
-        } catch (e) { }
-      }, 900);
-      setTimeout(() => { runWhenFree(function () { try { backupReminder(); } catch (e) { } }); }, 3200);
-    }
   } catch (e) { /* */ }
 
-  setTimeout(() => {
-    try {
-      if (!userName()) askName(true);
-      else showWelcome();
-    } catch (e) { /* */ }
-  }, 600);
+  let inf0 = null;
+  try { inf0 = licInfo(); } catch (e) { inf0 = null; }
+
+  /* ---------- صف پیام‌ها: همیشه یکی‌یکی ---------- */
+  const steps = [];
+
+  if (inf0 && (inf0.tamper || inf0.expired)) {
+    steps.push(function () { try { licBlock(); } catch (e) { } });
+  } else {
+    if (!userName()) {
+      steps.push(function () { try { askName(true); } catch (e) { } });
+    }
+
+    if (S.d.settings && !S.d.settings.onboarded) {
+      steps.push(function () { try { showOnboarding(); } catch (e) { } });
+    } else {
+      steps.push(function () { try { licWelcome(); } catch (e) { } });
+    }
+
+    steps.push(function () { try { licWarnIfNeeded(); } catch (e) { } });
+    steps.push(function () { try { backupReminder(); } catch (e) { } });
+  }
+
+  window.__POPUP_STEPS = steps;
+
+  setTimeout(function () { runPopupStep(0); }, 700);
 
   if (pendingResetAsk) {
     pendingResetAsk = false;
     setTimeout(askResetData, 500);
   }
+}
+
+/* اجرای مرحله‌به‌مرحلهٔ پیام‌ها: هر پیام بعد از بسته‌شدن قبلی */
+function runPopupStep(i) {
+  var steps = window.__POPUP_STEPS || [];
+  if (i >= steps.length) return;
+
+  var anyOpen = false;
+
+  try {
+    document.querySelectorAll('dialog[open]').forEach(function (d) {
+      anyOpen = true;
+    });
+  } catch (e) { }
+
+  if (anyOpen) {
+    setTimeout(function () { runPopupStep(i); }, 600);
+    return;
+  }
+
+  try { steps[i](); } catch (e) { }
+
+  setTimeout(function () { runPopupStep(i + 1); }, 900);
 }
 
 function shakeLock() {
@@ -11665,7 +11696,24 @@ window.__ONB_ACTIVE = false;
 window.__AUTO_QUEUE = [];
 
 function runWhenFree(fn) {
-  if (window.__ONB_ACTIVE) { window.__AUTO_QUEUE.push(fn); return; }
+  var busy = !!window.__ONB_ACTIVE;
+
+  try {
+    if (document.querySelector('dialog[open]')) busy = true;
+  } catch (e) { }
+
+  if (busy) {
+    window.__AUTO_QUEUE.push(fn);
+
+    setTimeout(function () {
+      try {
+        if (!window.__ONB_ACTIVE && !document.querySelector('dialog[open]')) drainQueue();
+      } catch (e) { }
+    }, 1500);
+
+    return;
+  }
+
   try { fn(); } catch (e) { }
 }
 
