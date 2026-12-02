@@ -673,7 +673,12 @@ function endLock() {
     if (inf0.tamper || inf0.expired) {
       setTimeout(() => { try { licBlock(); } catch (e) { } }, 400);
     } else {
-      setTimeout(() => { try { licWelcome(); licWarnIfNeeded(); } catch (e) { } }, 900);
+      setTimeout(() => {
+        try {
+          if (!S.d.settings.onboarded) showOnboarding();
+          else { licWelcome(); licWarnIfNeeded(); }
+        } catch (e) { }
+      }, 900);
       setTimeout(() => { try { backupReminder(); } catch (e) { } }, 3200);
     }
   } catch (e) { /* */ }
@@ -3144,7 +3149,7 @@ function hijriOcc(jdn) {
 
 function allOcc(jdn) {
   const j = d2j(jdn);
-  return occList(j.jm, j.jd).concat(hijriOcc(jdn));
+  return occList(j.jm, j.jd).concat(hijriOcc(jdn)).concat(worldOcc(jdn));
 }
 
 /* مناسبت‌های رسمی و تکمیلی (h = تعطیل رسمی) */
@@ -7384,6 +7389,7 @@ $('exportBtn').addEventListener('click', () => {
 $('closeBackupBtn').addEventListener('click', () => $('backupDlg').close());
 $('shareBackupBtn').addEventListener('click', () => shareBackup());
 $('autoRestoreBtn').addEventListener('click', () => autoRestore());
+if ($('autoFileBtn')) $('autoFileBtn').addEventListener('click', () => autoListDialog());
 $('copyBackupBtn').addEventListener('click', async () => {
   const box = $('backupText');
   try {
@@ -9794,6 +9800,308 @@ function licWarnIfNeeded() {
   }, 900);
 }
 
+/* ================= پشتیبان خودکار در حافظهٔ عمومی ================= */
+
+let autoBakCount = 0;
+let autoBakDay = '';
+
+function autoFileBackup(force) {
+  try {
+    if (!window.AndroidAqsat || typeof AndroidAqsat.autoBackup !== 'function') return;
+
+    var today = new Date().toISOString().slice(0, 10);
+
+    autoBakCount++;
+
+    /* هر ۱۰ تغییر یا یک بار در روز */
+    if (!force && autoBakCount < 10 && autoBakDay === today) return;
+
+    autoBakCount = 0;
+    autoBakDay = today;
+
+    var payload = backupPayload();
+
+    AndroidAqsat.autoBackup(payload);
+  } catch (e) { }
+}
+
+function autoListDialog() {
+  var files = [];
+
+  try {
+    if (!window.AndroidAqsat || typeof AndroidAqsat.listAuto !== 'function') {
+      toast('این قابلیت فقط در نسخهٔ نصب‌شده کار می‌کند');
+      return;
+    }
+
+    files = JSON.parse(AndroidAqsat.listAuto() || '[]');
+  } catch (e) { files = []; }
+
+  var dlg = document.getElementById('autoFileDlg');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'autoFileDlg';
+    dlg.className = 'auto-dlg';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<h2 class="auto-title">پشتیبان‌های خودکار</h2>' +
+      '<p class="auto-sub">این فایل‌ها در Documents/MyC هستند و با حذف اپ پاک نمی‌شوند.</p>' +
+      '<div id="autoFileList" class="auto-list"></div>' +
+      '<div class="dact"><button type="button" class="primary" id="autoFileClose">بستن</button></div>' +
+      '</form>';
+    document.body.appendChild(dlg);
+    dlg.querySelector('#autoFileClose').addEventListener('click', function () { dlg.close(); });
+  }
+
+  var list = dlg.querySelector('#autoFileList');
+  list.textContent = '';
+
+  if (!files.length) {
+    var e = document.createElement('div');
+    e.className = 'auto-empty';
+    e.innerHTML = '<b>هنوز نسخهٔ خودکاری نیست</b>اپ روزی یک بار و هر ۱۰ تغییر، خودش پشتیبان می‌سازد.';
+    list.appendChild(e);
+  } else {
+    files.forEach(function (f) {
+      var row = document.createElement('div');
+      row.className = 'auto-row';
+
+      var name = String(f.name || '').replace('auto-', '').replace('.json', '');
+      var kb = Math.round((f.size || 0) / 1024);
+
+      row.innerHTML = '<div class="auto-info"><b>' + name + '</b><span>' + kb + ' کیلوبایت</span></div>';
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'auto-btn';
+      btn.textContent = 'بازیابی';
+
+      btn.addEventListener('click', function () {
+        try {
+          var raw = AndroidAqsat.readAuto(f.name);
+
+          if (!raw) { toast('خواندن فایل ممکن نشد'); return; }
+
+          applyImport(raw);
+          dlg.close();
+        } catch (err) { toast('بازیابی ناموفق بود'); }
+      });
+
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  }
+
+  dlg.showModal();
+}
+
+/* ================= یادآوری‌ها: منوی کامل تقویم ================= */
+const REM_ALL = { mode: 'day', date: null };
+
+function remAllItems() {
+  var sel = REM_ALL.date || todayJdn();
+  var list = (S.d.reminders || []).slice();
+
+  return list.filter(function (r) {
+    var j = jdnOf(r);
+    return REM_ALL.mode === 'upto' ? j <= sel : j === sel;
+  }).sort(function (a, b) { return jdnOf(a) - jdnOf(b); });
+}
+
+function remAllRender() {
+  var box = $('remAllList');
+  if (!box) return;
+
+  box.textContent = '';
+
+  var sel = d2j(REM_ALL.date || todayJdn());
+  var head = $('remAllHead');
+
+  if (head) {
+    head.textContent = (REM_ALL.mode === 'upto' ? 'یادآوری‌ها تا ' : 'یادآوری‌های ') +
+      fa(sel.jd) + ' ' + MONTHS[sel.jm - 1] + ' ' + fa(sel.jy);
+  }
+
+  var items = remAllItems();
+
+  if (!items.length) {
+    var e = el('div', 'hint');
+    e.textContent = 'یادآوری‌ای برای این تاریخ نیست.';
+    e.style.padding = '8px';
+    box.appendChild(e);
+    return;
+  }
+
+  items.forEach(function (r) {
+    var row = el('div', 'item');
+    var ico = el('div', 'ico', '⏰');
+    var main = el('div', 'main');
+
+    main.appendChild(el('div', 't', r.title || 'یادآوری'));
+
+    var m = el('div', 'm');
+    m.appendChild(el('span', null, dateLabel(r)));
+    if (r.note) m.appendChild(el('span', null, r.note));
+    main.appendChild(m);
+
+    row.append(ico, main);
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', function () { try { openRem(r); } catch (e) { } });
+
+    box.appendChild(row);
+  });
+
+  var cnt = el('div', 'hint');
+  cnt.style.padding = '6px 4px';
+  cnt.textContent = fa(items.length) + ' مورد — برای ویرایش یا حذف روی آن بزن';
+  box.appendChild(cnt);
+}
+
+function remAllOpen() {
+  var dlg = $('remAllDlg');
+  if (!dlg) return;
+
+  try {
+    mountDP($('dpRemAll'));
+    setDP($('dpRemAll'), d2j(REM_ALL.date || todayJdn()));
+  } catch (e) { }
+
+  document.querySelectorAll('#remAllSeg button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.mode === REM_ALL.mode);
+  });
+
+  REM_ALL.date = jdnOf(getDP($('dpRemAll')));
+  remAllRender();
+  dlg.showModal();
+}
+
+try {
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+
+    if (t.id === 'calRemAllBtn') { remAllOpen(); return; }
+
+    if (t.closest && t.closest('#remAllSeg button')) {
+      var b = t.closest('button');
+      REM_ALL.mode = b.dataset.mode;
+      document.querySelectorAll('#remAllSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      remAllRender();
+      return;
+    }
+
+    if (t.closest && t.closest('#dpRemAll')) {
+      setTimeout(function () {
+        try { REM_ALL.date = jdnOf(getDP($('dpRemAll'))); remAllRender(); } catch (e) { }
+      }, 80);
+      return;
+    }
+
+    if (t.id === 'remAllClose') { try { $('remAllDlg').close(); } catch (e) { } }
+  });
+
+  var rd = document.getElementById('remDlg');
+  if (rd) rd.addEventListener('close', function () { try { remAllRender(); } catch (e) { } });
+} catch (e) { }
+
+/* ================= دوبار کلیک روی خانه → تقویم ================= */
+try {
+  var lastHomeTap = 0;
+
+  document.addEventListener('click', function (ev) {
+    try {
+      if (!S || !S.d || S.tab !== 'home') return;
+
+      var t = ev.target;
+      if (t.closest && t.closest('button, a, input, textarea, select, .item, .ev-menu, #homeRenew')) return;
+
+      var now = Date.now();
+
+      if (now - lastHomeTap < 420) {
+        lastHomeTap = 0;
+        openDateDlg(todayJdn());
+      } else {
+        lastHomeTap = now;
+      }
+    } catch (e) { }
+  });
+} catch (e) { }
+
+/* ================= راهنمای اولین اجرا (مرحله‌به‌مرحله) ================= */
+function showOnboarding() {
+  var steps = [
+    {
+      icon: '👋',
+      title: (userName() ? userName() + ' جان، خوش آمدی' : 'خوش آمدی'),
+      body: 'به <b>MyC</b> خوش آمدی؛ دفتر مالی شخصی و آفلاین شما.<br>در چند قدم کوتاه با محیط آشنا می‌شوی.'
+    },
+    {
+      icon: '🎁',
+      title: 'دورهٔ رایگان ۳۰ روزه',
+      body: 'این نسخه از امروز <b>۳۰ روز رایگان</b> است.<br>برای تمدید: پایین صفحهٔ اصلی ← «تمدید نرم‌افزار» یا تنظیمات.'
+    },
+    {
+      icon: '📅',
+      title: 'تقویم و یادآوری‌ها',
+      body: 'با دوبار کلیک روی صفحهٔ اصلی، تقویم باز می‌شود.<br>روزهایی که یادآوری دارند، نقطه‌دار هستند.'
+    },
+    {
+      icon: '🧾',
+      title: 'چک‌ها و اقساط',
+      body: 'چک صادره و دریافتی، اقساط و طلب/بدهی را ثبت کن؛<br>همه در منوی «رویدادهای پیش رو» دیده می‌شوند.'
+    },
+    {
+      icon: '🛡',
+      title: 'پشتیبان‌گیری خودکار',
+      body: 'هر روز خودکار در <b>Documents/MyC</b> پشتیبان ساخته می‌شود.<br>با حذف اپ یا خرابی گوشی، داده‌ها از دست نمی‌روند.'
+    }
+  ];
+
+  var i = 0;
+
+  function paint() {
+    var dlg = $('onbDlg');
+    if (!dlg) return;
+
+    var st = steps[i];
+    dlg.querySelector('#onbIcon').textContent = st.icon;
+    dlg.querySelector('#onbTitle').textContent = st.title;
+    dlg.querySelector('#onbBody').innerHTML = st.body;
+    dlg.querySelector('#onbStep').textContent = fa(i + 1) + ' از ' + fa(steps.length);
+    dlg.querySelector('#onbNext').textContent = (i === steps.length - 1) ? 'شروع استفاده' : 'بعدی';
+  }
+
+  function next() {
+    if (i < steps.length - 1) { i++; paint(); return; }
+
+    try { $('onbDlg').close(); } catch (e) { }
+    S.d.settings.onboarded = true;
+    save();
+    try { showWelcome(); } catch (e) { }
+  }
+
+  var dlg = $('onbDlg');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'onbDlg';
+    dlg.className = 'onb-dlg';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<div class="onb-icon" id="onbIcon">👋</div>' +
+      '<h2 class="onb-title" id="onbTitle"></h2>' +
+      '<div class="onb-body" id="onbBody"></div>' +
+      '<div class="onb-step" id="onbStep"></div>' +
+      '<button type="button" class="primary block" id="onbNext">بعدی</button>' +
+      '</form>';
+    document.body.appendChild(dlg);
+    dlg.querySelector('#onbNext').addEventListener('click', next);
+  }
+
+  paint();
+  dlg.showModal();
+}
+
 /* ================= صفحهٔ تمدید ================= */
 function licSetStatus() {
   const inf = licInfo();
@@ -10510,3 +10818,28 @@ try {
     });
   });
 } catch (e) { }
+
+
+/* ================= مناسبت‌های تکمیلی (ملی، مذهبی، جهانی) ================= */
+function worldOcc(jdn) {
+  if (!window.MYC_WORLD) return [];
+  var g = d2g(jdn);
+  var key = g.gm + '-' + g.gd;
+  return (window.MYC_WORLD[key] || []).map(function (o) {
+    return { t: o.t, d: o.d, w: true };
+  });
+}
+
+(function mergeOcc() {
+  if (!window.MYC_OCC) return;
+
+  Object.keys(MYC_OCC.national).forEach(function (k) {
+    OCCASIONS[k] = (OCCASIONS[k] || []).concat(MYC_OCC.national[k]);
+  });
+
+  Object.keys(MYC_OCC.hijri).forEach(function (k) {
+    HIJRI_OCCASIONS[k] = (HIJRI_OCCASIONS[k] || []).concat(MYC_OCC.hijri[k]);
+  });
+
+  window.MYC_WORLD = MYC_OCC.world;
+})();

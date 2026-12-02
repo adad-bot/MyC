@@ -547,7 +547,8 @@
     </div>
     <div class="row-btns" style="margin-top:8px">
       <button type="button" class="btn" id="shareBackupBtn" style="flex:1">ارسال پشتیبان (ایمیل/تلگرام)</button>
-      <button type="button" class="btn" id="autoRestoreBtn" style="flex:1">بازیابی خودکار</button>
+      <button type="button" class="btn" id="autoFileBtn" style="flex:1">پشتیبان‌های خودکار</button>
+      <button type="button" class="btn" id="autoRestoreBtn" style="flex:1">بازیابی سریع</button>
     </div>
     <button type="button" class="btn danger block" id="resetDataBtn" style="margin-top:8px">پاک کردن داده‌های قبلی…</button>
     <button type="button" class="btn ghost block" id="demoSeedBtn" style="margin-top:6px">بارگذاری دادهٔ نمونه برای تست</button>
@@ -688,6 +689,7 @@
       <div id="calTitle">—</div>
       <button type="button" id="calNext" aria-label="ماه بعد">›</button>
     </div>
+    <button type="button" class="cal-rem-link" id="calRemAllBtn">یادآوری‌ها</button>
     <div class="cal-hero" id="calHero"></div>
     <div class="cal-sub" id="calSub"></div>
     <div class="cal-week" id="calWeek"></div>
@@ -894,6 +896,7 @@
 <script src="fal-data.js"></script>
 <script src="quran-data.js"></script>
 <script src="pdf.min.js"></script>
+<script src="occ-data.js"></script>
 <script src="app.js"></script>
 
 <div id="scrollNav" class="scrollnav hidden">
@@ -970,6 +973,23 @@
     </div>
   </form>
 </dialog>
-</body>
+<dialog id="remAllDlg" class="remall-dlg">
+  <form method="dialog">
+    <h2 class="remall-title">یادآوری‌ها</h2>
+    <p class="remall-sub">تاریخ را انتخاب کن تا یادآوری‌های همان روز (یا تا آن روز) را ببینی.</p>
+
+    <div class="seg cal-rem-seg" id="remAllSeg">
+      <button type="button" data-mode="day" class="on">در این تاریخ</button>
+      <button type="button" data-mode="upto">تا این تاریخ</button>
+    </div>
+
+    <div class="drow" id="dpRemAll"></div>
+
+    <div class="mhead" style="margin:8px 4px 6px"><span id="remAllHead">—</span></div>
+    <div id="remAllList" class="list"></div>
+
+    <div class="dact"><button type="button" class="primary" id="remAllClose">بستن</button></div>
+  </form>
+</dialog></body>
 </html>
 

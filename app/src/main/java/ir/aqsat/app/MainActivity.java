@@ -437,6 +437,141 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** پشتیبان خودکار در Documents/MyC — نگه‌داشتن ۱۰ نسخهٔ آخر */
+        @JavascriptInterface
+        public String autoBackup(String content) {
+            try {
+                String name = "auto-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(new java.util.Date()) + ".json";
+
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/MyC");
+                }
+
+                Uri uri = getContentResolver().insert(MediaStore.Files.getContentUri("external"), v);
+                if (uri == null) return "";
+
+                java.io.OutputStream out = getContentResolver().openOutputStream(uri);
+                if (out == null) return "";
+
+                out.write(content.getBytes("UTF-8"));
+                out.flush();
+                out.close();
+
+                pruneAutoBackups(10);
+
+                return name;
+            } catch (Throwable t) {
+                return "";
+            }
+        }
+
+        /** فهرست نسخه‌های خودکار (JSON) */
+        @JavascriptInterface
+        public String listAuto() {
+            try {
+                java.util.List<String[]> rows = queryAuto();
+
+                StringBuilder sb = new StringBuilder("[");
+                for (int i = 0; i < rows.size(); i++) {
+                    if (i > 0) sb.append(",");
+                    sb.append("{\"name\":\"").append(rows.get(i)[0]).append("\",")
+                      .append("\"size\":").append(rows.get(i)[1]).append("}");
+                }
+                sb.append("]");
+
+                return sb.toString();
+            } catch (Throwable t) {
+                return "[]";
+            }
+        }
+
+        /** خواندن متن یک نسخهٔ خودکار */
+        @JavascriptInterface
+        public String readAuto(String name) {
+            try {
+                Uri collection = MediaStore.Files.getContentUri("external");
+                String[] projection = { MediaStore.MediaColumns._ID };
+
+                String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=?";
+                String[] args = { name };
+
+                android.database.Cursor c = getContentResolver().query(collection, projection, sel, args, null);
+                if (c == null) return "";
+
+                String out = "";
+                if (c.moveToFirst()) {
+                    Uri uri = android.content.ContentUris.withAppendedId(collection, c.getLong(0));
+                    java.io.InputStream in = getContentResolver().openInputStream(uri);
+                    if (in != null) {
+                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+                        in.close();
+                        out = bos.toString("UTF-8");
+                    }
+                }
+
+                c.close();
+                return out;
+            } catch (Throwable t) {
+                return "";
+            }
+        }
+
+        /** لیست داخلی: نام و اندازه، جدیدترین اول */
+        private java.util.List<String[]> queryAuto() {
+            java.util.List<String[]> rows = new java.util.ArrayList<String[]>();
+
+            Uri collection = MediaStore.Files.getContentUri("external");
+            String[] projection = { MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE };
+
+            String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+            String[] args = { "auto-%.json" };
+
+            android.database.Cursor c = getContentResolver().query(
+                    collection, projection, sel, args, MediaStore.MediaColumns.DATE_ADDED + " DESC");
+
+            if (c == null) return rows;
+
+            while (c.moveToNext()) {
+                rows.add(new String[]{ c.getString(1), String.valueOf(c.getLong(2)) });
+            }
+
+            c.close();
+            return rows;
+        }
+
+        /** حذف نسخه‌های قدیمی‌تر از حد مجاز */
+        private void pruneAutoBackups(int keep) {
+            try {
+                java.util.List<String[]> rows = queryAuto();
+                if (rows.size() <= keep) return;
+
+                Uri collection = MediaStore.Files.getContentUri("external");
+
+                for (int i = keep; i < rows.size(); i++) {
+                    String name = rows.get(i)[0];
+                    String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=?";
+                    String[] args = { name };
+
+                    android.database.Cursor c = getContentResolver().query(
+                            collection, new String[]{ MediaStore.MediaColumns._ID }, sel, args, null);
+
+                    if (c != null) {
+                        if (c.moveToFirst()) {
+                            Uri uri = android.content.ContentUris.withAppendedId(collection, c.getLong(0));
+                            try { getContentResolver().delete(uri, null, null); } catch (Throwable ignored) { }
+                        }
+                        c.close();
+                    }
+                }
+            } catch (Throwable ignored) { }
+        }
+
         /** خواندن فایل لایسنس از Documents/MyC (پایدار پس از حذف اپ) */
         @JavascriptInterface
         public String readLic() {

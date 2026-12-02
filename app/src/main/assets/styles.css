@@ -2424,3 +2424,38 @@ dialog.renew-dlg{
 .ev-dlg .pill.ok{background:#dcfce7 !important;color:#15803d !important}
 .ev-dlg .pill.late{background:#fee2e2 !important;color:#b91c1c !important}
 .ev-dlg .pill.info{background:#e0e7ff !important;color:#4338ca !important}
+
+/* ===== لینک یادآوری‌ها در تقویم ===== */
+.cal-rem-link{
+  display:block;margin:0 auto 6px;padding:7px 14px;border-radius:999px;
+  border:1px solid color-mix(in srgb,var(--brand) 35%,transparent);
+  background:color-mix(in srgb,var(--brand) 8%,#fff);
+  color:var(--brand);font-family:inherit;font-size:11.5px;font-weight:900;
+}
+.cal-rem-link:active{transform:scale(.97)}
+
+/* دیالوگ همهٔ یادآوری‌ها */
+.remall-dlg{border:0;padding:0;border-radius:20px;width:420px;max-width:calc(100vw - 20px);
+  background:linear-gradient(180deg,#fff,#f8fafc);font-family:inherit;direction:rtl;color:#111827;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);max-height:90vh;overflow:auto}
+.remall-dlg::backdrop{background:rgba(10,12,18,.6);backdrop-filter:blur(3px)}
+.remall-dlg form{padding:14px}
+.remall-title{font-size:15px;margin:0 0 4px;text-align:center;color:var(--brand)}
+.remall-sub{font-size:10.5px;color:var(--muted);text-align:center;line-height:1.8;margin:0 0 8px}
+
+/* ===== راهنمای اولین اجرا ===== */
+.onb-dlg{border:0;padding:0;border-radius:22px;width:360px;max-width:calc(100vw - 24px);
+  background:linear-gradient(180deg,#fff,#f7f9fc);font-family:inherit;direction:rtl;color:#111827;
+  box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.onb-dlg::backdrop{background:rgba(8,10,16,.65);backdrop-filter:blur(4px)}
+.onb-dlg form{padding:22px 18px;text-align:center}
+.onb-icon{
+  width:62px;height:62px;border-radius:20px;margin:0 auto 12px;
+  display:grid;place-items:center;font-size:28px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  box-shadow:0 10px 24px rgba(0,0,0,.2);
+}
+.onb-title{font-size:16px;margin:0 0 8px;color:var(--brand)}
+.onb-body{font-size:12.5px;line-height:2.1;color:#374151;margin-bottom:12px}
+.onb-body b{color:var(--brand)}
+.onb-step{font-size:10.5px;color:var(--muted);margin-bottom:10px}
