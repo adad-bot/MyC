@@ -542,7 +542,7 @@ public class MainActivity extends Activity {
                 out.flush();
                 out.close();
 
-                pruneAutoBackups(10);
+                pruneBackups(3);
 
                 return name;
             } catch (Throwable t) {
@@ -650,6 +650,39 @@ public class MainActivity extends Activity {
                         }
                         c.close();
                     }
+                }
+            } catch (Throwable ignored) { }
+        }
+
+        /** نگه‌داشتن فقط چند نسخهٔ آخر (هم دستی هم خودکار) */
+        @JavascriptInterface
+        public void pruneBackups(int keep) {
+            try {
+                Uri collection = MediaStore.Files.getContentUri("external");
+                String[] projection = { MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME };
+
+                String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+                String[] args = { "%.json" };
+
+                android.database.Cursor c = getContentResolver().query(
+                        collection, projection, sel, args, MediaStore.MediaColumns.DATE_ADDED + " DESC");
+
+                if (c == null) return;
+
+                java.util.List<String> names = new java.util.ArrayList<String>();
+
+                while (c.moveToNext()) {
+                    String name = c.getString(1);
+                    if (name == null) continue;
+                    if (name.startsWith("MyC-") || name.startsWith("auto-")) names.add(name);
+                }
+
+                c.close();
+
+                if (names.size() <= keep) return;
+
+                for (int i = keep; i < names.size(); i++) {
+                    deleteBackup(names.get(i));
                 }
             } catch (Throwable ignored) { }
         }

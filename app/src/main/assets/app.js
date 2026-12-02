@@ -7449,7 +7449,7 @@ function doBackup() {
         '<div class="bk-row"><span>محل ذخیره</span><b dir="ltr">' + where + '</b></div>' +
         '<div class="bk-row"><span>تعداد رکورد</span><b>' + fa(backupCount()) + '</b></div>' +
         '</div>' +
-        '<p class="lic-hint">این فایل در حافظهٔ گوشی توست و با حذف برنامه پاک نمی‌شود.</p>'
+        '<p class="lic-hint">این فایل در حافظهٔ گوشی توست و با حذف برنامه پاک نمی‌شود. برای جلوگیری از شلوغی، همیشه فقط ۳ نسخهٔ آخر نگه داشته می‌شود.</p>'
       : '<p>ذخیرهٔ فایل ممکن نشد. لطفاً دوباره تلاش کن یا از گزینهٔ «ارسال پشتیبان» استفاده کن.</p>',
     saved
       ? [
@@ -11928,7 +11928,7 @@ function drainQueue() {
       dlg.innerHTML =
         '<form method="dialog">' +
         '<h2 class="bk-title">پشتیبان‌های من</h2>' +
-        '<p class="bk-sub">هر پشتیبان با تاریخ همان روز ساخته می‌شود؛ نسخه‌های قدیمی اینجا می‌مانند تا خودت تصمیم بگیری.</p>' +
+        '<p class="bk-sub">هر پشتیبان با تاریخ همان روز ساخته می‌شود. برنامه همیشه ۳ نسخهٔ آخر را نگه می‌دارد و قدیمی‌ترها خودکار پاک می‌شوند.</p>' +
         '<div class="bk-list" id="bkList"></div>' +
         '<div class="dact"><button type="button" class="primary" id="bkClose">بستن</button></div>' +
         '</form>';
@@ -12000,4 +12000,61 @@ function drainQueue() {
   });
 
   window.backupManager = backupManager;
+})();
+
+/* ================= پشتیبان خودکار ۳ نسخه‌ای ================= */
+(function () {
+  'use strict';
+
+  var KEEP = 3;
+
+  /* بعد از پشتیبان دستی هم نسخه‌های قدیمی پاک شوند */
+  var _doBackup = window.doBackup;
+
+  if (typeof _doBackup === 'function') {
+    window.doBackup = function () {
+      var r = _doBackup.apply(null, arguments);
+
+      setTimeout(function () {
+        try {
+          if (window.AndroidAqsat && AndroidAqsat.pruneBackups) AndroidAqsat.pruneBackups(KEEP);
+        } catch (e) { }
+      }, 1200);
+
+      return r;
+    };
+  }
+
+  /* شمارش تغییرات: هر ۱۰ تغییر یک پشتیبان */
+  window.__changeCount = window.__changeCount || 0;
+
+  var _save = window.save;
+
+  if (typeof _save === 'function') {
+    window.save = function () {
+      try {
+        window.__changeCount++;
+      } catch (e) { }
+
+      return _save.apply(null, arguments);
+    };
+  }
+
+  /* پشتیبان روزانه هنگام باز شدن برنامه */
+  setTimeout(function () {
+    try {
+      var t = todayJalali();
+      var today = t.jy + '-' + t.jm + '-' + t.jd;
+
+      if (S.d.settings.lastAutoBackupDay !== today) {
+        S.d.settings.lastAutoBackupDay = today;
+        _save();
+
+        var payload = backupPayload();
+
+        if (window.AndroidAqsat && AndroidAqsat.autoBackup) AndroidAqsat.autoBackup(payload);
+        if (window.AndroidAqsat && AndroidAqsat.pruneBackups) AndroidAqsat.pruneBackups(KEEP);
+      }
+    } catch (e) { }
+  }, 6000);
 })();
