@@ -934,6 +934,42 @@
     <button type="button" class="btn block" id="rnClose">بستن</button>
   </form>
 </dialog>
+
+<dialog id="evDlg" class="ev-dlg">
+  <form method="dialog">
+    <div class="ev-head">
+      <div class="ev-hero">✦</div>
+      <h2>رویدادهای پیش رو</h2>
+      <div class="ev-sub">دسته و بازهٔ زمانی را انتخاب کن</div>
+    </div>
+
+    <div class="ev-chips" id="evCats">
+      <button type="button" data-cat="all" class="on">همه رویدادها</button>
+      <button type="button" data-cat="rem">یادآوری‌ها</button>
+      <button type="button" data-cat="cheque">چک‌ها</button>
+      <button type="button" data-cat="loan">اقساط</button>
+      <button type="button" data-cat="account">طلب و بدهی</button>
+    </div>
+
+    <div class="ev-chips" id="evRange">
+      <button type="button" data-range="month" class="on">تا آخر این ماه</button>
+      <button type="button" data-range="next">تا آخر ماه بعد</button>
+      <button type="button" data-range="custom">تا تاریخ…</button>
+      <button type="button" data-range="day">در تاریخ…</button>
+    </div>
+
+    <div id="evDateWrap" class="ev-datewrap" style="display:none">
+      <div class="drow" id="dpEvDate"></div>
+    </div>
+
+    <div class="ev-sum" id="evSum"></div>
+    <div class="ev-list" id="evList"></div>
+
+    <div class="dact">
+      <button type="button" class="primary" id="evClose">بستن</button>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>
 

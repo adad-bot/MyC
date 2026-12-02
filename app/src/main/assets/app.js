@@ -137,6 +137,9 @@ function el(tag, cls, text) {
 /* ---------- ۳) داده ---------- */
 const KEY = 'myc_v3';
 
+/* وضعیت منوی رویدادهای پیش رو (قبل از boot تعریف می‌شود) */
+var EV = { cat: 'all', range: 'month', date: null };
+
 /* ================= ذخیره‌سازی نامحدود (IndexedDB) ================= */
 const IDB = (function () {
   const NAME = 'myc_db';
@@ -4806,46 +4809,7 @@ function renderHome() {
   view.appendChild(line);
 
   // خلاصه
-  let receivable = 0, payable = 0;
-  for (const a of S.d.accounts) {
-    if (a.settled) continue;
-    if (a.kind === 'receivable') receivable += a.amount; else payable += a.amount;
-  }
-  for (const c of S.d.cheques) {
-    if (c.status !== 'open' && c.status !== 'deposited') continue;
-    if (c.kind === 'in') receivable += c.amount; else payable += c.amount;
-  }
-
-  const grid = el('div', 'grid2');
-  const c1 = el('div', 'card pad');
-  c1.style.cursor = 'pointer';
-  c1.append(el('div', 'k', 'طلب من'), el('div', 'v green', money(receivable)));
-  c1.addEventListener('click', () => openSide('r', false));
-
-  const c2 = el('div', 'card pad');
-  c2.style.cursor = 'pointer';
-  c2.append(el('div', 'k', 'بدهی من'), el('div', 'v red', money(payable)));
-  c2.addEventListener('click', () => openSide('p', false));
-
-  grid.append(c1, c2);
-  view.appendChild(grid);
-
-  // پیش رو
-  const upcoming = dueItems().filter(x => x.days <= 45).slice(0, 12);
-  const head = el('div', 'mhead');
-  head.append(el('span', null, 'پیش رو'), el('span', null, upcoming.length ? fa(upcoming.length) + ' مورد' : ''));
-  view.appendChild(head);
-
-  if (!upcoming.length) {
-    const e = el('div', 'empty');
-    e.innerHTML = '<b>چیز نزدیکی نیست</b>تا ۴۵ روز آینده تعهدی نداری.';
-    view.appendChild(e);
-    return;
-  }
-
-  const list = el('div', 'list');
-  for (const x of upcoming) list.appendChild(dueRow(x));
-  view.appendChild(list);
+  view.appendChild(buildEventsMenu());
 }
 
 function renderTx() {
@@ -10306,3 +10270,243 @@ function edBuildPdf(canvases) {
 
   return new Blob([out], { type: 'application/pdf' });
 }
+
+/* ================= منوی رویدادهای پیش رو ================= */
+/* EV در بالای فایل تعریف شده است */
+
+function evLimits() {
+  const t = todayJalali();
+  const monthEnd = j2d(t.jy, t.jm, monthLen(t.jy, t.jm));
+  const nm = addMonths(t.jy, t.jm, 1, 1);
+  const nextEnd = j2d(nm.jy, nm.jm, monthLen(nm.jy, nm.jm));
+
+  if (EV.range === 'next') return { from: todayJdn(), to: nextEnd };
+  if (EV.range === 'custom') return { from: todayJdn(), to: EV.date || monthEnd };
+  if (EV.range === 'day') { const d = EV.date || todayJdn(); return { from: d, to: d }; }
+
+  return { from: todayJdn(), to: monthEnd };
+}
+
+function evCollect() {
+  const lim = evLimits();
+  const out = [];
+
+  for (const r of (S.d.reminders || [])) {
+    out.push({
+      kind: 'rem', id: r.id, title: r.title || 'یادآوری',
+      j: jdnOf(r), ref: r, amount: null,
+      sub: r.note || '', tag: 'یادآوری'
+    });
+  }
+
+  for (const x of dueItems()) {
+    if (x.kind === 'cheque') {
+      out.push({
+        kind: 'cheque', id: x.cheque.id, title: (x.cheque.party || 'چک'),
+        j: x.j, ref: x.cheque, amount: x.amount,
+        sub: (x.cheque.bank || '') + (x.cheque.no ? (' — ' + x.cheque.no) : ''),
+        tag: x.cheque.kind === 'in' ? 'چک دریافتی' : 'چک صادره'
+      });
+    } else if (x.kind === 'loan') {
+      const idx = (x.loan.installments || []).indexOf(x.inst) + 1;
+      out.push({
+        kind: 'loan', id: x.inst.id, title: x.loan.title || 'قسط',
+        j: x.j, ref: { loan: x.loan, inst: x.inst }, amount: x.amount,
+        sub: 'قسط ' + fa(idx) + ' از ' + fa((x.loan.installments || []).length) +
+          (x.loan.bank ? (' — ' + x.loan.bank) : ''),
+        tag: 'قسط'
+      });
+    } else if (x.kind === 'account') {
+      out.push({
+        kind: 'account', id: x.account.id,
+        title: x.account.name || (x.account.kind === 'receivable' ? 'طلب' : 'بدهی'),
+        j: x.j, ref: x.account, amount: x.amount,
+        sub: x.account.note || '',
+        tag: x.account.kind === 'receivable' ? 'طلب' : 'بدهی'
+      });
+    }
+  }
+
+  return out
+    .filter(e => e.j >= lim.from && e.j <= lim.to && (EV.cat === 'all' || e.kind === EV.cat))
+    .sort((p, q) => p.j - q.j);
+}
+
+function evDateOf(e) {
+  if (e.kind === 'account') return e.ref.due || e.ref;
+  if (e.kind === 'loan') return e.ref.inst;
+  return e.ref;
+}
+
+function evRow(e) {
+  const t = todayJdn();
+  const diff = e.j - t;
+
+  const row = el('div', 'ev-row');
+
+  const ico = el('div', 'ev-ico',
+    e.kind === 'rem' ? '⏰' : e.kind === 'cheque' ? '🧾' : e.kind === 'loan' ? '📆' : '🤝');
+
+  const main = el('div', 'ev-main');
+  main.appendChild(el('div', 'ev-name', e.title));
+
+  const meta = el('div', 'ev-meta');
+  meta.appendChild(el('span', null, dateLabel(evDateOf(e))));
+  if (e.sub) meta.appendChild(el('span', null, e.sub));
+  main.appendChild(meta);
+
+  const side = el('div', 'ev-side');
+  if (e.amount) side.appendChild(el('div', 'ev-amt', money(e.amount)));
+
+  const badge = diff === 0 ? 'امروز' : diff > 0 ? (fa(diff) + ' روز') : (fa(-diff) + ' روز گذشته');
+  side.appendChild(el('span', 'pill ' + (diff < 0 ? 'late' : diff === 0 ? 'info' : 'ok'), badge));
+
+  row.append(ico, main, side);
+
+  row.addEventListener('click', function () {
+    try {
+      if (e.kind === 'rem') openRem(e.ref);
+      else if (e.kind === 'cheque') openCheque(e.ref);
+      else if (e.kind === 'loan') openInst(e.ref.loan, e.ref.inst);
+      else if (e.kind === 'account') openAccount(e.ref);
+    } catch (err) { }
+  });
+
+  return row;
+}
+
+function evRender() {
+  const list = $('evList');
+  if (!list) return;
+
+  list.textContent = '';
+
+  const items = evCollect();
+
+  const sum = $('evSum');
+  if (sum) {
+    const total = items.reduce(function (acc, x) { return acc + (x.amount || 0); }, 0);
+    sum.textContent = items.length
+      ? (fa(items.length) + ' رویداد' + (total ? ' — جمع ' + money(total) : ''))
+      : 'رویدادی در این بازه نیست';
+  }
+
+  if (!items.length) {
+    const e = el('div', 'ev-empty');
+    e.innerHTML = '<b>خالی است</b>برای این دسته و بازه، رویدادی پیدا نشد.';
+    list.appendChild(e);
+    return;
+  }
+
+  items.forEach(function (it) { list.appendChild(evRow(it)); });
+}
+
+function buildEventsMenu() {
+  const items = evCollect();
+
+  const box = el('section', 'ev-menu');
+  box.id = 'evMenu';
+
+  const head = el('div', 'ev-menu-head');
+  head.appendChild(el('div', 'ev-menu-ico', '✦'));
+
+  const txt = el('div', 'ev-menu-txt');
+  txt.appendChild(el('div', 'ev-menu-title', 'رویدادهای پیش رو'));
+
+  const counts = {};
+  items.forEach(function (i) { counts[i.kind] = (counts[i.kind] || 0) + 1; });
+
+  const parts = [];
+  if (counts.rem) parts.push(fa(counts.rem) + ' یادآوری');
+  if (counts.cheque) parts.push(fa(counts.cheque) + ' چک');
+  if (counts.loan) parts.push(fa(counts.loan) + ' قسط');
+  if (counts.account) parts.push(fa(counts.account) + ' طلب/بدهی');
+
+  txt.appendChild(el('div', 'ev-menu-sub', parts.length ? parts.join(' · ') : 'رویدادی تا آخر ماه نیست'));
+
+  head.append(txt);
+  head.appendChild(el('div', 'ev-menu-arrow', '‹'));
+
+  box.appendChild(head);
+
+  box.addEventListener('click', function () {
+    EV.cat = 'all';
+    EV.range = 'month';
+    EV.date = null;
+    evOpen();
+  });
+
+  return box;
+}
+
+function evOpen() {
+  const dlg = $('evDlg');
+  if (!dlg) return;
+
+  try {
+    mountDP($('dpEvDate'));
+    setDP($('dpEvDate'), d2j(EV.date || todayJdn()));
+  } catch (e) { }
+
+  document.querySelectorAll('#evCats button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.cat === EV.cat);
+  });
+
+  document.querySelectorAll('#evRange button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.range === EV.range);
+  });
+
+  $('evDateWrap').style.display = (EV.range === 'custom' || EV.range === 'day') ? '' : 'none';
+
+  evRender();
+  dlg.showModal();
+}
+
+/* ---------- رویدادها ---------- */
+try {
+  document.addEventListener('click', function (ev) {
+    const t = ev.target;
+
+    if (t.closest && t.closest('#evCats button')) {
+      const b = t.closest('button');
+      EV.cat = b.dataset.cat;
+      document.querySelectorAll('#evCats button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      evRender();
+      return;
+    }
+
+    if (t.closest && t.closest('#evRange button')) {
+      const b = t.closest('button');
+      EV.range = b.dataset.range;
+      document.querySelectorAll('#evRange button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('evDateWrap').style.display = (EV.range === 'custom' || EV.range === 'day') ? '' : 'none';
+
+      if (EV.range === 'custom' || EV.range === 'day') {
+        EV.date = jdnOf(getDP($('dpEvDate')));
+      }
+
+      evRender();
+      return;
+    }
+
+    if (t.id === 'evClose') { try { $('evDlg').close(); } catch (e) { } }
+  });
+
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.closest || !ev.target.closest('#dpEvDate')) return;
+
+    setTimeout(function () {
+      try {
+        EV.date = jdnOf(getDP($('dpEvDate')));
+        if (EV.range === 'custom' || EV.range === 'day') evRender();
+      } catch (e) { }
+    }, 80);
+  });
+
+  ['remDlg', 'chqDlg', 'loanDlg', 'instDlg', 'accDlg'].forEach(function (id) {
+    const d = document.getElementById(id);
+    if (d) d.addEventListener('close', function () {
+      try { evRender(); } catch (e) { }
+    });
+  });
+} catch (e) { }
