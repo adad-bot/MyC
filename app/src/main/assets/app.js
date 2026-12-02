@@ -8258,9 +8258,10 @@ function handleSwipe(dir, target) {
 
   // جابه‌جایی بین سربرگ‌ها با سوایپ
   if (S.tab === 'obl' && !S.detailLoan) {
-    const order = ['cheques', 'loans', 'accounts'];
-    const idx = Math.max(0, order.indexOf(S.oblTab));
-    S.oblTab = order[(idx + (dir > 0 ? 1 : -1) + 3) % 3];
+    const order = ['cheques', 'loans', 'accounts', 'rems'];
+    let idx = order.indexOf(S.oblTab);
+    if (idx < 0) idx = 0;
+    S.oblTab = order[(idx + (dir > 0 ? 1 : -1) + 4) % 4];
     render();
     return;
   }

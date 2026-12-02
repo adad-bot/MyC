@@ -2912,3 +2912,25 @@ dialog.renew-dlg{
 /* دکمهٔ بازگشت بدون علامت اضافه */
 .st-back{font-size:11.5px;padding:7px 12px}
 .st-back::before{content:'';display:none}
+
+/* ===== حذف کامل خطوط نورانی ===== */
+.beam::after,
+.topbar .logo::after,
+.ring .dot::after,
+.datecard::after,
+.ev-menu::after,
+.note::after,
+.card::after,
+.card.pad::after,
+.st-cat::after,
+.item::after,
+.list::after,
+.stats::after,
+.rings::after,
+.topbar .logo::before,
+.ring::before{
+  display:none !important;
+  animation:none !important;
+  background:none !important;
+  content:none !important;
+}
