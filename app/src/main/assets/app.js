@@ -7030,7 +7030,7 @@ function openAbout() {
   $('aboutDlg').showModal();
 }
 
-$('demoReset').addEventListener('click', () => {
+if ($('demoReset')) $('demoReset').addEventListener('click', () => {
   if (!confirm('همهٔ داده‌های آزمایشی پاک شود؟ این کار قابل بازگشت نیست.')) return;
   S.d.loans = [];
   S.d.cheques = [];
@@ -7450,7 +7450,21 @@ function doBackup() {
 
   $('backupDlg').showModal();
 
-  if (saved) toast('پشتیبان ذخیره شد');
+  if (saved) {
+    toast('پشتیبان ذخیره شد');
+
+    try {
+      licDialog(
+        'پشتیبان شما آماده است ✅',
+        '<p>نسخهٔ پشتیبان با موفقیت ساخته شد.</p>' +
+        '<div class="bk-file"><div class="bk-row"><span>نام فایل</span><b dir="ltr">' + backupName() + '</b></div>' +
+        '<div class="bk-row"><span>محل ذخیره</span><b>' + where + '</b></div>' +
+        '<div class="bk-row"><span>تعداد رکورد</span><b>' + fa(backupCount()) + '</b></div></div>' +
+        '<p class="lic-hint">این فایل را در جای امن نگه دار؛ برای بازیابی از «تنظیمات ← بازیابی» استفاده کن.</p>',
+        [{ t: 'عالی', primary: true }]
+      );
+    } catch (e) { }
+  }
 }
 
 $('exportBtn').addEventListener('click', () => { doBackup(); });
@@ -11489,3 +11503,131 @@ try {
     if (t.id === 'onbReplayBtn') { openOnboardingReplay(); }
   });
 } catch (e) { }
+
+/* ================= پیام‌های تمدید و راهنما ================= */
+(function () {
+  'use strict';
+
+  var trialShown = false;
+
+  /* متن مشترک حمایت */
+  function supportText() {
+    return '<p>این نرم‌افزار پس از <b>ماه‌ها تلاش</b> تیم توسعهٔ کرانه ساخته شده است.</p>' +
+      '<p>تمدید شما «هزینه» نیست؛ <b>حمایت از ساختن نرم‌افزارهای بهتر</b> برای شماست.</p>' +
+      '<p class="lic-hint">با سپاس — گروه فناوری و امنیت کرانه</p>';
+  }
+
+  /* پیام دورهٔ رایگان هنگام ورود به تنظیمات */
+  function showTrialNotice() {
+    if (trialShown) return;
+
+    try {
+      var inf = licInfo();
+      if (inf.expired || inf.tamper) return;
+      if (inf.licensed) return;
+
+      trialShown = true;
+
+      licDialog(
+        (userName() ? userName() + ' جان، ' : '') + 'دورهٔ رایگان شما',
+        '<p>نرم‌افزار تا تاریخ <b>' + licEndLabel(inf.end) + '</b> به‌صورت <b>رایگان</b> قابل استفاده است.</p>' +
+        '<p>پس از این تاریخ، برای ادامهٔ استفاده کد تمدید لازم است.</p>' +
+        '<p class="lic-hint">تمدید از همین بخش: «تمدید نرم‌افزار»</p>',
+        [
+          { t: 'مشاهدهٔ بخش تمدید', primary: true, fn: function () { try { openRenewal(); } catch (e) { } } },
+          { t: 'بستن' }
+        ]
+      );
+    } catch (e) { }
+  }
+
+  /* پیام پایان دوره و درخواست حمایت */
+  function showExpiredThanks() {
+    try {
+      var inf = licInfo();
+      if (!inf.expired && !inf.tamper) return;
+
+      var nm = userName();
+
+      licDialog(
+        (nm ? nm + ' جان، ' : '') + 'از همراهی شما سپاسگزاریم 🌱',
+        '<p>۳۰ روز از استفادهٔ شما از MyC گذشت. امیدواریم توانسته باشد کارتان را ساده‌تر کند.</p>' +
+        '<p>اگر دوست دارید ادامه دهید، لطفاً با <b>تمدید</b> از تیم ما حمایت کنید.</p>' +
+        supportText() +
+        '<div class="lic-contact"><div class="lic-contact-t">درخواست کد تمدید</div>' +
+        '<a class="lic-mail" dir="ltr" href="' + licMailto(inf.deviceCode) + '">' + LIC.EMAIL + '</a>' +
+        '<div class="lic-org">' + LIC.ORG + '</div></div>',
+        [
+          { t: 'تمدید نرم‌افزار', primary: true, fn: function () { try { openRenewal(); } catch (e) { } } },
+          { t: 'راهنمای تمدید', fn: function () { renewalGuide(); } },
+          { t: 'بعداً' }
+        ]
+      );
+    } catch (e) { }
+  }
+
+  /* راهنمای گام‌به‌گام تمدید */
+  function renewalGuide() {
+    licDialog(
+      'راهنمای تمدید نرم‌افزار',
+      '<div class="guide-step"><b>۱.</b> در همین صفحه، کد دستگاه شما نمایش داده می‌شود؛ آن را کپی کنید.</div>' +
+      '<div class="guide-step"><b>۲.</b> کد را به ایمیل <span dir="ltr">' + LIC.EMAIL + '</span> بفرستید.</div>' +
+      '<div class="guide-step"><b>۳.</b> پس از تأیید، کد تمدید برای شما ارسال می‌شود.</div>' +
+      '<div class="guide-step"><b>۴.</b> کد تمدید را در کادر «کد تمدید» وارد و «فعال‌سازی» را بزنید.</div>' +
+      '<div class="guide-step"><b>۵.</b> پیام موفقیت با تاریخ اعتبار جدید نمایش داده می‌شود.</div>' +
+      '<p class="lic-hint">تمدید جمع می‌شود؛ اگر هنوز اعتبار دارید، به آن اضافه می‌شود.</p>',
+      [
+        { t: 'رفتن به بخش تمدید', primary: true, fn: function () { try { openRenewal(); } catch (e) { } } },
+        { t: 'بستن' }
+      ]
+    );
+  }
+
+  /* دکمهٔ راهنما در صفحهٔ تمدید */
+  var dlg = document.getElementById('renewDlg');
+  if (dlg && !document.getElementById('rnGuide')) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'rnGuide';
+    btn.className = 'btn block';
+    btn.textContent = 'راهنمای تمدید';
+    btn.style.marginTop = '8px';
+
+    var closeBtn = document.getElementById('rnClose');
+    if (closeBtn && closeBtn.parentNode) closeBtn.parentNode.insertBefore(btn, closeBtn);
+    else dlg.querySelector('form').appendChild(btn);
+
+    btn.addEventListener('click', function (e) { e.preventDefault(); renewalGuide(); });
+  }
+
+  /* پیام پایان دوره هنگام باز شدن برنامه */
+  setTimeout(function () {
+    try {
+      var inf = licInfo();
+      if (inf.expired || inf.tamper) showExpiredThanks();
+    } catch (e) { }
+  }, 2500);
+
+  /* پیام دورهٔ رایگان هنگام ورود به تنظیمات */
+  var _openSettings = window.openSettings;
+
+  if (typeof _openSettings === 'function') {
+    window.openSettings = function () {
+      _openSettings.apply(null, arguments);
+      setTimeout(showTrialNotice, 450);
+    };
+  }
+
+  /* پیام موفقیت پشتیبان‌گیری */
+  var _doBackup = window.doBackup;
+
+  if (typeof _doBackup === 'function') {
+    window.doBackup = function () {
+      _doBackup.apply(null, arguments);
+    };
+  }
+
+  window.renewalGuide = renewalGuide;
+  window.showExpiredThanks = showExpiredThanks;
+  window.showTrialNotice = showTrialNotice;
+})();
