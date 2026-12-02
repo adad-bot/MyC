@@ -1067,36 +1067,7 @@ function remForDay(jdn) {
   return (S.d.reminders || []).filter(r => jdnOf(r) === jdn);
 }
 
-function renderDayRem() {
-  const list = $('dayRemList');
-  list.textContent = '';
-  const items = remForDay(calSel);
 
-  if (!items.length) {
-    const e = el('div', 'hint');
-    e.textContent = 'برای این روز یادآوری ثبت نشده است.';
-    e.style.padding = '6px 4px';
-    list.appendChild(e);
-    return;
-  }
-
-  for (const r of items) {
-    const dd = jdnOf(r) - effToday();
-    const u = dd <= 1 ? 'u-red' : dd <= 3 ? 'u-yellow' : dd <= 7 ? 'u-orange' : '';
-    const row = el('div', 'item rem-row ' + u);
-    const ico = el('div', 'ico chq', '⏰');
-    const main = el('div', 'main');
-    main.appendChild(el('div', 't', r.title));
-    const m = el('div', 'm');
-    m.appendChild(el('span', null, dateLabel(r)));
-    m.appendChild(el('span', 'pill info', r.daysBefore ? fa(r.daysBefore) + ' روز قبل' : 'همان روز'));
-    m.appendChild(el('span', 'pill ' + (r.sound === false ? 'info' : 'ok'), r.sound === false ? 'بی‌صدا' : 'با صدا'));
-    main.appendChild(m);
-    row.append(ico, main);
-    row.addEventListener('click', () => openRem(r));
-    list.appendChild(row);
-  }
-}
 
 function openRem(r) {
   remEditId = r ? r.id : null;
@@ -3360,40 +3331,107 @@ function hijriDay(jdn) {
   try { return fa(FMT_HD.format(toDate(jdn))); } catch (e) { return ''; }
 }
 
-function renderUpcomingRems() {
-  const list = $('upRemList');
+let CAL_REM_MODE = 'day';
+
+function renderDayRem() {
+  const list = $('dayRemList');
   if (!list) return;
+
   list.textContent = '';
 
-  const t = effToday();
-  const items = (S.d.reminders || [])
-    .map(r => ({ r: r, d: jdnOf(r) - t }))
-    .filter(x => x.d >= 0 && x.d <= 7)
-    .sort((a, b) => a.d - b.d);
+  const sel = (typeof calSel === 'number' && calSel) ? calSel : effToday();
+  const dd = d2j(sel);
+  const head = $('calRemHead');
+
+  if (head) {
+    head.textContent = CAL_REM_MODE === 'upto'
+      ? ('یادآوری‌ها تا ' + fa(dd.jd) + ' ' + MONTHS[dd.jm - 1] + ' ' + fa(dd.jy))
+      : ('یادآوری‌های ' + fa(dd.jd) + ' ' + MONTHS[dd.jm - 1] + ' ' + fa(dd.jy));
+  }
+
+  const all = (S.d.reminders || []).slice();
+
+  const items = all.filter(function (r) {
+    const j = jdnOf(r);
+    return CAL_REM_MODE === 'upto' ? j <= sel : j === sel;
+  }).sort(function (x, y) { return jdnOf(x) - jdnOf(y); });
 
   if (!items.length) {
     const e = el('div', 'hint');
-    e.textContent = 'یادآوری در هفتهٔ پیش رو نیست.';
-    e.style.padding = '2px 4px';
+    e.textContent = CAL_REM_MODE === 'upto'
+      ? 'یادآوری‌ای تا این تاریخ ثبت نشده است.'
+      : 'برای این روز یادآوری ثبت نشده است.';
+    e.style.padding = '4px 6px';
     list.appendChild(e);
     return;
   }
 
-  for (const x of items) {
-    const u = x.d <= 1 ? 'u-red' : x.d <= 3 ? 'u-yellow' : 'u-orange';
-    const row = el('div', 'item rem-row ' + u);
-    const ico = el('div', 'ico chq', '⏰');
+  const now = todayJdn();
+
+  items.forEach(function (r) {
+    const j = jdnOf(r);
+    const diff = j - now;
+
+    const row = el('div', 'item');
+
+    const ico = el('div', 'ico', '⏰');
+
     const main = el('div', 'main');
-    main.appendChild(el('div', 't', x.r.title));
+    main.appendChild(el('div', 't', r.title || 'یادآوری'));
+
     const m = el('div', 'm');
-    m.appendChild(el('span', null, dateLabel(x.r)));
-    m.appendChild(el('span', 'pill ' + (x.d <= 1 ? 'late' : x.d <= 3 ? 'due' : 'ok'),
-      x.d === 0 ? 'امروز' : fa(x.d) + ' روز مانده'));
+    m.appendChild(el('span', null, dateLabel(r)));
+
+    const tag = diff === 0 ? 'امروز' : diff > 0 ? (fa(diff) + ' روز مانده') : (fa(-diff) + ' روز گذشته');
+    m.appendChild(el('span', 'pill ' + (diff === 0 ? 'late' : diff > 0 ? 'ok' : 'info'), tag));
+
+    if (r.note) m.appendChild(el('span', null, r.note));
     main.appendChild(m);
+
     row.append(ico, main);
+    row.style.cursor = 'pointer';
+    row.addEventListener('click', function () {
+      try { openRem(r); } catch (e) { }
+    });
+
     list.appendChild(row);
-  }
+  });
+
+  /* شمارنده */
+  const cnt = el('div', 'hint');
+  cnt.style.padding = '4px 6px';
+  cnt.textContent = fa(items.length) + ' مورد — برای ویرایش یا حذف روی آن بزن';
+  list.appendChild(cnt);
 }
+
+/* تعویض حالت روز / تا تاریخ */
+(function bindCalRemMode() {
+  const seg = $('calRemSeg');
+  if (!seg || seg.dataset.bound === '1') return;
+  seg.dataset.bound = '1';
+
+  seg.addEventListener('click', function (ev) {
+    const b = ev.target.closest('button[data-rem]');
+    if (!b) return;
+
+    CAL_REM_MODE = b.dataset.rem;
+
+    Array.from(seg.querySelectorAll('button')).forEach(function (x) {
+      x.classList.toggle('on', x === b);
+    });
+
+    renderDayRem();
+  });
+})();
+
+/* بازسازی فهرست بعد از ویرایش/حذف */
+try {
+  const rd = $('remDlg');
+  if (rd) rd.addEventListener('close', function () {
+    try { renderDayRem(); renderCal(); } catch (e) { }
+  });
+} catch (e) { /* */ }
+
 
 function renderCal() {
   $('calTitle').textContent = MONTHS[calM - 1] + ' ' + fa(calY);
@@ -3496,7 +3534,7 @@ function renderCal() {
   }
 
   renderDayRem();
-  renderUpcomingRems();
+  renderDayRem();
   bindCalGrid(grid);
 }
 

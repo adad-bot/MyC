@@ -694,11 +694,6 @@
     <div class="cal-grid" id="calGrid"></div>
     <div class="card pad" id="dateInfo" style="font-size:12.5px;line-height:2"></div>
 
-    <div class="dayrem">
-      <div class="mhead" style="margin:10px 4px 6px"><span>یادآورهای پیش رو</span></div>
-      <div id="upRemList" class="list"></div>
-    </div>
-
     <div class="appdate">
       <div class="mhead" style="margin:10px 4px 6px"><span>تاریخ برنامه</span></div>
       <div class="drow" id="dpApp"></div>
@@ -706,11 +701,15 @@
         <button type="button" class="btn primary" id="applyDate" style="flex:1">این تاریخ را اعمال کن</button>
         <button type="button" class="btn" id="backToday" style="flex:1">امروز</button>
       </div>
-      <p class="hint" style="margin:6px 4px 0">تا وقتی از برنامه خارج نشوی، اپ با همین تاریخ کار می‌کند؛ با ورود بعدی به تاریخ واقعی برمی‌گردد.</p>
+      <p class="hint" style="margin:6px 4px 0">تا وقتی از برنامه خارج نشوی، اپ با همین تاریخ کار میکند؛ با ورود بعدی به تاریخ واقعی برمیگردد.</p>
     </div>
 
-    <div class="dayrem">
-      <div class="mhead" style="margin:10px 4px 6px"><span>یادآور این روز</span></div>
+<div class="dayrem">
+      <div class="seg cal-rem-seg" id="calRemSeg">
+        <button type="button" data-rem="day" class="on">این روز</button>
+        <button type="button" data-rem="upto">تا این تاریخ</button>
+      </div>
+      <div class="mhead" style="margin:8px 4px 6px"><span id="calRemHead">یادآوری‌های این روز</span></div>
       <div id="dayRemList" class="list"></div>
       <button type="button" class="btn block" id="addRemBtn" style="margin-top:8px">+ افزودن یادآور</button>
     </div>
