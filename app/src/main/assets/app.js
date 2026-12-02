@@ -3933,6 +3933,39 @@ $('svcCalc').addEventListener('click', () => {
     info.appendChild(el('div', 'svc-small', ANIMAL_DESC[animal] || ''));
     info.appendChild(el('div', 'svc-small', MONTH_NOTE[dt.jm - 1] || ''));
     box.appendChild(info);
+
+    /* ---------- طالع و شخصیت ---------- */
+    try {
+      var ab = astroBlock(fromJdn);
+
+      if (ab) {
+        var ttl = el('div', 'svc-info-t');
+        ttl.textContent = 'طالع و شخصیت';
+        ttl.style.marginTop = '12px';
+        box.appendChild(ttl);
+        box.appendChild(ab);
+      }
+
+      var nm = (($('astroName') || {}).value || '').trim();
+      var mm = (($('astroMother') || {}).value || '').trim();
+
+      if (nm && mm) {
+        var r2 = astroByName(nm, mm);
+
+        if (r2) {
+          var c = el('div', 'astro-card name-astro');
+          c.appendChild(el('div', 'astro-name', 'طالع اسمی: ' + r2.sign.name));
+          c.appendChild(el('p', 'astro-p',
+            'بر پایهٔ حساب ابجد، عدد نام شما و مادرتان ' + fa(r2.total) +
+            ' است و طالع اسمی شما را ' + r2.sign.name + ' نشان می‌دهد.'));
+          box.appendChild(c);
+        }
+      } else if (nm || mm) {
+        var hint = el('div', 'svc-small');
+        hint.textContent = 'برای محاسبهٔ طالع اسمی، هم نام خود و هم نام مادر را وارد کن.';
+        box.appendChild(hint);
+      }
+    } catch (e) { }
   } else {
     const info = el('div', 'svc-info');
     info.appendChild(el('div', 'svc-info-t', 'یادآوری'));
@@ -10637,6 +10670,83 @@ function edBuildPdf(canvases) {
   chunks.forEach(function (c) { out.set(c, p2); p2 += c.length; });
 
   return new Blob([out], { type: 'application/pdf' });
+}
+
+
+/* ================= طالع بینی ================= */
+function zodiacOf(gm, gd) {
+  var list = (window.MYC_ASTRO && MYC_ASTRO.signs) || [];
+  if (!list.length) return null;
+
+  for (var i = 0; i < list.length; i++) {
+    var s = list[i];
+    var from = s.from, to = s.to;
+
+    if (from[0] === to[0]) {
+      if (gm === from[0] && gd >= from[1] && gd <= to[1]) return s;
+      continue;
+    }
+
+    if (gm === from[0] && gd >= from[1]) return s;
+    if (gm === to[0] && gd <= to[1]) return s;
+  }
+
+  return list[0];
+}
+
+function abjadValue(str) {
+  var map = (window.MYC_ASTRO && MYC_ASTRO.abjad) || {};
+  var sum = 0;
+
+  String(str || '').split('').forEach(function (ch) {
+    if (map[ch]) sum += map[ch];
+  });
+
+  return sum;
+}
+
+function astroBlock(jdn) {
+  var g = d2g(jdn);
+  var sign = zodiacOf(g.gm, g.gd);
+  if (!sign) return null;
+
+  var box = el('div', 'astro-card');
+
+  var head = el('div', 'astro-head');
+  head.appendChild(el('div', 'astro-icon', '✦'));
+  var ht = el('div', 'astro-head-t');
+  ht.appendChild(el('div', 'astro-name', sign.name));
+  ht.appendChild(el('div', 'astro-sub', 'عنصر ' + sign.element + ' · سیارهٔ ' + sign.planet));
+  head.appendChild(ht);
+  box.appendChild(head);
+
+  box.appendChild(el('p', 'astro-p', sign.p1));
+  box.appendChild(el('p', 'astro-p', sign.p2));
+
+  var facts = el('div', 'astro-facts');
+  facts.appendChild(el('span', null, 'سنگ خوش‌یمن: ' + sign.stone));
+  facts.appendChild(el('span', null, 'رنگ خوش‌یمن: ' + sign.color));
+  facts.appendChild(el('span', null, 'اعداد خوش‌یمن: ' + fa(sign.lucky.join(' · '))));
+  box.appendChild(facts);
+
+  var comp = el('div', 'astro-comp');
+  comp.appendChild(el('div', null, 'سازگارتر: ' + sign.good));
+  comp.appendChild(el('div', null, 'کم‌سازگار: ' + sign.bad));
+  box.appendChild(comp);
+
+  return box;
+}
+
+function astroByName(name, mother) {
+  if (!name || !mother) return null;
+
+  var total = abjadValue(name) + abjadValue(mother);
+  var idx = total % 12;
+  var list = (window.MYC_ASTRO && MYC_ASTRO.signs) || [];
+
+  if (!list.length) return null;
+
+  return { sign: list[idx], total: total };
 }
 
 /* ================= منوی رویدادهای پیش رو ================= */

@@ -656,7 +656,7 @@
         <li><b>چک:</b> دریافتی و صادره با شماره، بانک، در وجه، علت، کد ملی، وضعیت و تأیید صیاد.</li>
         <li><b>حسابها:</b> طلب و بدهی با وعدهٔ تسویه.</li>
         <li><b>هزینه و درآمد:</b> ثبت روزانه با دسته، نمودار ۶ ماه و بایگانی ماهانه/سالانه.</li>
-        <li><b>یادآور:</b> سه دایرهٔ رنگی برای سررسیدهای امروز، ۱ تا ۳ روز و ۴ تا ۵ روز؛ اعلان با صدا.</li>
+        <li><b>یادآور:</b> سه دایرهٔ رنگی: قرمز برای امروز و فردا، زرد برای ۲ تا ۳ روز آینده و نارنجی برای ۴ تا ۵ روز آینده؛ با اعلان صوتی.</li>
         <li><b>پشتیبان:</b> ذخیرهٔ خودکار روزانه در پوشهٔ Download و بازیابی از فایل یا متن.</li>
         <li><b>قفل:</b> رمز ۶ رقمی، قفل سه‌دقیقه‌ای بعد از سه خطا و کد مادر برای بازیابی.</li>
       </ul>
@@ -675,14 +675,7 @@
       <p><b>نکتهٔ امنیتی</b></p>
       <p class="hint">داده‌ها فقط روی همین گوشی ذخیره میشوند و اپ به اینترنت دسترسی ندارد. هر چند وقت یک‌بار پشتیبان بگیر و فایل آن را جای امنی نگه دار.</p>
     </div>
-
-    <div id="demoWrap" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)">
-      <p><b>داده‌های آزمایشی</b></p>
-      <p class="hint">چند وام، چک، حساب و تراکنش نمونه برای تست ساخته شده است.</p>
-      <button type="button" class="btn danger block" id="demoReset" style="margin-top:8px">ریست داده‌های تست</button>
-    </div>
-
-    <div class="dact"><button type="button" class="primary" id="aboutClose">بستن</button></div>
+<div class="dact"><button type="button" class="primary" id="aboutClose">بستن</button></div>
   </form>
 </dialog>
 
@@ -733,11 +726,15 @@
     <h2>خدمات — سن و روز خاص</h2>
 
     <div class="seg" id="svcSeg" style="margin-bottom:10px">
-      <button type="button" data-svc="age" class="on svc-accent">تبدیل و بررسی سن / یک روز خاص</button>
+      <button type="button" data-svc="age" class="on svc-accent">محاسبه و بررسی سن</button>
       <button type="button" data-svc="day">یک روز خاص</button>
     </div>
 
     <div id="svcAge">
+      <div class="astro-inputs">
+        <input id="astroName" type="text" placeholder="نام کامل (اختیاری)" maxlength="40">
+        <input id="astroMother" type="text" placeholder="نام مادر (اختیاری)" maxlength="40">
+      </div>
       <div class="hint" style="margin-bottom:6px">تاریخ تولد</div>
       <div class="drow" id="dpBirth"></div>
     </div>
@@ -902,6 +899,7 @@
 <script src="quran-data.js"></script>
 <script src="pdf.min.js"></script>
 <script src="occ-data.js"></script>
+<script src="astro-data.js"></script>
 <script src="app.js"></script>
 
 <div id="scrollNav" class="scrollnav hidden">
