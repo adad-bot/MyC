@@ -2675,3 +2675,90 @@ dialog.renew-dlg{
   filter:blur(.4px);
 }
 .ring .dot{box-shadow:0 8px 20px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.18) inset}
+
+/* ===== خط نورانی آرام دور باکس‌ها (جای هالهٔ قبلی) ===== */
+@keyframes beamSpin{to{transform:rotate(360deg)}}
+
+.beam,.topbar .logo,.ring .dot,.datecard,.ev-menu,.rings{
+  position:relative;
+}
+.beam::after,.topbar .logo::after,.ring .dot::after,.datecard::after,.ev-menu::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  padding:1.5px;
+  background:conic-gradient(from 0deg,transparent 0 72%,rgba(255,255,255,.95) 80%,transparent 88%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:beamSpin 14s linear infinite;
+  opacity:.75;z-index:3;
+}
+.topbar .logo::before,.ring::before{display:none !important}
+
+.ring .dot::after{padding:1px;animation-duration:16s;opacity:.8}
+.datecard::after{animation-duration:18s;opacity:.55}
+.ev-menu::after{animation-duration:20s;opacity:.45}
+
+@media (prefers-reduced-motion: reduce){
+  .beam::after,.topbar .logo::after,.ring .dot::after,.datecard::after,.ev-menu::after{animation:none;opacity:.25}
+}
+
+/* ===== خوانایی تم تیره ===== */
+:root[data-theme="dark"] .cal-title,
+:root[data-theme="dark"] .cal-sub,
+:root[data-theme="dark"] .cal-cell,
+:root[data-theme="dark"] .cal-cell .cd,
+:root[data-theme="dark"] .cal-cell .cg,
+:root[data-theme="dark"] .cal-cell .ch,
+:root[data-theme="dark"] .cal-week,
+:root[data-theme="dark"] .dateInfo,
+:root[data-theme="dark"] #dateInfo,
+:root[data-theme="dark"] .svc-line,
+:root[data-theme="dark"] .svc-info,
+:root[data-theme="dark"] .ev-name,
+:root[data-theme="dark"] .ev-meta,
+:root[data-theme="dark"] .item .t,
+:root[data-theme="dark"] .item .m,
+:root[data-theme="dark"] .rings .lbl,
+:root[data-theme="dark"] dialog,
+:root[data-theme="dark"] dialog h2,
+:root[data-theme="dark"] .hint,
+:root[data-theme="dark"] .mhead{
+  color:#f8fafc !important;
+}
+:root[data-theme="dark"] .cal-cell .cg,
+:root[data-theme="dark"] .cal-cell .ch,
+:root[data-theme="dark"] .hint,
+:root[data-theme="dark"] .mhead{
+  color:#cbd5e1 !important;
+}
+:root[data-theme="dark"] .cal-cell.hol .cd{color:#fca5a5 !important}
+:root[data-theme="dark"] .cal-cell.today .cd{color:#fde047 !important}
+:root[data-theme="dark"] .cal-cell.sel{background:linear-gradient(140deg,#0ea5e9,#6366f1) !important}
+:root[data-theme="dark"] .ring .lbl{color:#e2e8f0 !important}
+:root[data-theme="dark"] .dc-num,
+:root[data-theme="dark"] .dc-month{color:#fde047 !important}
+
+/* ===== تنظیمات دسته‌بندی‌شده ===== */
+.st-menu{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
+.st-cat{
+  display:flex;align-items:center;gap:10px;width:100%;padding:12px;
+  border-radius:16px;border:1px solid var(--line);background:#fff;
+  font-family:inherit;cursor:pointer;text-align:right;
+}
+.st-cat:active{transform:scale(.99)}
+.st-cat-ico{font-size:18px;flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;
+  border-radius:11px;background:color-mix(in srgb,var(--brand) 10%,#fff)}
+.st-cat-txt{flex:1;display:flex;flex-direction:column;gap:2px}
+.st-cat-txt b{font-size:12.5px;color:var(--ink);font-weight:900}
+.st-cat-txt i{font-size:10px;color:var(--muted);font-style:normal}
+.st-cat-arrow{color:var(--brand);font-size:18px;opacity:.7}
+
+.st-pane{display:none;flex-direction:column;gap:6px}
+.st-pane.on{display:flex}
+.st-back{
+  align-self:flex-start;border:0;background:transparent;color:var(--brand);
+  font-family:inherit;font-size:11px;font-weight:900;padding:4px 0 8px;
+}
+.st-pane-title{font-size:13px;font-weight:900;color:var(--brand);margin-bottom:4px}
+
+.st-hidden{display:none !important}
+.st-in-pane{display:block}

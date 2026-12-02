@@ -243,7 +243,7 @@ const LEGACY1 = 'aqsat_v1';
 
 const DEFAULT_SETTINGS = {
   pinHash: '', masterHash: hash('563570'),
-  sound: true, chqDays: 1, genDays: 3, theme: 'system', fontScale: 5, requirePin: true,
+  sound: true, chqDays: 1, genDays: 3, theme: 'light', fontScale: 5, requirePin: true,
   biometric: true,
   fails: 0, lockUntil: 0, lastBackup: null
 };
@@ -679,7 +679,7 @@ function endLock() {
           else { licWelcome(); licWarnIfNeeded(); }
         } catch (e) { }
       }, 900);
-      setTimeout(() => { try { backupReminder(); } catch (e) { } }, 3200);
+      setTimeout(() => { runWhenFree(function () { try { backupReminder(); } catch (e) { } }); }, 3200);
     }
   } catch (e) { /* */ }
 
@@ -10129,7 +10129,26 @@ try {
 } catch (e) { }
 
 /* ================= راهنمای اولین اجرا (مرحله‌به‌مرحله) ================= */
-function showOnboarding(replay) {
+function showOnboarding(replay, tries) {
+  tries = tries || 0;
+
+  /* اگر پنجرهٔ نام باز است، صبر کن تا بسته شود */
+  var nameDlg = document.getElementById('lkNameDlg');
+
+  if (nameDlg && nameDlg.classList.contains('lk-open') && tries < 40) {
+    setTimeout(function () { showOnboarding(replay, tries + 1); }, 500);
+    return;
+  }
+
+  /* بستن هر پنجرهٔ باز دیگر تا پیام‌ها قاطی نشوند */
+  try {
+    document.querySelectorAll('dialog[open]').forEach(function (d) {
+      if (d.id !== 'onbDlg') { try { d.close(); } catch (e) { } }
+    });
+  } catch (e) { }
+
+  window.__ONB_ACTIVE = true;
+
   var steps = [
     {
       icon: '👋',
@@ -11630,4 +11649,194 @@ try {
   window.renewalGuide = renewalGuide;
   window.showExpiredThanks = showExpiredThanks;
   window.showTrialNotice = showTrialNotice;
+})();
+
+
+/* نمایش منوی تمدید فقط در صفحهٔ خانه */
+function syncHomeRenew() {
+  try {
+    var el2 = document.getElementById('homeRenew');
+    if (!el2) return;
+    el2.style.display = (S.tab === 'home') ? '' : 'none';
+  } catch (e) { }
+}
+
+try {
+  var _r = render;
+  render = function () { _r(); syncHomeRenew(); };
+} catch (e) { }
+
+
+/* ---------- هماهنگی پیام‌های خودکار با راهنمای اولیه ---------- */
+window.__ONB_ACTIVE = false;
+window.__AUTO_QUEUE = [];
+
+function runWhenFree(fn) {
+  if (window.__ONB_ACTIVE) { window.__AUTO_QUEUE.push(fn); return; }
+  try { fn(); } catch (e) { }
+}
+
+function drainQueue() {
+  if (window.__ONB_ACTIVE) return;
+
+  var q = window.__AUTO_QUEUE.slice();
+  window.__AUTO_QUEUE = [];
+
+  q.forEach(function (fn, i) {
+    setTimeout(function () { try { fn(); } catch (e) { } }, i * 700);
+  });
+}
+
+/* ================= تنظیمات دسته‌بندی‌شده ================= */
+(function () {
+  'use strict';
+
+  function ready() {
+    var dlg = document.getElementById('settingsDlg');
+    if (!dlg) return;
+    if (dlg.dataset.menu === '1') return;
+
+    var form = dlg.querySelector('form') || dlg;
+    var h2 = form.querySelector('h2');
+    var closeRow = form.querySelector('.dact');
+
+    /* جمع‌آوری کنترل‌ها بر اساس شناسه */
+    var map = {
+      backup: ['backupStatus', 'exportBtn', 'importBtn', 'shareBackupBtn', 'autoFileBtn', 'autoRestoreBtn'],
+      appearance: ['seasonChk', 'fxChk', 'sharpChk', 'wordPath', 'scrollChk', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg'],
+      security: ['changePinBtn', 'changeMasterBtn', 'bioRow', 'resetDataBtn', 'demoSeedBtn', 'chqDays', 'genDays', 'soundChk'],
+      renew: ['renewFooter'],
+      learn: ['demoTools'],
+      profile: ['userName', 'userNameSave']
+    };
+
+    var groups = { backup: [], appearance: [], security: [], renew: [], learn: [], profile: [] };
+
+    Object.keys(map).forEach(function (key) {
+      map[key].forEach(function (id) {
+        var el2 = document.getElementById(id);
+        if (!el2) return;
+
+        /* بالاترین ردیف قابل جابه‌جایی */
+        var row = el2;
+        while (row && row.parentNode && row.parentNode !== form && row.parentNode !== dlg) {
+          row = row.parentNode;
+        }
+        if (!row || row === form || row === dlg) return;
+        if (row === closeRow) return;
+        if (groups[key].indexOf(row) >= 0) return;
+
+        groups[key].push(row);
+      });
+    });
+
+    /* حذف تکراری‌ها از گروه‌های دیگر */
+    var seen = [];
+
+    Object.keys(groups).forEach(function (k) {
+      groups[k] = groups[k].filter(function (el2) {
+        if (seen.indexOf(el2) >= 0) return false;
+        seen.push(el2);
+        return true;
+      });
+    });
+
+    /* مخفی کردن همهٔ ردیف‌ها */
+    seen.forEach(function (el2) { el2.classList.add('st-hidden'); });
+
+    /* ساخت منوی دسته‌ها */
+    var menu = document.createElement('div');
+    menu.className = 'st-menu';
+    menu.id = 'stMenu';
+
+    var cats = [
+      ['backup', '💾', 'پشتیبان‌گیری و بازیابی', 'ذخیره، بازیابی و نسخهٔ خودکار'],
+      ['appearance', '🎨', 'ظاهر و تم', 'رنگ‌ها، فونت، انیمیشن و لمس'],
+      ['security', '🔐', 'امنیت و قفل', 'رمز، اثر انگشت و پاک‌سازی'],
+      ['renew', '✦', 'تمدید نرم‌افزار', 'کد دستگاه، اعتبار و تمدید'],
+      ['learn', '🎓', 'آموزش و دادهٔ نمونه', 'پیام‌های ابتدایی و دادهٔ تست'],
+      ['profile', '👤', 'نام و مشخصات', 'نام نمایشی و تنظیمات پایه']
+    ];
+
+    var panes = {};
+
+    cats.forEach(function (c) {
+      var key = c[0];
+
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'st-cat';
+      card.dataset.cat = key;
+      card.innerHTML = '<span class="st-cat-ico">' + c[1] + '</span>' +
+        '<span class="st-cat-txt"><b>' + c[2] + '</b><i>' + c[3] + '</i></span>' +
+        '<span class="st-cat-arrow">‹</span>';
+
+      card.addEventListener('click', function () { openPane(key); });
+      menu.appendChild(card);
+
+      var pane = document.createElement('div');
+      pane.className = 'st-pane';
+      pane.dataset.pane = key;
+
+      var back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'st-back';
+      back.innerHTML = '‹ بازگشت به تنظیمات';
+      back.addEventListener('click', showMenu);
+
+      var title = document.createElement('div');
+      title.className = 'st-pane-title';
+      title.textContent = c[2];
+
+      pane.appendChild(back);
+      pane.appendChild(title);
+
+      groups[key].forEach(function (el2) {
+        el2.classList.remove('st-hidden');
+        el2.classList.add('st-in-pane');
+        pane.appendChild(el2);
+      });
+
+      panes[key] = pane;
+      form.insertBefore(pane, closeRow);
+    });
+
+    form.insertBefore(menu, closeRow);
+
+    function showMenu() {
+      menu.style.display = '';
+      Object.keys(panes).forEach(function (k) { panes[k].classList.remove('on'); });
+      if (h2) h2.style.display = '';
+    }
+
+    function openPane(key) {
+      menu.style.display = 'none';
+      if (h2) h2.style.display = 'none';
+
+      Object.keys(panes).forEach(function (k) {
+        panes[k].classList.toggle('on', k === key);
+      });
+
+      var box = panes[key];
+      if (box) box.scrollTop = 0;
+
+      try { dlg.scrollTop = 0; } catch (e) { }
+    }
+
+    /* دکمهٔ تمدید داخل پنل تمدید، پنل را باز می‌کند */
+    document.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.id === 'renewFooter') {
+        setTimeout(function () { try { openPane('renew'); } catch (e) { } }, 60);
+      }
+    });
+
+    dlg.dataset.menu = '1';
+    showMenu();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(ready, 200); });
+  } else {
+    setTimeout(ready, 200);
+  }
 })();
