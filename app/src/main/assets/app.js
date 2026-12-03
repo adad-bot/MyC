@@ -377,6 +377,10 @@ function loadData() {
 
 /* دادهٔ نمونه برای تست اولیه */
 function seedDemo(d) {
+  /* دادهٔ نمونه حذف شده است — هیچ داده‌ای ساخته نمی‌شود */
+  try { d.settings = d.settings || {}; d.settings.demo = false; } catch (e) { }
+  return;
+
   const t = todayJalali();
   const tJ = jdnOf(t);
   const plus = n => d2j(tJ + n);
@@ -9804,6 +9808,7 @@ function licDaysLeft(state) {
 function licInit() {
   let st = licLoad();
 
+  /* دادهٔ نمونه غیرفعال شد */
   if (!st) {
     st = {
       installDate: new Date().toISOString(),
@@ -11387,7 +11392,7 @@ function buildRings() {
       r.wrap.addEventListener('click', function () { openRing(bucket); });
     }
 
-    if (bucket === 'today') r.wrap.classList.add('ring-today');
+    if (bucket === 'today') { r.wrap.classList.add('ring-today'); r.wrap.classList.add('red'); }
 
     row.appendChild(r.wrap);
   });
@@ -12784,3 +12789,77 @@ function openTodaySheet() {
 
   dlg.showModal();
 }
+
+
+/* بنر اعتبار فقط داخل تنظیمات */
+(function () {
+  function bannerForSettings() {
+    var form = document.querySelector('#settingsDlg form');
+    if (!form) return;
+
+    var old = document.getElementById('homeLicBanner');
+    if (old) old.remove();
+
+    var old2 = document.getElementById('stLicTop');
+    if (old2) old2.remove();
+
+    var inf;
+    try { inf = licInfo(); } catch (e) { return; }
+
+    var txt, cls = 'ok';
+
+    if (inf.tamper) { txt = 'ساعت سیستم تغییر کرده؛ با پشتیبانی تماس بگیر.'; cls = 'bad'; }
+    else if (inf.expired) { txt = 'اعتبار تمام شده؛ برای ادامه تمدید کن.'; cls = 'bad'; }
+    else if (inf.licensed) { txt = 'این نرم‌افزار تا ' + licEndLabel(inf.end) + ' اعتبار دارد.'; }
+    else { txt = 'دورهٔ رایگان تا ' + licEndLabel(inf.end) + ' — ' + fa(inf.daysLeft) + ' روز'; if (inf.daysLeft <= 30) cls = 'warn'; }
+
+    var b = document.createElement('div');
+    b.id = 'stLicTop';
+    b.className = 'st-lic';
+    b.innerHTML = '<div class="st-lic-txt ' + cls + '">' + txt + '</div>' +
+      '<button type="button" class="st-lic-btn" id="stLicBtn">تمدید نرم‌افزار</button>';
+
+    b.querySelector('#stLicBtn').addEventListener('click', function () {
+      try { document.getElementById('settingsDlg').close(); } catch (e) { }
+      setTimeout(function () { try { openRenewal(); } catch (e) { } }, 200);
+    });
+
+    var menu = form.querySelector('#stMenu');
+    form.insertBefore(b, menu || form.firstChild);
+  }
+
+  var gear = document.getElementById('settingsBtn');
+  if (gear) gear.addEventListener('click', function () { setTimeout(bannerForSettings, 80); });
+})();
+
+/* یادآوری یک‌هفته‌ای بالای تقویم در خانه */
+(function () {
+  function weekBanner() {
+    try {
+      var inf = licInfo();
+      if (inf.licensed && inf.daysLeft > 7) return;
+      if (!inf.expired && inf.daysLeft > 7) return;
+
+      var card = document.querySelector('#view .datecard');
+      if (!card) return;
+
+      var old = document.getElementById('weekBanner');
+      if (old) old.remove();
+
+      var b = document.createElement('div');
+      b.id = 'weekBanner';
+      b.className = 'week-banner ' + (inf.expired ? 'bad' : 'warn');
+      b.innerHTML = '<b>' + (inf.expired ? 'اعتبار نرم‌افزار تمام شده' : 'کمتر از یک هفته تا پایان اعتبار') + '</b>' +
+        '<span>' + (inf.expired ? 'برای ادامه، تمدید کن' : ('تا ' + licEndLabel(inf.end) + ' — ' + fa(inf.daysLeft) + ' روز')) + '</span>' +
+        '<i>تمدید</i>';
+
+      b.addEventListener('click', function () { try { openRenewal(); } catch (e) { } });
+      card.parentNode.insertBefore(b, card);
+    } catch (e) { }
+  }
+
+  var _r = window.render;
+  if (typeof _r === 'function') {
+    window.render = function () { _r.apply(null, arguments); setTimeout(weekBanner, 80); };
+  }
+})();
