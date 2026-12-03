@@ -12219,3 +12219,111 @@ try {
   setTimeout(forceButtonTypes, 600);
   setTimeout(forceButtonTypes, 2000);
 })();
+/* ================= ساعت زنده و طالع‌های تکمیلی در خدمات ================= */
+(function () {
+  'use strict';
+
+  var timer = null;
+
+  function fa2(n) { return String(n).padStart(2, '0').replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; }); }
+
+  function clockText() {
+    var d = new Date();
+    return fa2(d.getHours()) + ':' + fa2(d.getMinutes()) + ':' + fa2(d.getSeconds());
+  }
+
+  function stopClock() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function startClock(baseJdn, isAge) {
+    stopClock();
+
+    var box = document.getElementById('svcClock');
+    if (!box) return;
+
+    var start = new Date();
+
+    timer = setInterval(function () {
+      try {
+        box.querySelector('.clock-now').textContent = clockText();
+
+        var sec = Math.floor((Date.now() - start.getTime()) / 1000) + (box.dataset.base || 0);
+        var live = box.querySelector('.clock-live');
+
+        if (isAge) {
+          live.textContent = fa(Number(box.dataset.base || 0) + sec) + ' ثانیه از عمر';
+        } else {
+          live.textContent = fa(sec) + ' ثانیه در این صفحه';
+        }
+      } catch (e) { }
+    }, 1000);
+  }
+
+  /* افزودن ساعت و بلوک طالع‌های تکمیلی پس از محاسبه */
+  var _calc = window.svcCalcHandler;
+
+  document.addEventListener('click', function (ev) {
+    if (!ev.target || ev.target.id !== 'svcCalc') return;
+
+    setTimeout(function () {
+      try {
+        var box = document.getElementById('svcOut');
+        if (!box) return;
+
+        var dt = svcMode === 'age' ? getDP($('dpBirth')) : getDP($('dpSpecial'));
+        var fromJdn = jdnOf(dt);
+
+        /* --- ساعت زنده --- */
+        var old = document.getElementById('svcClock');
+        if (old) old.remove();
+
+        var clock = document.createElement('div');
+        clock.id = 'svcClock';
+        clock.className = 'svc-clock';
+
+        var secAll = Math.max(0, Math.floor((Date.now() - new Date(d2g(fromJdn).gy, d2g(fromJdn).gm - 1, d2g(fromJdn).gd, 12, 0, 0).getTime()) / 1000));
+        clock.dataset.base = String(secAll);
+
+        clock.innerHTML =
+          '<div class="clock-row"><span>ساعت سیستم</span><b class="clock-now">' + clockText() + '</b></div>' +
+          '<div class="clock-row"><span>شمارندهٔ زنده</span><b class="clock-live">—</b></div>';
+
+        box.insertBefore(clock, box.firstChild);
+        startClock(fromJdn, svcMode === 'age');
+
+        /* --- طالع‌های تکمیلی --- */
+        if (window.__svcAstroAdded) return;
+
+        var g = d2g(fromJdn);
+
+        var extra = document.createElement('div');
+        extra.className = 'astro-extra';
+
+        var cn = window.mycChineseAnimal ? mycChineseAnimal(g.gy) : null;
+        var nat = window.mycNativeTotem ? mycNativeTotem(g.gm, g.gd) : null;
+
+        var html = '<div class="astro-extra-t">طالع‌های تکمیلی</div><ul class="astro-bullets">';
+
+        if (cn) {
+          html += '<li><b>طالع چینی (' + fa(g.gy) + '):</b> ' + cn[0] + ' — ' + cn[1] + '</li>';
+        }
+
+        if (nat) {
+          html += '<li><b>طالع سرخپوستی:</b> ' + nat.name + ' — ' + nat.d + '</li>';
+        }
+
+        html += '</ul>';
+
+        extra.innerHTML = html;
+        box.appendChild(extra);
+
+        window.__svcAstroAdded = true;
+      } catch (e) { }
+    }, 60);
+  });
+
+  /* توقف شمارنده هنگام بستن پنجره */
+  var dlg = document.getElementById('svcDlg');
+  if (dlg) dlg.addEventListener('close', function () { stopClock(); window.__svcAstroAdded = false; });
+})();
