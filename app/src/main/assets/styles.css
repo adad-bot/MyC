@@ -3047,3 +3047,18 @@ dialog.renew-dlg{
   box-shadow:0 8px 18px rgba(0,0,0,.18);
 }
 .st-back-fixed:active{transform:scale(.97)}
+
+/* ===== گروه‌های پشتیبان‌گیری ===== */
+.bk-groups{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.bk-group{
+  border-radius:16px;border:1px solid var(--line);background:#fff;overflow:hidden;
+}
+.bk-group-t{
+  display:flex;align-items:center;gap:6px;padding:9px 12px;
+  font-size:11.5px;font-weight:900;color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 7%,#fff);
+}
+.bk-group-body{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.bk-group-body .row-btns{display:flex;gap:8px;margin:0}
+.bk-group-body .btn{flex:1}
+.bk-group-body p.hint{margin:0}

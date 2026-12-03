@@ -4005,6 +4005,9 @@ $('svcCalc').addEventListener('click', () => {
           c.appendChild(el('p', 'astro-p',
             'بر پایهٔ حساب ابجد، عدد نام شما و مادرتان ' + fa(r2.total) +
             ' است و طالع اسمی شما را ' + r2.sign.name + ' نشان می‌دهد.'));
+
+          c.appendChild(el('p', 'astro-p', r2.sign.p1));
+          c.appendChild(el('p', 'astro-p', r2.sign.p2));
           box.appendChild(c);
         }
       } else if (nm || mm) {
@@ -8570,79 +8573,76 @@ function autoStraighten() {
 }
 
 function detectChequeBox(img) {
-  const c = imgToCanvas(img, 420);
+  const c = imgToCanvas(img, 340);
   const ctx = c.getContext('2d');
   const W = c.width, H = c.height;
   const data = ctx.getImageData(0, 0, W, H).data;
 
   const lum = new Float32Array(W * H);
-  for (let i = 0, j = 0; i < data.length; i += 4, j++) {
-    lum[j] = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+  for (let i2 = 0, j = 0; i2 < data.length; i2 += 4, j++) {
+    lum[j] = data[i2] * 0.299 + data[i2 + 1] * 0.587 + data[i2 + 2] * 0.114;
   }
 
-  /* رنگ پس‌زمینه: میانهٔ نوار لبه‌های تصویر */
-  const bgVals = [];
-  const bx = Math.max(2, Math.round(W * 0.03));
-  const by = Math.max(2, Math.round(H * 0.03));
+  /* ۱) روشنایی مرکز تصویر */
+  const cw = Math.max(4, Math.round(W * 0.12));
+  const ch = Math.max(4, Math.round(H * 0.12));
+  const cx0 = Math.round((W - cw) / 2);
+  const cy0 = Math.round((H - ch) / 2);
 
-  for (let x = 0; x < W; x += 2) {
-    for (let y = 0; y < by; y++) {
-      bgVals.push(lum[y * W + x]);
-      bgVals.push(lum[(H - 1 - y) * W + x]);
-    }
+  let sum = 0, n = 0;
+  for (let y = cy0; y < cy0 + ch; y++) {
+    for (let x = cx0; x < cx0 + cw; x++) { sum += lum[y * W + x]; n++; }
   }
-  for (let y = 0; y < H; y += 2) {
-    for (let x = 0; x < bx; x++) {
-      bgVals.push(lum[y * W + x]);
-      bgVals.push(lum[y * W + (W - 1 - x)]);
-    }
-  }
+  const center = sum / Math.max(1, n);
 
-  bgVals.sort((a, b) => a - b);
-  const bg = bgVals[Math.floor(bgVals.length / 2)] || 128;
+  /* ۲) از مرکز به بیرون؛ اولین جایی که روشنایی به‌شدت عوض شود = لبهٔ چک */
+  const TH = 32;
 
-  /* اختلاف هر پیکسل با پس‌زمینه */
-  const rowS = new Float32Array(H);
-  const colS = new Float32Array(W);
-  const TH = 26;
-
-  for (let y = 0; y < H; y++) {
-    let rs = 0;
-    for (let x = 0; x < W; x++) {
-      const d = Math.abs(lum[y * W + x] - bg);
-      if (d > TH) { rs++; colS[x]++; }
-    }
-    rowS[y] = rs;
+  function rowMean(y) {
+    let t = 0;
+    for (let x = 0; x < W; x++) t += lum[y * W + x];
+    return t / W;
   }
 
-  const pick = arr => {
-    let mx = 0;
-    for (let i = 0; i < arr.length; i++) if (arr[i] > mx) mx = arr[i];
-    if (mx < 3) return null;
+  function colMean(x) {
+    let t = 0;
+    for (let y = 0; y < H; y++) t += lum[y * W + x];
+    return t / H;
+  }
 
-    const t = Math.max(2, mx * 0.30);
-    let a = 0, b = arr.length - 1;
-    while (a < arr.length && arr[a] < t) a++;
-    while (b >= 0 && arr[b] < t) b--;
-    if (b - a < arr.length * 0.2) return null;
-    return [a, b];
-  };
+  let top = 0, bottom = H - 1, left = 0, right = W - 1;
 
-  const xs = pick(colS);
-  const ys = pick(rowS);
+  const cy = Math.round(H / 2);
+  for (let y = cy; y > 0; y--) {
+    if (Math.abs(rowMean(y) - center) > TH) { top = y; break; }
+  }
+  for (let y = cy; y < H - 1; y++) {
+    if (Math.abs(rowMean(y) - center) > TH) { bottom = y; break; }
+  }
 
-  if (!xs || !ys) return null;
+  const cx = Math.round(W / 2);
+  for (let x = cx; x > 0; x--) {
+    if (Math.abs(colMean(x) - center) > TH) { left = x; break; }
+  }
+  for (let x = cx; x < W - 1; x++) {
+    if (Math.abs(colMean(x) - center) > TH) { right = x; break; }
+  }
+
+  const bw = right - left;
+  const bh = bottom - top;
+
+  if (bw < W * 0.35 || bh < H * 0.2) return null;
 
   const kx = img.width / W;
   const ky = img.height / H;
-  const padX = img.width * 0.01;
-  const padY = img.height * 0.01;
+  const padX = img.width * 0.012;
+  const padY = img.height * 0.012;
 
   return {
-    x: Math.max(0, xs[0] * kx - padX),
-    y: Math.max(0, ys[0] * ky - padY),
-    w: Math.min(img.width, (xs[1] - xs[0]) * kx + padX * 2),
-    h: Math.min(img.height, (ys[1] - ys[0]) * ky + padY * 2)
+    x: Math.max(0, left * kx - padX),
+    y: Math.max(0, top * ky - padY),
+    w: Math.min(img.width, bw * kx + padX * 2),
+    h: Math.min(img.height, bh * ky + padY * 2)
   };
 }
 
@@ -12504,4 +12504,60 @@ try {
     if (t.closest && t.closest('.st-cat')) setTimeout(addBack, 60);
     if (t.classList && t.classList.contains('st-back')) setTimeout(addBack, 60);
   }, true);
+})();
+
+/* ================= مرتب‌سازی بخش پشتیبان‌گیری ================= */
+(function () {
+  'use strict';
+
+  function groupBackupPane() {
+    var pane = document.querySelector('.st-pane[data-pane="backup"]');
+    if (!pane || pane.dataset.grouped === '1') return;
+
+    var defs = [
+      { title: 'ساخت پشتیبان', icon: '💾', ids: ['exportBtn', 'shareBackupBtn'] },
+      { title: 'بازیابی داده‌ها', icon: '♻️', ids: ['importBtn', 'autoRestoreBtn'] },
+      { title: 'مدیریت نسخه‌ها', icon: '🗂', ids: ['bkManagerBtn', 'autoFileBtn'] },
+      { title: 'نگهداری', icon: '📁', ids: ['backupStatus'] }
+    ];
+
+    var host = document.createElement('div');
+    host.className = 'bk-groups';
+
+    defs.forEach(function (d) {
+      var sec = document.createElement('div');
+      sec.className = 'bk-group';
+
+      var h = document.createElement('div');
+      h.className = 'bk-group-t';
+      h.innerHTML = '<span>' + d.icon + '</span> ' + d.title;
+      sec.appendChild(h);
+
+      var body = document.createElement('div');
+      body.className = 'bk-group-body';
+
+      d.ids.forEach(function (id) {
+        var el2 = pane.querySelector('#' + id);
+        if (!el2) return;
+
+        /* ردیف بالاتر (row-btns) را جابه‌جا کن */
+        var row = el2.closest('.row-btns') || el2;
+        if (row && !body.contains(row)) body.appendChild(row);
+        else if (!body.contains(el2)) body.appendChild(el2);
+      });
+
+      sec.appendChild(body);
+      host.appendChild(sec);
+    });
+
+    pane.appendChild(host);
+    pane.dataset.grouped = '1';
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t && t.closest && t.closest('.st-cat')) setTimeout(groupBackupPane, 80);
+  }, true);
+
+  setTimeout(groupBackupPane, 1200);
 })();
