@@ -3005,3 +3005,20 @@ dialog.renew-dlg{
 .astro-bullets{margin:0;padding-inline-start:16px;display:flex;flex-direction:column;gap:6px}
 .astro-bullets li{font-size:12px;line-height:2;color:#374151}
 .astro-bullets b{color:var(--brand)}
+
+/* ===== بنر اعتبار زیر نوار بالا ===== */
+.lic-banner{
+  display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;
+  border-radius:14px;cursor:pointer;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 10%,#fff),#fff);
+  border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);
+}
+.lic-banner:active{transform:scale(.99)}
+.lic-banner-ico{color:var(--brand);font-size:14px}
+.lic-banner-txt{flex:1;font-size:11px;font-weight:800;color:var(--ink)}
+.lic-banner-txt.warn{color:#b45309}
+.lic-banner-txt.bad{color:#b91c1c}
+.lic-banner-btn{
+  font-size:10px;font-weight:900;color:#fff;padding:5px 10px;border-radius:999px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+}

@@ -12327,3 +12327,134 @@ try {
   var dlg = document.getElementById('svcDlg');
   if (dlg) dlg.addEventListener('close', function () { stopClock(); window.__svcAstroAdded = false; });
 })();
+
+/* ================= اصلاحات تنظیمات، تمدید و سن ================= */
+(function () {
+  'use strict';
+
+  /* ---------- ۱) دکمهٔ بازگشت مطمئن در تنظیمات ---------- */
+  function showSettingsMenu() {
+    var dlg = document.getElementById('settingsDlg');
+    if (!dlg) return;
+
+    var menu = dlg.querySelector('#stMenu');
+    var panes = dlg.querySelectorAll('.st-pane');
+    var h2 = dlg.querySelector('h2');
+
+    if (menu) menu.style.display = '';
+    panes.forEach(function (p) { p.classList.remove('on'); });
+    if (h2) h2.style.display = '';
+    try { dlg.scrollTop = 0; } catch (e) { }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t) return;
+
+    if (t.classList && t.classList.contains('st-back')) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      showSettingsMenu();
+    }
+  }, true);
+
+  /* ---------- ۲) انتقال کارت اعتبار به زیر نوار بالا ---------- */
+  function placeLicenseBanner() {
+    var app = document.getElementById('app');
+    var bar = document.querySelector('.topbar');
+    if (!app || !bar) return;
+
+    var old = document.querySelector('#stLicCard');
+    if (old) old.remove();
+
+    var inf;
+    try { inf = licInfo(); } catch (e) { return; }
+
+    var b = document.getElementById('homeLicBanner');
+    if (b) b.remove();
+
+    b = document.createElement('div');
+    b.id = 'homeLicBanner';
+    b.className = 'lic-banner';
+
+    var txt, cls = 'ok';
+
+    if (inf.tamper) { txt = 'ساعت سیستم تغییر کرده؛ برای رفع مشکل با پشتیبانی تماس بگیر.'; cls = 'bad'; }
+    else if (inf.expired) { txt = 'اعتبار نرم‌افزار تمام شده؛ برای ادامه تمدید کن.'; cls = 'bad'; }
+    else if (inf.licensed) { txt = 'اعتبار تا ' + licEndLabel(inf.end); }
+    else {
+      txt = 'دورهٔ رایگان تا ' + licEndLabel(inf.end) + ' · ' + fa(inf.daysLeft) + ' روز';
+      if (inf.daysLeft <= 30) cls = 'warn';
+    }
+
+    b.innerHTML = '<span class="lic-banner-ico">✦</span>' +
+      '<span class="lic-banner-txt ' + cls + '">' + txt + '</span>' +
+      '<span class="lic-banner-btn">تمدید</span>';
+
+    b.addEventListener('click', function () { try { openRenewal(); } catch (e) { } });
+
+    bar.insertAdjacentElement('afterend', b);
+  }
+
+  var _render = window.render;
+  if (typeof _render === 'function') {
+    window.render = function () { _render.apply(null, arguments); try { placeLicenseBanner(); } catch (e) { } };
+  }
+
+  setTimeout(placeLicenseBanner, 2500);
+
+  /* ---------- ۳) ساعت زنده بدون «شمارنده» و با ثانیهٔ زنده ---------- */
+  function patchSvcLive() {
+    var out = document.getElementById('svcOut');
+    if (!out) return;
+
+    var live = out.querySelector('.clock-live');
+    if (live) live.parentNode.remove();
+
+    var secRow = null;
+    out.querySelectorAll('.svc-line').forEach(function (row) {
+      var k = row.querySelector('.svc-k');
+      if (k && k.textContent.indexOf('ثانیه') >= 0) secRow = row.querySelector('.svc-v');
+    });
+
+    var dt = svcMode === 'age' ? getDP(document.getElementById('dpBirth')) : getDP(document.getElementById('dpSpecial'));
+    var j = jdnOf(dt);
+    var g = d2g(j);
+    var startMs = new Date(g.gy, g.gm - 1, g.gd, 12, 0, 0).getTime();
+
+    if (window.__svcTimer) clearInterval(window.__svcTimer);
+
+    window.__svcTimer = setInterval(function () {
+      var el2 = document.querySelector('#svcClock .clock-now');
+      if (el2) el2.textContent = new Date().toLocaleTimeString('en-GB');
+
+      if (secRow) {
+        var s = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+        secRow.textContent = fa(Number(s).toLocaleString('en-US'));
+      }
+    }, 1000);
+  }
+
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.id === 'svcCalc') setTimeout(patchSvcLive, 200);
+  });
+
+  var svc = document.getElementById('svcDlg');
+  if (svc) svc.addEventListener('close', function () {
+    if (window.__svcTimer) { clearInterval(window.__svcTimer); window.__svcTimer = null; }
+  });
+
+  /* ---------- ۴) نام پیش‌فرض برای طالع ---------- */
+  function fillAstroName() {
+    var inp = document.getElementById('astroName');
+    if (!inp) return;
+    if (!inp.value) { try { inp.value = userName() || ''; } catch (e) { } }
+  }
+
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.id === 'svcCalc') {
+      fillAstroName();
+      setTimeout(fillAstroName, 120);
+    }
+  });
+})();
