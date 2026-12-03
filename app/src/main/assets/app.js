@@ -8292,8 +8292,11 @@ function handleSwipe(dir, target) {
   }
 
   if (S.tab === 'report') {
-    S.reportYm = shiftYm(S.reportYm || monthKey(todayJalali()), dir);
-    render();
+    var cmpmode = (typeof SR !== 'undefined' && SR.type === 'cmp');
+
+    if (dir > 0) { if (cmpmode) { SR.type = 'month'; render(); } }
+    else { if (!cmpmode) { SR.type = 'cmp'; render(); } }
+
     return;
   }
 
@@ -11762,7 +11765,7 @@ function drainQueue() {
     /* جمع‌آوری کنترل‌ها بر اساس شناسه */
     var map = {
       backup: ['backupStatus', 'exportBtn', 'importBtn', 'shareBackupBtn', 'autoFileBtn', 'autoRestoreBtn'],
-      appearance: ['seasonChk', 'fxChk', 'sharpChk', 'wordPath', 'scrollChk', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg'],
+      appearance: ['seasonChk', 'fxChk', 'sharpChk', 'wordPath', 'scrollChk', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg', 'welcomeChk'],
       security: ['changePinBtn', 'changeMasterBtn', 'bioRow', 'resetDataBtn', 'demoSeedBtn', 'chqDays', 'genDays', 'soundChk'],
       renew: ['renewFooter'],
       learn: ['demoTools'],
@@ -12457,4 +12460,48 @@ try {
       setTimeout(fillAstroName, 120);
     }
   });
+})();
+
+
+/* ---------- دکمهٔ بازگشت شناور در بخش‌های تنظیمات ---------- */
+(function () {
+  function addBack() {
+    try {
+      var dlg = document.getElementById('settingsDlg');
+      if (!dlg) return;
+
+      var old = dlg.querySelector('.st-back-fixed');
+      if (old) old.remove();
+
+      var pane = dlg.querySelector('.st-pane.on');
+      if (!pane) return;
+
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'st-back-fixed';
+      b.innerHTML = '→ تنظیمات';
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+
+        dlg.querySelectorAll('.st-pane').forEach(function (p) { p.classList.remove('on'); });
+        var menu = dlg.querySelector('#stMenu');
+        var h2 = dlg.querySelector('h2');
+        if (menu) menu.style.display = '';
+        if (h2) h2.style.display = '';
+        try { dlg.scrollTop = 0; } catch (e) { }
+        b.remove();
+      });
+
+      pane.appendChild(b);
+    } catch (e) { }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t) return;
+
+    if (t.closest && t.closest('.st-cat')) setTimeout(addBack, 60);
+    if (t.classList && t.classList.contains('st-back')) setTimeout(addBack, 60);
+  }, true);
 })();

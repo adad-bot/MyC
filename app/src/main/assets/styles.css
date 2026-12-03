@@ -3022,3 +3022,28 @@ dialog.renew-dlg{
   font-size:10px;font-weight:900;color:#fff;padding:5px 10px;border-radius:999px;
   background:linear-gradient(135deg,var(--brand),var(--brand2));
 }
+
+/* ===== هالهٔ زرد آرام دور لوگو ===== */
+.topbar .logo::before,
+.about-logo::before{
+  content:'';position:absolute;inset:-9px;border-radius:20px;
+  border:2.5px solid rgba(250,204,21,.55);
+  box-shadow:0 0 12px rgba(250,204,21,.45), inset 0 0 10px rgba(250,204,21,.25);
+  animation:haloPulse 4.5s ease-in-out infinite;
+  pointer-events:none;z-index:0;
+}
+@keyframes haloPulse{
+  0%,100%{opacity:.45;transform:scale(.985)}
+  50%{opacity:.9;transform:scale(1.02)}
+}
+.topbar .logo svg,.about-logo svg{position:relative;z-index:1}
+
+/* ===== دکمهٔ بازگشت شناور تنظیمات ===== */
+.st-back-fixed{
+  position:sticky;bottom:8px;align-self:flex-start;
+  margin-top:12px;padding:9px 14px;border-radius:999px;border:0;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  font-family:inherit;font-size:11.5px;font-weight:900;
+  box-shadow:0 8px 18px rgba(0,0,0,.18);
+}
+.st-back-fixed:active{transform:scale(.97)}
