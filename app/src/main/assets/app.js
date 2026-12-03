@@ -8647,26 +8647,36 @@ function detectChequeBox(img) {
 }
 
 function autoCropCheque() {
+  if (!chqPhotoData) { toast('اول عکس چک را بگیر'); return; }
+
   loadPhotoImage(img => {
-    let box = detectChequeBox(img);
+    try {
+      let box = null;
 
-    if (!box) {
-      box = {
-        x: img.width * 0.05,
-        y: img.height * 0.05,
-        w: img.width * 0.90,
-        h: img.height * 0.90
-      };
-      toast('قالب دقیق پیدا نشد؛ برش مرکزی انجام شد');
+      try { box = detectChequeBox(img); } catch (e) { box = null; }
+
+      if (!box || box.w < img.width * 0.3 || box.h < img.height * 0.15) {
+        try { box = detectBrightBox(img); } catch (e) { box = null; }
+      }
+
+      let usedFallback = false;
+
+      if (!box || box.w < img.width * 0.3 || box.h < img.height * 0.15) {
+        box = {
+          x: img.width * 0.05,
+          y: img.height * 0.05,
+          w: img.width * 0.90,
+          h: img.height * 0.90
+        };
+        usedFallback = true;
+      }
+
+      photoTransform({ rect: box });
+
+      toast(usedFallback ? 'برش مرکزی انجام شد' : 'قالب چک جدا شد ✅');
+    } catch (e) {
+      toast('برش ممکن نشد');
     }
-
-    const c = document.createElement('canvas');
-    c.width = Math.round(box.w);
-    c.height = Math.round(box.h);
-    c.getContext('2d').drawImage(img, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
-
-    setChqPhoto(c.toDataURL('image/jpeg', 0.7));
-    toast('قالب چک جدا شد');
   });
 }
 
@@ -8931,60 +8941,73 @@ function enhancePhoto() {
 
 /* اسکن کامل: برش هوشمند → صاف‌کردن → اصلاح نور و تیز کردن */
 function smartScan() {
+  if (!chqPhotoData) { toast('اول عکس چک را بگیر'); return; }
+
+  toast('در حال پردازش چک…');
+
   loadPhotoImage(img => {
-    const box = detectChequeBox(img);
+    try {
+      /* ۱) برش اولیه */
+      let box = null;
 
-    let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      try { box = detectChequeBox(img); } catch (e) { box = null; }
 
-    if (box) {
-      sx = box.x; sy = box.y; sw = box.w; sh = box.h;
-    } else {
-      sx = img.width * 0.04; sy = img.height * 0.04;
-      sw = img.width * 0.92; sh = img.height * 0.92;
-    }
-
-    const c = document.createElement('canvas');
-    c.width = Math.round(sw);
-    c.height = Math.round(sh);
-    c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-
-    /* صاف‌کردن */
-    const skew = detectSkew(img);
-    let work = c;
-
-    if (skew && Math.abs(skew) >= 0.6) {
-      work = rotateCanvas(c, -skew);
-    }
-
-    /* برش دوباره بعد از چرخش (حاشیه‌های سفید) */
-    const tmpImg = new Image();
-    tmpImg.onload = () => {
-      const box2 = detectChequeBox(tmpImg);
-
-      if (box2) {
-        const c2 = document.createElement('canvas');
-        c2.width = Math.round(box2.w);
-        c2.height = Math.round(box2.h);
-        c2.getContext('2d').drawImage(
-          tmpImg, box2.x, box2.y, box2.w, box2.h, 0, 0, c2.width, c2.height
-        );
-        work = c2;
+      if (!box || box.w < img.width * 0.3 || box.h < img.height * 0.15) {
+        try { box = detectBrightBox(img); } catch (e) { box = null; }
       }
 
-      /* اصلاح نور و تیزکردن */
-      const k2 = Math.min(1, 1400 / Math.max(work.width, work.height));
+      if (!box || box.w < img.width * 0.3 || box.h < img.height * 0.15) {
+        box = {
+          x: img.width * 0.04,
+          y: img.height * 0.04,
+          w: img.width * 0.92,
+          h: img.height * 0.92
+        };
+      }
+
+      const c1 = document.createElement('canvas');
+      c1.width = Math.round(box.w);
+      c1.height = Math.round(box.h);
+      c1.getContext('2d').drawImage(img, box.x, box.y, box.w, box.h, 0, 0, c1.width, c1.height);
+
+      /* ۲) صاف‌کردن کجی (فقط اگر واقعاً کج باشد) */
+      let work = c1;
+
+      try {
+        const skew = detectSkew(c1);
+
+        if (skew && Math.abs(skew) >= 0.8 && Math.abs(skew) <= 12) {
+          work = rotateCanvas(c1, -skew);
+        }
+      } catch (e) { work = c1; }
+
+      /* ۳) برش دوم فقط اگر خیلی بزرگ باشد (جلوگیری از برش اضافه) */
+      try {
+        const box2 = detectChequeBox(work);
+
+        if (box2 && box2.w > work.width * 0.6 && box2.h > work.height * 0.5) {
+          const c2 = document.createElement('canvas');
+          c2.width = Math.round(box2.w);
+          c2.height = Math.round(box2.h);
+          c2.getContext('2d').drawImage(work, box2.x, box2.y, box2.w, box2.h, 0, 0, c2.width, c2.height);
+          work = c2;
+        }
+      } catch (e) { }
+
+      /* ۴) اندازهٔ نهایی و بهبود نور */
+      const k = Math.min(1, 1400 / Math.max(work.width, work.height));
       const out = document.createElement('canvas');
-      out.width = Math.round(work.width * k2);
-      out.height = Math.round(work.height * k2);
+      out.width = Math.max(1, Math.round(work.width * k));
+      out.height = Math.max(1, Math.round(work.height * k));
       out.getContext('2d').drawImage(work, 0, 0, out.width, out.height);
 
-      enhanceDocument(out);
+      try { enhanceDocument(out); } catch (e) { }
 
-      setChqPhoto(out.toDataURL('image/jpeg', 0.78));
-      toast('اسکن هوشمند انجام شد');
-    };
-
-    tmpImg.src = work.toDataURL('image/png');
+      setChqPhoto(out.toDataURL('image/jpeg', 0.85));
+      toast('اسکن هوشمند انجام شد ✅');
+    } catch (err) {
+      toast('اسکن ممکن نشد؛ دوباره تلاش کن');
+    }
   });
 }
 
@@ -12561,3 +12584,55 @@ try {
 
   setTimeout(groupBackupPane, 1200);
 })();
+
+
+/* تشخیص مکمل: بزرگ‌ترین ناحیهٔ روشن (چک روی میز تیره) */
+function detectBrightBox(img) {
+  try {
+    const c = imgToCanvas(img, 320);
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    const data = ctx.getImageData(0, 0, W, H).data;
+
+    const lum = new Float32Array(W * H);
+    for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+      lum[j] = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+    }
+
+    const sorted = Array.from(lum).sort((a, b) => a - b);
+    const p10 = sorted[Math.floor(sorted.length * 0.10)];
+    const p90 = sorted[Math.floor(sorted.length * 0.90)];
+    const th = (p10 + p90) / 2;
+
+    let minX = W, minY = H, maxX = 0, maxY = 0, count = 0;
+
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (lum[y * W + x] >= th) {
+          count++;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (count < W * H * 0.15) return null;
+
+    const bw = maxX - minX, bh = maxY - minY;
+    if (bw < W * 0.35 || bh < H * 0.18) return null;
+
+    const kx = img.width / W;
+    const ky = img.height / H;
+
+    return {
+      x: Math.max(0, minX * kx),
+      y: Math.max(0, minY * ky),
+      w: Math.min(img.width, bw * kx),
+      h: Math.min(img.height, bh * ky)
+    };
+  } catch (e) {
+    return null;
+  }
+}
