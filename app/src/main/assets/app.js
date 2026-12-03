@@ -3884,16 +3884,24 @@ function noonDate(jdn) {
 }
 
 function openSvc() {
-  mountDP($('dpBirth'), 110, 0);
-  mountDP($('dpSpecial'), 110, 5);
   const j = todayJalali();
-  setDP($('dpBirth'), addMonths(j.jy, j.jm, j.jd, -30 * 12));
-  setDP($('dpSpecial'), j);
+
+  /* اول پنجره باز شود تا لمس اول کند نباشد */
   $('svcOut').textContent = '';
   $('svcOut').classList.remove('show');
   svcMode = 'age';
   setSvcMode('age');
   $('svcDlg').showModal();
+
+  /* سپس تقویم‌ها در فریم بعد ساخته شوند */
+  requestAnimationFrame(function () {
+    try {
+      mountDP($('dpBirth'), 110, 0);
+      mountDP($('dpSpecial'), 110, 5);
+      setDP($('dpBirth'), addMonths(j.jy, j.jm, j.jd, -30 * 12));
+      setDP($('dpSpecial'), j);
+    } catch (e) { }
+  });
 }
 
 let svcMode = 'age';
@@ -7103,6 +7111,7 @@ $('aboutBtn').addEventListener('click', () => {
 });
 $('titleWrap').addEventListener('click', openAbout);
 $('aboutClose').addEventListener('click', () => $('aboutDlg').close());
+if ($('aboutRenewBtn')) $('aboutRenewBtn').addEventListener('click', () => { try { $('aboutDlg').close(); openRenewal(); } catch (e) { } });
 
 let navTap = {};
 let fabTap = 0;
@@ -12114,4 +12123,99 @@ function drainQueue() {
       }
     } catch (e) { }
   }, 6000);
+})();
+
+
+/* پیش‌گرم کردن تقویم‌های فرم خدمات تا اولین باز شدن، ریپ نزند */
+function warmSvc() {
+  try {
+    if (window.__svcWarm) return;
+    window.__svcWarm = true;
+
+    const a = $('dpBirth');
+    const b = $('dpSpecial');
+    if (a) mountDP(a, 110, 0);
+    if (b) mountDP(b, 110, 5);
+  } catch (e) { }
+}
+
+try {
+  setTimeout(warmSvc, 1800);
+  setTimeout(warmSvc, 5000);
+} catch (e) { }
+
+
+/* ================= کارت اعتبار در تنظیمات ================= */
+(function () {
+  'use strict';
+
+  function renderLicCard() {
+    var form = document.querySelector('#settingsDlg form');
+    if (!form) return;
+
+    var old = document.getElementById('stLicCard');
+    if (old) old.remove();
+
+    var inf;
+    try { inf = licInfo(); } catch (e) { return; }
+
+    var card = document.createElement('div');
+    card.id = 'stLicCard';
+    card.className = 'st-lic';
+
+    var txt;
+    var cls = 'ok';
+
+    if (inf.tamper) {
+      txt = 'ساعت سیستم تغییر کرده است. برای رفع مشکل با پشتیبانی تماس بگیرید.';
+      cls = 'bad';
+    } else if (inf.expired) {
+      txt = 'اعتبار نرم‌افزار به پایان رسیده است. برای ادامه، تمدید کنید.';
+      cls = 'bad';
+    } else if (inf.licensed) {
+      txt = 'این نرم‌افزار تا تاریخ ' + licEndLabel(inf.end) + ' اعتبار دارد.';
+    } else {
+      txt = 'دورهٔ رایگان تا ' + licEndLabel(inf.end) + ' است؛ پس از آن برای ادامه باید تمدید کنید.';
+      if (inf.daysLeft <= 30) cls = 'warn';
+    }
+
+    card.innerHTML = '<div class="st-lic-txt ' + cls + '">' + txt + '</div>' +
+      '<button type="button" class="st-lic-btn" id="stLicBtn">تمدید نرم‌افزار</button>';
+
+    card.querySelector('#stLicBtn').addEventListener('click', function () {
+      try { document.getElementById('settingsDlg').close(); } catch (e) { }
+      setTimeout(function () { try { openRenewal(); } catch (e) { } }, 200);
+    });
+
+    form.insertBefore(card, form.firstChild);
+  }
+
+  var dlg = document.getElementById('settingsDlg');
+  if (dlg) dlg.addEventListener('close', function () { /* reset handled elsewhere */ });
+
+  var gear = document.getElementById('settingsBtn');
+  if (gear) gear.addEventListener('click', function () { setTimeout(renderLicCard, 60); });
+})();
+
+/* همهٔ دکمه‌های داخل تنظیمات از بسته‌شدن ناخواستهٔ دیالوگ جلوگیری کنند */
+(function () {
+  function forceButtonTypes() {
+    try {
+      var dlg = document.getElementById('settingsDlg');
+      if (!dlg) return;
+
+      dlg.querySelectorAll('button').forEach(function (b) {
+        if (!b.getAttribute('type')) b.setAttribute('type', 'button');
+      });
+    } catch (e) { }
+  }
+
+  var dlg = document.getElementById('settingsDlg');
+  if (dlg) {
+    var obs = new MutationObserver(forceButtonTypes);
+    obs.observe(dlg, { childList: true, subtree: true });
+  }
+
+  setTimeout(forceButtonTypes, 600);
+  setTimeout(forceButtonTypes, 2000);
 })();
