@@ -10915,7 +10915,7 @@ function evRow(e) {
   const row = el('div', 'ev-row');
 
   const ico = el('div', 'ev-ico',
-    e.kind === 'rem' ? '⏰' : e.kind === 'cheque' ? '🧾' : e.kind === 'loan' ? '📆' : '🤝');
+    e.kind === 'rem' ? '⏰' : e.kind === 'cheque' ? '🧾' : e.kind === 'loan' ? '📆' : e.kind === 'tx' ? '💸' : '🤝');
 
   const main = el('div', 'ev-main');
   main.appendChild(el('div', 'ev-name', e.title));
@@ -10991,6 +10991,7 @@ function buildEventsMenu() {
   if (counts.cheque) parts.push(fa(counts.cheque) + ' چک');
   if (counts.loan) parts.push(fa(counts.loan) + ' قسط');
   if (counts.account) parts.push(fa(counts.account) + ' طلب/بدهی');
+  if (counts.tx) parts.push(fa(counts.tx) + ' تراکنش');
 
   txt.appendChild(el('div', 'ev-menu-sub', parts.length ? parts.join(' · ') : 'رویدادی تا آخر ماه نیست'));
 
@@ -11280,13 +11281,21 @@ function ringEvents() {
     }
   });
 
+  (S.d.tx || []).forEach(function (x) {
+    out.push({
+      kind: 'tx', title: x.cat || 'تراکنش', j: jdnOf(x), ref: x,
+      amount: x.amount, sub: (x.type === 'income' ? 'درآمد' : 'هزینه')
+    });
+  });
+
   out.forEach(function (e) { e.days = e.j - t; });
 
   return out.sort(function (a, b) { return a.j - b.j; });
 }
 
 function ringBucketOf(days) {
-  if (days === 0 || days === 1) return 'red';
+  if (days === 0) return 'today';
+  if (days === 1) return 'red';
   if (days >= 2 && days <= 3) return 'yellow';
   if (days >= 4 && days <= 5) return 'orange';
   return null;
@@ -11348,7 +11357,7 @@ function buildRings() {
 
   var all = ringEvents();
 
-  var counts = { red: 0, yellow: 0, orange: 0 };
+  var counts = { today: 0, red: 0, yellow: 0, orange: 0 };
   all.forEach(function (x) {
     var b = ringBucketOf(x.days);
     if (b) counts[b] += 1;
@@ -11359,7 +11368,8 @@ function buildRings() {
   var row = el('div', 'rings-row');
 
   var defs = [
-    ['red', 'امروز و فردا'],
+    ['today', 'امروز'],
+    ['red', 'فردا'],
     ['yellow', '۲ تا ۳ روز'],
     ['orange', '۴ تا ۵ روز']
   ];
@@ -11377,7 +11387,7 @@ function buildRings() {
       r.wrap.addEventListener('click', function () { openRing(bucket); });
     }
 
-    if (bucket === 'red') r.wrap.classList.add('ring-today');
+    if (bucket === 'today') r.wrap.classList.add('ring-today');
 
     row.appendChild(r.wrap);
   });
@@ -11398,7 +11408,10 @@ function openRing(bucket) {
     sub = fa(list.length) + ' مورد';
   } else {
     list = all.filter(function (x) { return ringBucketOf(x.days) === bucket; });
-    title = bucket === 'red' ? 'امروز و فردا' : (bucket === 'yellow' ? '۲ تا ۳ روز آینده' : '۴ تا ۵ روز آینده');
+    title = bucket === 'today' ? 'رویدادهای امروز'
+      : bucket === 'red' ? 'رویدادهای فردا'
+      : bucket === 'yellow' ? '۲ تا ۳ روز آینده'
+      : '۴ تا ۵ روز آینده';
     sub = fa(list.length) + ' رویداد';
   }
 
@@ -11414,7 +11427,8 @@ function openRing(bucket) {
       '<form method="dialog">' +
       '<div class="re-head"><div class="re-title" id="reTitle"></div><div class="re-sub" id="reSub"></div></div>' +
       '<div class="ev-chips" id="reChips">' +
-      '  <button type="button" data-b="red" class="on">امروز و فردا</button>' +
+      '  <button type="button" data-b="today" class="on">امروز</button>' +
+      '  <button type="button" data-b="red">فردا</button>' +
       '  <button type="button" data-b="yellow">۲ تا ۳ روز</button>' +
       '  <button type="button" data-b="orange">۴ تا ۵ روز</button>' +
       '  <button type="button" data-b="past">گذشته</button>' +
@@ -12652,6 +12666,14 @@ function todayItems() {
     out.push({ kind: 'rem', title: r.title || 'یادآوری', ref: r, amount: null, sub: r.note || '' });
   });
 
+
+  (S.d.tx || []).forEach(function (x) {
+    if (jdnOf(x) !== t) return;
+    out.push({
+      kind: 'tx', title: x.cat || 'تراکنش', ref: x, amount: x.amount,
+      sub: (x.type === 'income' ? 'درآمد' : 'هزینه') + (x.note ? (' — ' + x.note) : '')
+    });
+  });
   return out;
 }
 
@@ -12668,7 +12690,7 @@ function buildTodayCard() {
   var txt = el('div', 'tc-txt');
   txt.appendChild(el('div', 'tc-title', 'امروز — ' + dateLabel(t)));
 
-  var counts = { cheque: 0, loan: 0, rem: 0, account: 0 };
+  var counts = { cheque: 0, loan: 0, rem: 0, account: 0, tx: 0 };
   items.forEach(function (i) { counts[i.kind] = (counts[i.kind] || 0) + 1; });
 
   var parts = [];
@@ -12729,7 +12751,7 @@ function openTodaySheet() {
     var row = el('div', 'ev-row');
 
     var ico = el('div', 'ev-ico',
-      it.kind === 'cheque' ? '🧾' : it.kind === 'loan' ? '📆' : it.kind === 'rem' ? '⏰' : '🤝');
+      it.kind === 'cheque' ? '🧾' : it.kind === 'loan' ? '📆' : it.kind === 'rem' ? '⏰' : it.kind === 'tx' ? '💸' : '🤝');
 
     var main = el('div', 'ev-main');
     main.appendChild(el('div', 'ev-name', it.title));
@@ -12752,6 +12774,7 @@ function openTodaySheet() {
           else if (it.kind === 'cheque') openCheque(it.ref);
           else if (it.kind === 'loan') openInst(it.ref.loan, it.ref.inst);
           else if (it.kind === 'account') openAccount(it.ref);
+          else if (it.kind === 'tx') openTx(it.ref);
         } catch (e) { }
       }, 120);
     });
