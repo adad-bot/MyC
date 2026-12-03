@@ -4886,16 +4886,7 @@ function renderHome() {
 
   const t = effToday();
 
-  const dueToday = dueItems().filter(x => x.days === 0);
-  const txToday = S.d.tx.filter(x => jdnOf(x) === t);
-  const line = el('div', 'todayline');
-  const parts = [];
-  if (dueToday.length) parts.push(fa(dueToday.length) + ' تعهد امروز');
-  if (txToday.length) parts.push(fa(txToday.length) + ' تراکنش امروز');
-  line.textContent = parts.length ? 'امروز: ' + parts.join(' · ') : 'امروز: کاری ثبت نشده';
-  line.style.cursor = 'pointer';
-  line.addEventListener('click', () => openToday(false));
-  view.appendChild(line);
+  view.appendChild(buildTodayCard());
 }
 
 function renderTx() {
@@ -12635,4 +12626,138 @@ function detectBrightBox(img) {
   } catch (e) {
     return null;
   }
+}
+
+
+/* ================= کارت امروز ================= */
+function todayItems() {
+  var t = todayJdn();
+  var out = [];
+
+  dueItems().forEach(function (x) {
+    if (x.j !== t) return;
+
+    if (x.kind === 'cheque') {
+      out.push({ kind: 'cheque', title: x.cheque.party || 'چک', ref: x.cheque, amount: x.amount, sub: x.cheque.bank || '' });
+    } else if (x.kind === 'loan') {
+      out.push({ kind: 'loan', title: x.loan.title || 'قسط', ref: { loan: x.loan, inst: x.inst }, amount: x.amount, sub: 'قسط' });
+    } else if (x.kind === 'account') {
+      out.push({ kind: 'account', title: x.account.name || 'حساب', ref: x.account, amount: x.amount,
+        sub: x.account.kind === 'receivable' ? 'طلب' : 'بدهی' });
+    }
+  });
+
+  (S.d.reminders || []).forEach(function (r) {
+    if (jdnOf(r) !== t) return;
+    out.push({ kind: 'rem', title: r.title || 'یادآوری', ref: r, amount: null, sub: r.note || '' });
+  });
+
+  return out;
+}
+
+function buildTodayCard() {
+  var items = todayItems();
+  var t = todayJalali();
+
+  var card = el('section', 'today-card');
+  card.id = 'todayCard';
+
+  var head = el('div', 'tc-head');
+  head.appendChild(el('div', 'tc-ico', '📌'));
+
+  var txt = el('div', 'tc-txt');
+  txt.appendChild(el('div', 'tc-title', 'امروز — ' + dateLabel(t)));
+
+  var counts = { cheque: 0, loan: 0, rem: 0, account: 0 };
+  items.forEach(function (i) { counts[i.kind] = (counts[i.kind] || 0) + 1; });
+
+  var parts = [];
+  if (counts.cheque) parts.push(fa(counts.cheque) + ' چک');
+  if (counts.loan) parts.push(fa(counts.loan) + ' قسط');
+  if (counts.rem) parts.push(fa(counts.rem) + ' یادآوری');
+  if (counts.account) parts.push(fa(counts.account) + ' طلب/بدهی');
+
+  txt.appendChild(el('div', 'tc-sub', parts.length ? parts.join(' · ') : 'امروز کاری ثبت نشده — برای دیدن همهٔ رویدادها بزن'));
+
+  head.append(txt);
+  head.appendChild(el('div', 'tc-arrow', '‹'));
+
+  card.appendChild(head);
+  card.addEventListener('click', function () { openTodaySheet(); });
+
+  return card;
+}
+
+function openTodaySheet() {
+  var items = todayItems();
+  var t = todayJalali();
+
+  var dlg = document.getElementById('todaySheet');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'todaySheet';
+    dlg.className = 'today-sheet';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<div class="ts-head"><div class="ts-title" id="tsTitle"></div>' +
+      '<div class="ts-sub" id="tsSub"></div></div>' +
+      '<div class="ev-list" id="tsList"></div>' +
+      '<div class="dact"><button type="button" class="primary" id="tsClose">بستن</button></div>' +
+      '</form>';
+
+    document.body.appendChild(dlg);
+    dlg.querySelector('#tsClose').addEventListener('click', function () { dlg.close(); });
+  }
+
+  dlg.querySelector('#tsTitle').textContent = 'رویدادهای ' + dateLabel(t);
+  dlg.querySelector('#tsSub').textContent = items.length
+    ? (fa(items.length) + ' مورد برای امروز')
+    : 'امروز چیزی ثبت نشده';
+
+  var box = dlg.querySelector('#tsList');
+  box.textContent = '';
+
+  if (!items.length) {
+    var e = document.createElement('div');
+    e.className = 'ev-empty';
+    e.innerHTML = '<b>امروز خالی است</b>می‌توانی از دکمه‌های پایین، چک یا یادآوری جدید ثبت کنی.';
+    box.appendChild(e);
+  }
+
+  items.forEach(function (it) {
+    var row = el('div', 'ev-row');
+
+    var ico = el('div', 'ev-ico',
+      it.kind === 'cheque' ? '🧾' : it.kind === 'loan' ? '📆' : it.kind === 'rem' ? '⏰' : '🤝');
+
+    var main = el('div', 'ev-main');
+    main.appendChild(el('div', 'ev-name', it.title));
+
+    var meta = el('div', 'ev-meta');
+    if (it.sub) meta.appendChild(el('span', null, it.sub));
+    main.appendChild(meta);
+
+    var side = el('div', 'ev-side');
+    if (it.amount) side.appendChild(el('div', 'ev-amt', money(it.amount)));
+
+    row.append(ico, main, side);
+
+    row.addEventListener('click', function () {
+      try { dlg.close(); } catch (e) { }
+
+      setTimeout(function () {
+        try {
+          if (it.kind === 'rem') openRem(it.ref);
+          else if (it.kind === 'cheque') openCheque(it.ref);
+          else if (it.kind === 'loan') openInst(it.ref.loan, it.ref.inst);
+          else if (it.kind === 'account') openAccount(it.ref);
+        } catch (e) { }
+      }, 120);
+    });
+
+    box.appendChild(row);
+  });
+
+  dlg.showModal();
 }
