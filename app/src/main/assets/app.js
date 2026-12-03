@@ -7435,6 +7435,11 @@ function nativeSave(name, content) {
   return false;
 }
 
+function backupCount() {
+  return (S.d.loans || []).length + (S.d.cheques || []).length + (S.d.accounts || []).length +
+    (S.d.tx || []).length + (S.d.notes || []).length + (S.d.reminders || []).length;
+}
+
 function doBackup() {
   const payload = backupPayload();
 
