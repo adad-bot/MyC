@@ -3358,7 +3358,7 @@ function buildDateCard() {
   const act = el('div', 'dc-act');
   const bFal = el('button', null, 'فال حافظ');
   bFal.addEventListener('click', ev => { ev.stopPropagation(); openFal(); });
-  const bAyah = el('button', null, 'صفحه از قرآن');
+  const bAyah = el('button', null, 'صفحه قرآن');
   bAyah.addEventListener('click', ev => { ev.stopPropagation(); try { window.mycOpenAyah(); } catch (e) { } });
   const bEst = el('button', null, 'استخاره');
   bEst.type = 'button';
@@ -9547,6 +9547,11 @@ function licDaysLeft(state) {
 
 
 
+try {
+  window.__TRIAL_DEMO__ = true;
+  LIC.KEY = 'myc_lic_demo_v4';
+} catch (e) { /* */ }
+
 function licInit() {
   let st = licLoad();
 
@@ -9576,6 +9581,14 @@ function licInit() {
 
 
 
+
+  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil) {
+    var want = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
+    if (!st.trialStart || st.trialStart < want - 60000) {
+      st.trialStart = want;
+      licSave(st);
+    }
+  }
 
   LIC_STATE = st;
 
@@ -16008,4 +16021,503 @@ window.mycSvcActions = svcResultActions;
     paint();
   };
 
+})();
+
+/* جلوگیری از باز شدن هر صفحه‌ای وقتی قفل فعال است */
+function lockActive() {
+  try {
+    var l = document.getElementById('lock');
+    return !!(l && !l.classList.contains('hide'));
+  } catch (e) { return false; }
+}
+
+['openDateDlg', 'openFal', 'openAyah', 'openSvc', 'openRenewal', 'openTx', 'openCheque', 'openLoan', 'openAccount', 'openRem', 'fabAdd'].forEach(function (name) {
+  try {
+    var orig = window[name];
+    if (typeof orig !== 'function' || orig.__lockGuard) return;
+    var w = function () {
+      if (lockActive()) return;
+      return orig.apply(this, arguments);
+    };
+    w.__lockGuard = true;
+    window[name] = w;
+  } catch (e) { }
+});
+/* ================= صفحهٔ واحد تمدید نرم‌افزار ================= */
+(function () {
+  'use strict';
+
+  var CODE = '';
+
+  function dev() {
+    var o = { model: '', brand: '', android: '', sdk: '', code: '', name: '', at: '' };
+
+    try { o.code = (licInfo().deviceCode || ''); } catch (e) { }
+    try { o.name = (userName() || ''); } catch (e) { }
+    try {
+      var d = new Date();
+      o.at = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' +
+        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    } catch (e) { }
+
+    try {
+      if (window.AndroidAqsat && typeof AndroidAqsat.deviceInfo === 'function') {
+        var j = JSON.parse(AndroidAqsat.deviceInfo() || '{}');
+        o.model = j.model || '';
+        o.brand = j.brand || '';
+        o.android = j.android || '';
+        o.sdk = j.sdk ? String(j.sdk) : '';
+      }
+    } catch (e) { }
+
+    if (!o.model) {
+      try {
+        var ua = navigator.userAgent || '';
+        var m = ua.match(/;\s*([^;()]+?)\s+Build\//);
+        if (m) o.model = m[1].trim();
+        var a = ua.match(/Android\s+([0-9.]+)/i);
+        if (a) o.android = a[1];
+      } catch (e) { }
+    }
+
+    return o;
+  }
+
+  function simpleHash(str) {
+    var h1 = 0x811c9dc5, h2 = 0x1000193;
+
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      h1 = (h1 ^ c) * 16777619 >>> 0;
+      h2 = (h2 + c * (i + 7)) >>> 0;
+    }
+
+    var out = h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+
+    for (var k = 0; k < 3; k++) {
+      var h3 = 0;
+      for (var j = 0; j < str.length; j++) h3 = (h3 * 31 + str.charCodeAt(j) + k) >>> 0;
+      out += h3.toString(16).padStart(8, '0');
+    }
+
+    return out.toUpperCase();
+  }
+
+  function sha256(str) {
+    return new Promise(function (resolve) {
+      try {
+        if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+          var enc = new TextEncoder().encode(str);
+          crypto.subtle.digest('SHA-256', enc).then(function (buf) {
+            var arr = Array.from(new Uint8Array(buf));
+            resolve(arr.map(function (b) { return b.toString(16).padStart(2, '0'); }).join('').toUpperCase());
+          }).catch(function () { resolve(simpleHash(str)); });
+          return;
+        }
+      } catch (e) { }
+      resolve(simpleHash(str));
+    });
+  }
+
+  var IP = '—';
+
+  function fetchIp() {
+    try {
+      fetch('https://api.ipify.org?format=json', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ip) {
+            IP = j.ip;
+            var el = document.querySelector('#rnHashInfo .rn-ip');
+            if (el) el.textContent = IP;
+          }
+        })
+        .catch(function () { });
+    } catch (e) { }
+  }
+
+  function payload(info) {
+    return [
+      'درخواست تمدید نرم‌افزار MyC',
+      'کد هش درخواست: ' + CODE,
+      '',
+      '— مشخصات —',
+      'نام کاربر: ' + (info.name || '—'),
+      'کد دستگاه: ' + (info.code || '—'),
+      'مدل گوشی: ' + (info.model || '—'),
+      'برند: ' + (info.brand || '—'),
+      'اندروید: ' + (info.android || '—') + (info.sdk ? (' (API ' + info.sdk + ')') : ''),
+      'آدرس IP: ' + IP,
+      'تاریخ درخواست: ' + (info.at || '—'),
+      '',
+      'گروه فناوری و امنیت کرانه — Karaneh.SecTech@mail.ir'
+    ].join('\n');
+  }
+
+  function copyText(txt) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { toast('کپی شد ✅'); })
+          .catch(function () { legacyCopy(txt); });
+        return;
+      }
+    } catch (e) { }
+    legacyCopy(txt);
+  }
+
+  function legacyCopy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      toast(ok ? 'کپی شد ✅' : 'کپی نشد؛ متن را دستی بردار');
+    } catch (e) { toast('کپی نشد'); }
+  }
+
+  function build() {
+    var d = document.getElementById('rnUnified');
+    if (d) return d;
+
+    d = document.createElement('dialog');
+    d.id = 'rnUnified';
+    d.className = 'rn-unified';
+
+    d.innerHTML =
+      '<form method="dialog">' +
+      '<div class="rn-hero"><div class="rn-ico">✦</div>' +
+      '<div class="rn-title">تمدید نرم‌افزار</div>' +
+      '<div class="rn-sub">برای ادامهٔ همراهی، کد زیر را برای تیم پشتیبانی بفرست</div></div>' +
+
+      '<div class="rn-body">' +
+      '  <div class="rn-hashbox">' +
+      '    <div class="rn-hash-label">کد هش درخواست</div>' +
+      '    <div class="rn-hash" id="rnHash">— — —</div>' +
+      '    <div class="rn-hash-note">این کد از مشخصات دستگاه تو ساخته شده و قابل تغییر نیست.</div>' +
+      '  </div>' +
+
+      '  <div class="rn-hashinfo" id="rnHashInfo">' +
+      '    <div class="rn-hrow"><span>نام</span><b class="rn-name">—</b></div>' +
+      '    <div class="rn-hrow"><span>کد دستگاه</span><b dir="ltr" class="rn-code">—</b></div>' +
+      '    <div class="rn-hrow"><span>مدل گوشی</span><b dir="ltr" class="rn-model">—</b></div>' +
+      '    <div class="rn-hrow"><span>اندروید</span><b dir="ltr" class="rn-android">—</b></div>' +
+      '    <div class="rn-hrow"><span>آدرس IP</span><b dir="ltr" class="rn-ip">—</b></div>' +
+      '    <div class="rn-hrow"><span>تاریخ</span><b class="rn-at">—</b></div>' +
+      '  </div>' +
+
+      '  <div class="rn-actions">' +
+      '    <button type="button" class="rn-btn" id="rnCopy">کپی متن درخواست</button>' +
+      '    <button type="button" class="rn-btn" id="rnSave">ذخیرهٔ فایل</button>' +
+      '    <button type="button" class="rn-btn primary" id="rnSend">ارسال به پشتیبانی</button>' +
+      '  </div>' +
+
+      '  <div class="rn-path"><span>📁 مسیر ذخیره:</span><b dir="ltr">Documents/MyC</b></div>' +
+
+      '  <label class="rn-field">کد فعال‌سازی' +
+      '    <input id="rnKey" type="text" dir="ltr" placeholder="MYC-M3-XXXX-XXXX-XXXX" autocomplete="off">' +
+      '  </label>' +
+      '  <button type="button" class="rn-apply" id="rnApply">اعمال کد</button>' +
+      '  <div class="rn-status" id="rnStatus"></div>' +
+
+      '  <a class="rn-mail" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>' +
+      '</div>' +
+
+      '<div class="dact"><button type="button" class="rn-close" id="rnClose">بستن</button></div>' +
+      '</form>';
+
+    document.body.appendChild(d);
+
+    var info = dev();
+
+    d.querySelector('.rn-name').textContent = info.name || '—';
+    d.querySelector('.rn-code').textContent = info.code || '—';
+    d.querySelector('.rn-model').textContent = (info.model || '—') + (info.brand ? (' · ' + info.brand) : '');
+    d.querySelector('.rn-android').textContent = info.android ? (info.android + (info.sdk ? (' (API ' + info.sdk + ')') : '')) : '—';
+    d.querySelector('.rn-at').textContent = info.at || '—';
+
+    sha256([info.code, info.model, info.brand, info.android, info.sdk, info.name, info.at].join('|')).then(function (h) {
+      CODE = h;
+      d.querySelector('#rnHash').textContent = h.slice(0, 8) + '-' + h.slice(8, 16) + '-' + h.slice(16, 24);
+    });
+
+    fetchIp();
+
+    d.querySelector('#rnCopy').addEventListener('click', function () {
+      var txt = payload(dev()).replace('— مشخصات —', '— مشخصات —');
+      copyText(txt);
+    });
+
+    d.querySelector('#rnSave').addEventListener('click', function () {
+      var name = 'MyC-renewal.txt';
+      var txt = payload(dev());
+      var ok = false;
+
+      try {
+        if (window.AndroidAqsat && AndroidAqsat.saveFile) ok = AndroidAqsat.saveFile(name, txt);
+      } catch (e) { }
+
+      licDialog('فایل درخواست ذخیره شد ✅',
+        '<div class="bk-file">' +
+        '<div class="bk-row"><span>نام فایل</span><b dir="ltr">' + name + '</b></div>' +
+        '<div class="bk-row"><span>محل ذخیره</span><b dir="ltr">Documents/MyC/' + name + '</b></div>' +
+        '</div>',
+        [{ t: 'عالی', primary: true }]);
+    });
+
+    d.querySelector('#rnSend').addEventListener('click', function () {
+      var name = 'MyC-renewal.txt';
+      var txt = payload(dev());
+
+      try {
+        if (window.AndroidAqsat && AndroidAqsat.shareFileText) {
+          AndroidAqsat.shareFileText(name, txt, 'text/plain');
+          return;
+        }
+      } catch (e) { }
+
+      try { window.location.href = 'mailto:Karaneh.SecTech@mail.ir?subject=' + encodeURIComponent('تمدید نرم‌افزار MyC') + '&body=' + encodeURIComponent(txt); }
+      catch (e) { copyText(txt); }
+    });
+
+    d.querySelector('#rnClose').addEventListener('click', function () { d.close(); });
+
+    d.querySelector('#rnApply').addEventListener('click', function () {
+      var v = (d.querySelector('#rnKey').value || '').trim();
+      var st = d.querySelector('#rnStatus');
+
+      if (!v) { st.textContent = 'کد را وارد کن'; return; }
+
+      try {
+        var r = licApplyKey(v);
+        if (r && r.ok) {
+          st.textContent = 'فعال شد تا ' + licEndLabel(r.end);
+          st.className = 'rn-status ok';
+          if (window.mycExpiredShield) mycExpiredShield();
+        } else {
+          st.textContent = 'کد معتبر نیست';
+          st.className = 'rn-status bad';
+        }
+      } catch (e) { st.textContent = 'کد معتبر نیست'; st.className = 'rn-status bad'; }
+    });
+
+    return d;
+  }
+
+  window.mycOpenRenewal = function () {
+    var d = build();
+    var h = d.querySelector('#rnHash');
+    if (CODE) h.textContent = CODE.slice(0, 8) + '-' + CODE.slice(8, 16) + '-' + CODE.slice(16, 24);
+    if (!d.open) d.showModal();
+  };
+
+  /* همهٔ دکمه‌های تمدید به این صفحه بروند */
+  window.openRenewal = function () { window.mycOpenRenewal(); };
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('[data-renew], .home-renew-btn, #renewBtn, .pane-renew, #renewFooter');
+    if (!b) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    window.mycOpenRenewal();
+  }, true);
+})();
+
+/* ================= صفحهٔ تمدید ساده ================= */
+(function () {
+  'use strict';
+
+  function collect() {
+    var o = {
+      app: 'MyC',
+      model: '', brand: '', android: '', sdk: '', mac: '', ip: '', phones: [], code: '', name: '', at: ''
+    };
+
+    try { o.code = (licInfo().deviceCode || ''); } catch (e) { }
+    try { o.name = (userName() || ''); } catch (e) { }
+
+    try {
+      var d = new Date();
+      o.at = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' +
+        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    } catch (e) { }
+
+    try {
+      if (window.AndroidAqsat && typeof AndroidAqsat.deviceInfo === 'function') {
+        var j = JSON.parse(AndroidAqsat.deviceInfo() || '{}');
+        o.model = j.model || '';
+        o.brand = j.brand || '';
+        o.android = j.android || '';
+        o.sdk = j.sdk ? String(j.sdk) : '';
+        o.mac = j.mac || '';
+        o.ip = j.ip || '';
+        o.phones = j.phones || [];
+        o.imei = j.imei || '';
+      }
+    } catch (e) { }
+
+    return o;
+  }
+
+  /* رمزگذاری سادهٔ XOR + Base64 (قابل رمزگشایی توسط تیم) */
+  var KEY = 'MyC-Renew-2026-Karaneh';
+
+  function encrypt(obj) {
+    var txt = JSON.stringify(obj);
+    var out = '';
+
+    for (var i = 0; i < txt.length; i++) {
+      out += String.fromCharCode(txt.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length));
+    }
+
+    try { return btoa(unescape(encodeURIComponent(out))); }
+    catch (e) { return btoa(out); }
+  }
+
+  function build() {
+    var d = document.getElementById('rnSimple');
+    if (d) return d;
+
+    d = document.createElement('dialog');
+    d.id = 'rnSimple';
+    d.className = 'rn-unified rn-simple';
+
+    d.innerHTML =
+      '<form method="dialog">' +
+      '<div class="rn-hero"><div class="rn-ico">✦</div>' +
+      '<div class="rn-title">تمدید نرم‌افزار</div>' +
+      '<div class="rn-sub">فایل تمدید را بساز و برای تیم پشتیبانی بفرست</div></div>' +
+
+      '<div class="rn-body">' +
+
+      '  <button type="button" class="rn-make" id="rnMake">' +
+      '    <span class="rn-make-ico">📦</span>' +
+      '    <span class="rn-make-txt"><b>ساخت فایل MyCRenew</b><i>فایل فشرده و رمزگذاری‌شده برای پشتیبانی</i></span>' +
+      '  </button>' +
+
+      '  <div class="rn-out" id="rnOut" style="display:none">' +
+      '    <div class="rn-out-h">فایل ساخته شد ✅</div>' +
+      '    <div class="rn-out-row"><span>نام فایل</span><b dir="ltr">MyCRenew.zip</b></div>' +
+      '    <div class="rn-out-row"><span>مسیر</span><b dir="ltr">Documents/MyC/MyCRenew.zip</b></div>' +
+      '    <div class="rn-out-note">این فایل را برای پشتیبانی ایمیل کن. داخل فایل، مشخصات دستگاه به‌صورت رمزگذاری‌شده است.</div>' +
+      '    <div class="rn-out-btns">' +
+      '      <button type="button" class="rn-copy" id="rnCopyPath">کپی مسیر</button>' +
+      '      <button type="button" class="rn-send" id="rnSendFile">ارسال به پشتیبانی</button>' +
+      '    </div>' +
+      '  </div>' +
+
+      '  <div class="rn-divider"></div>' +
+
+      '  <label class="rn-field">کد دریافتی از پشتیبانی' +
+      '    <input id="rnKey2" type="text" dir="ltr" placeholder="MYC-M3-XXXX-XXXX-XXXX" autocomplete="off">' +
+      '  </label>' +
+      '  <button type="button" class="rn-apply" id="rnApply2">اعمال کد</button>' +
+      '  <div class="rn-status" id="rnStatus2"></div>' +
+
+      '  <a class="rn-mail" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>' +
+      '</div>' +
+
+      '<div class="dact"><button type="button" class="rn-close" id="rnClose2">بستن</button></div>' +
+      '</form>';
+
+    document.body.appendChild(d);
+
+    d.querySelector('#rnMake').addEventListener('click', function () {
+      var data = collect();
+      var enc = encrypt(data);
+      var path = '';
+
+      try {
+        if (window.AndroidAqsat && AndroidAqsat.makeRenewZip) path = AndroidAqsat.makeRenewZip(enc);
+      } catch (e) { }
+
+      d.querySelector('#rnOut').style.display = '';
+
+      if (path) {
+        d.querySelector('#rnOut .rn-out-row:nth-child(2) b').textContent = path.split('/').pop();
+        d.querySelector('#rnOut .rn-out-row:nth-child(3) b').textContent = path;
+      }
+
+      /* ردیف مسیر: کلیک → باز کردن پوشه */
+      var rowPath = d.querySelector('#rnOut .rn-out-row:nth-child(3)');
+      if (rowPath && !rowPath.dataset.click) {
+        rowPath.dataset.click = '1';
+        rowPath.style.cursor = 'pointer';
+        rowPath.addEventListener('click', function () {
+          try {
+            if (window.AndroidAqsat && AndroidAqsat.openDocsFolder) {
+              if (!AndroidAqsat.openDocsFolder()) toast('پوشه باز نشد');
+            } else toast('روی گوشی پوشه باز می‌شود');
+          } catch (e) { }
+        });
+      }
+    });
+
+    if (d.querySelector('#rnCopyPath')) {
+      d.querySelector('#rnCopyPath').addEventListener('click', function () {
+        var txt2 = 'Documents/MyC/MyCRenew.zip';
+
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt2).then(function () { toast('مسیر کپی شد'); });
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = txt2;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            toast('مسیر کپی شد');
+          }
+        } catch (e) { toast('کپی نشد'); }
+      });
+    }
+
+    d.querySelector('#rnSendFile').addEventListener('click', function () {
+      try {
+        if (window.AndroidAqsat && AndroidAqsat.shareRenewZip) {
+          var ok = AndroidAqsat.shareRenewZip();
+          if (!ok) toast('فایل پیدا نشد؛ دوباره بساز');
+          return;
+        }
+      } catch (e) { }
+      toast('ارسال روی گوشی ممکن است');
+    });
+
+    d.querySelector('#rnClose2').addEventListener('click', function () { d.close(); });
+
+    d.querySelector('#rnApply2').addEventListener('click', function () {
+      var v = (d.querySelector('#rnKey2').value || '').trim();
+      var st = d.querySelector('#rnStatus2');
+
+      if (!v) { st.textContent = 'کد را وارد کن'; st.className = 'rn-status'; return; }
+
+      try {
+        var r = licApplyKey(v);
+        if (r && r.ok) {
+          st.textContent = 'فعال شد تا ' + licEndLabel(r.end);
+          st.className = 'rn-status ok';
+          if (window.mycExpiredShield) mycExpiredShield();
+        } else {
+          st.textContent = 'کد معتبر نیست';
+          st.className = 'rn-status bad';
+        }
+      } catch (e) { st.textContent = 'کد معتبر نیست'; st.className = 'rn-status bad'; }
+    });
+
+    return d;
+  }
+
+  window.mycOpenRenewal = function () {
+    var d = build();
+    if (!d.open) d.showModal();
+  };
+
+  window.openRenewal = function () { window.mycOpenRenewal(); };
 })();

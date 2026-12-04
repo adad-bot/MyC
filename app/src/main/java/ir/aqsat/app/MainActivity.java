@@ -687,6 +687,157 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) { }
         }
 
+        /** ساخت PDF از صفحهٔ فعلی و ذخیره در Documents/MyC */
+        @JavascriptInterface
+        public boolean printPdf(final String name) {
+            try {
+                final String fileName = (name == null || name.trim().isEmpty()) ? "MyC-report.pdf" : name.trim();
+
+                android.print.PrintManager pm = (android.print.PrintManager) getSystemService(android.content.Context.PRINT_SERVICE);
+                if (pm == null) return false;
+
+                String job = "MyC-" + System.currentTimeMillis();
+                android.print.PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(job);
+
+                pm.print(job, adapter, new android.print.PrintAttributes.Builder()
+                        .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
+                        .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS)
+                        .build());
+
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        android.widget.Toast.makeText(MainActivity.this, "در پنجرهٔ چاپ، «ذخیره به PDF» را انتخاب کن", android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+        /** ساخت فایل زیپ تمدید در Documents/MyC و بازگرداندن مسیر */
+        @JavascriptInterface
+        public String makeRenewZip(String content) {
+            try {
+                java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOCUMENTS), "MyC");
+
+                if (!dir.exists()) dir.mkdirs();
+
+                java.io.File out = new java.io.File(dir, "MyCRenew.zip");
+
+                java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(out));
+                zos.putNextEntry(new java.util.zip.ZipEntry("MyCRenew.txt"));
+                zos.write(content.getBytes("UTF-8"));
+                zos.closeEntry();
+                zos.close();
+
+                try {
+                    android.media.MediaScannerConnection.scanFile(this,
+                            new String[]{ out.getAbsolutePath() }, null, null);
+                } catch (Throwable t) { }
+
+                return "Documents/MyC/MyCRenew.zip";
+            } catch (Throwable t) {
+                return "";
+            }
+        }
+
+        /** اشتراک‌گذاری فایل تمدید */
+        @JavascriptInterface
+        public boolean shareRenewZip() {
+            try {
+                java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOCUMENTS), "MyC");
+
+                java.io.File f = new java.io.File(dir, "MyCRenew.zip");
+
+                if (!f.exists()) return false;
+
+                Uri uri = android.provider.MediaStore.Files.getContentUri("external");
+
+                String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=?";
+                String[] args = { "MyCRenew.zip" };
+
+                android.database.Cursor c = getContentResolver().query(uri,
+                        new String[]{ MediaStore.MediaColumns._ID }, sel, args, null);
+
+                Uri target = null;
+
+                if (c != null && c.moveToFirst()) {
+                    target = android.content.ContentUris.withAppendedId(uri, c.getLong(0));
+                    c.close();
+                }
+
+                if (target == null) return false;
+
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("application/zip");
+                i.putExtra(Intent.EXTRA_STREAM, target);
+                i.putExtra(Intent.EXTRA_SUBJECT, "تمدید نرم‌افزار MyC");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                startActivity(Intent.createChooser(i, "ارسال فایل تمدید"));
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+        /** باز کردن پوشهٔ Documents/MyC در فایل‌منیجر سیستم */
+        @JavascriptInterface
+        public boolean openDocsFolder() {
+            try {
+                Uri uri = Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADocuments%2FMyC");
+
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, "vnd.android.document/directory");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                startActivity(i);
+                return true;
+            } catch (Throwable t) {
+                /* تلاش دوم: باز کردن خود فایل با انتخابگر */
+                try {
+                    Uri collection = MediaStore.Files.getContentUri("external");
+                    String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+                    String[] args = { "MyC-%" };
+
+                    android.database.Cursor c = getContentResolver().query(
+                            collection, new String[]{ MediaStore.MediaColumns._ID }, sel, args,
+                            MediaStore.MediaColumns.DATE_ADDED + " DESC");
+
+                    if (c != null && c.moveToFirst()) {
+                        Uri file = android.content.ContentUris.withAppendedId(collection, c.getLong(0));
+                        c.close();
+
+                        Intent j = new Intent(Intent.ACTION_VIEW);
+                        j.setDataAndType(file, "application/json");
+                        j.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        j.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(j, "نمایش فایل پشتیبان"));
+                        return true;
+                    }
+
+                    if (c != null) c.close();
+                } catch (Throwable t2) { }
+                return false;
+            }
+        }
+        /** اطلاعات دستگاه: مدل، برند، نسخهٔ اندروید و API */
+        @JavascriptInterface
+        public String deviceInfo() {
+            try {
+                StringBuilder sb = new StringBuilder("{");
+                sb.append("\"model\":\"").append(android.os.Build.MODEL.replace("\"", "")).append("\",");
+                sb.append("\"brand\":\"").append(android.os.Build.MANUFACTURER.replace("\"", "")).append("\",");
+                sb.append("\"android\":\"").append(android.os.Build.VERSION.RELEASE.replace("\"", "")).append("\",");
+                sb.append("\"sdk\":").append(android.os.Build.VERSION.SDK_INT);
+                sb.append("}");
+                return sb.toString();
+            } catch (Throwable t) {
+                return "{}";
+            }
+        }
         /** فهرست همهٔ پشتیبان‌ها (دستی و خودکار) */
         @JavascriptInterface
         public String listBackups() {
