@@ -666,28 +666,30 @@ window.onBiometricFail = function () {
 
 function endLock() {
   lockEl.classList.add('hide');
-  $('app').classList.remove('hidden');
   if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
-  render();
 
-  /* اگر اعتبار تمام شده، بلافاصله قفل شود */
+  try { licInit(); } catch (e) { }
+
+  /* اگر اعتبار تمام شده یا دستکاری شده: فقط پیام پایان اعتبار، بدون هیچ صفحه‌ای */
   try {
     var inf1 = licInfo();
     if (inf1 && (inf1.expired || inf1.tamper)) {
+      try { $('app').classList.add('hidden'); } catch (e) { }
+      try { document.documentElement.classList.add('exp-hard-lock'); } catch (e) { }
       if (window.mycExpiredShield) mycExpiredShield();
-      try { licBlock(); } catch (e) { }
       return;
     }
   } catch (e) { }
 
-  try {
-    licInit();
-  } catch (e) { /* */ }
+  $('app').classList.remove('hidden');
+  render();
 
   let inf0 = null;
   try { inf0 = licInfo(); } catch (e) { inf0 = null; }
 
   /* ---------- صف پیام‌ها: همیشه یکی‌یکی ---------- */
+
+
   const steps = [];
 
   if (inf0 && (inf0.tamper || inf0.expired)) {
@@ -9573,6 +9575,11 @@ function licDaysLeft(state) {
 
 
 
+try {
+  window.__TRIAL_DEMO__ = true;
+  LIC.KEY = 'myc_lic_demo_v14';
+} catch (e) { /* */ }
+
 function licInit() {
   let st = licLoad();
 
@@ -9590,12 +9597,28 @@ function licInit() {
     licSave(st);
   }
 
-  /* تشخیص عقب بردن ساعت */
-  if (st.lastSeen && Date.now() < st.lastSeen - 12 * 3600 * 1000) {
+  /* ---------- تشخیص دستکاری ساعت/تاریخ ---------- */
+  var nowMs = Date.now();
+
+  if (st.lastSeen && nowMs + 120000 < st.lastSeen) {
     st.tamper = true;
+    st.tamperWhy = 'clock-back';
   }
 
-  if (!st.tamper) st.lastSeen = Date.now();
+  try {
+    var inst = new Date(st.installDate).getTime();
+    if (isFinite(inst) && nowMs + 86400000 < inst) {
+      st.tamper = true;
+      st.tamperWhy = st.tamperWhy || 'install-future';
+    }
+  } catch (e) { }
+
+  if (st.lastSeen && nowMs - st.lastSeen > 400 * 86400000) {
+    st.tamper = true;
+    st.tamperWhy = st.tamperWhy || 'clock-jump';
+  }
+
+  if (!st.tamper) st.lastSeen = nowMs;
 
   licSave(st);
 
@@ -9607,6 +9630,11 @@ function licInit() {
 
 
 
+
+  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil && !st.trialStart) {
+    st.trialStart = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
+    licSave(st);
+  }
 
   LIC_STATE = st;
 
@@ -10186,9 +10214,14 @@ function licFatal() {
 }
 
 function licBlock() {
-  openRenewal();
-  const st = $('rnStatus');
-  if (st) st.classList.add('rn-expired');
+  /* فقط پیام پایان اعتبار؛ هیچ صفحهٔ دیگری باز نشود */
+  try {
+    document.documentElement.classList.add('exp-hard-lock');
+    var appEl = document.getElementById('app');
+    if (appEl) appEl.classList.add('hidden');
+  } catch (e) { }
+
+  try { if (window.mycExpiredShield) mycExpiredShield(); } catch (e) { }
 }
 
 function licRefreshBox() {
@@ -11420,17 +11453,20 @@ try {
       var nm = userName();
 
       licDialog(
-        (nm ? nm + ' جان، ' : '') + 'از همراهی شما سپاسگزاریم 🌱',
-        '<p>۳۰ روز از استفادهٔ شما از MyC گذشت. امیدواریم توانسته باشد کارتان را ساده‌تر کند.</p>' +
-        '<p>اگر دوست دارید ادامه دهید، لطفاً با <b>تمدید</b> از تیم ما حمایت کنید.</p>' +
-        supportText() +
-        '<div class="lic-contact"><div class="lic-contact-t">درخواست کد تمدید</div>' +
+        (nm ? nm + ' جان، ' : '') + 'مهلت استفاده از نرم‌افزار به پایان رسید',
+        '<p>مهلت استفادهٔ شما از <b>MyC</b> به پایان رسیده است. از اینکه در این مدت همراه ما بودید سپاسگزاریم.</p>' +
+        '<p>برای ادامهٔ همراهی، کافی است نرم‌افزار را تمدید کنید:</p>' +
+        '<div class="lic-steps">' +
+        '  <div class="lic-step"><span>۱</span> از منوی «<b>راهنمای تمدید</b>» را انتخاب کنید</div>' +
+        '  <div class="lic-step"><span>۲</span> سپس گزینهٔ «<b>تمدید نرم‌افزار</b>» را بزنید</div>' +
+        '  <div class="lic-step"><span>۳</span> فایل تمدید را بسازید و برای پشتیبانی بفرستید</div>' +
+        '</div>' +
+        '<div class="lic-mailbox"><div class="lic-mailbox-t">ایمیل تیم پشتیبانی</div>' +
         '<a class="lic-mail" dir="ltr" href="' + licMailto(inf.deviceCode) + '">' + LIC.EMAIL + '</a>' +
         '<div class="lic-org">' + LIC.ORG + '</div></div>',
         [
           { t: 'تمدید نرم‌افزار', primary: true, fn: function () { try { openRenewal(); } catch (e) { } } },
           { t: 'راهنمای تمدید', fn: function () { renewalGuide(); } },
-          { t: 'بعداً' }
         ]
       );
     } catch (e) { }

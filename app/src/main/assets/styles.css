@@ -4685,3 +4685,50 @@ label.rem-time-field select{text-align:center !important}
 }
 #lock .lock-foot{ bottom:6px !important; z-index:1 !important }
 #lock{padding-bottom:8px !important}
+
+/* قفل سخت پایان اعتبار: هیچ‌چیز قابل استفاده نباشد */
+html.exp-hard-lock #app{display:none !important;visibility:hidden !important}
+html.exp-hard-lock #fabAdd,
+html.exp-hard-lock .fab,
+html.exp-hard-lock #bottomNav,
+html.exp-hard-lock .bottom-nav{display:none !important}
+#expShield{z-index:2147482000 !important}
+
+/* قفل سخت: مخفی کردن نوار پایین و دکمه‌ها */
+html.exp-hard-lock nav.nav,
+html.exp-hard-lock .nav,
+html.exp-hard-lock #fabAdd,
+html.exp-hard-lock .home-fab{display:none !important}
+
+/* ===== پیام پایان اعتبار: گام‌ها و باکس ایمیل ===== */
+.lic-steps{display:flex;flex-direction:column;gap:7px;margin:10px 0 12px}
+.lic-step{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 12px;border-radius:14px;
+  background:color-mix(in srgb,var(--brand) 6%,#fff);
+  border:1px solid color-mix(in srgb,var(--brand) 16%,transparent);
+  font-size:11.5px;line-height:1.9;color:var(--ink);
+}
+.lic-step span{
+  flex:0 0 24px;width:24px;height:24px;border-radius:9px;
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;font-size:11px;font-weight:900;
+}
+.lic-step b{color:var(--brand);font-weight:900}
+
+.lic-mailbox{
+  margin-top:12px;padding:14px 12px;border-radius:18px;text-align:center;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255,255,255,.28), transparent 65%),
+    linear-gradient(135deg,var(--brand),var(--brand2));
+  box-shadow:0 14px 32px color-mix(in srgb,var(--brand) 38%,transparent);
+}
+.lic-mailbox-t{font-size:10px;font-weight:900;color:rgba(255,255,255,.86);letter-spacing:.3px}
+.lic-mailbox .lic-mail{
+  display:inline-block;margin:6px 0 4px;
+  font-size:15px !important;font-weight:900 !important;letter-spacing:.4px;
+  color:#fff !important;text-decoration:none;
+  direction:ltr;
+}
+.lic-mailbox .lic-org{font-size:9.5px;color:rgba(255,255,255,.85)}
