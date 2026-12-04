@@ -3240,3 +3240,16 @@ dialog.renew-dlg{
 .exp-btn:active{transform:scale(.985)}
 
 body.exp-locked{overflow:hidden}
+
+/* فلش بازگشت: سمت چپ صفحه (RTL) */
+.st-arrow-back{
+  align-self:flex-end !important;
+  margin-right:auto !important;
+  margin-left:0 !important;
+  float:none !important;
+}
+.st-pane{display:flex;flex-direction:column}
+/* فوتر/کارت سازنده و پیام تمدید داخل تنظیمات نباید دیده شوند */
+#settingsDlg .st-maker,
+#settingsDlg .st-lic,
+#settingsDlg #stLicTop{display:none !important}

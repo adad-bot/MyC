@@ -9541,10 +9541,6 @@ function licDaysLeft(state) {
 }
 
 
-try {
-  window.__TRIAL_DEMO__ = true;
-  LIC.KEY = 'myc_lic_demo_v2';
-} catch (e) { /* */ }
 
 function licInit() {
   let st = licLoad();
@@ -9574,13 +9570,6 @@ function licInit() {
 
 
 
-  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil) {
-    var want = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
-    if (!st.trialStart || st.trialStart < want - 60000) {
-      st.trialStart = want;
-      licSave(st);
-    }
-  }
 
   LIC_STATE = st;
 
@@ -12648,7 +12637,8 @@ function openSettings() {
       var old = document.getElementById('weekBanner');
       if (old) old.remove();
 
-      var show = inf.expired || inf.daysLeft <= 14;
+      var sdlg = document.getElementById('settingsDlg');
+      var show = (inf.expired || inf.daysLeft <= 14) && !(sdlg && sdlg.open);
       if (!show) return;
 
       var host = document.querySelector('#view .datecard') || document.querySelector('#view');
@@ -12713,6 +12703,9 @@ function openSettings() {
       b.type = 'button';
       b.className = 'st-arrow-back';
       b.innerHTML = '‹';
+      b.style.alignSelf = 'flex-end';
+      b.style.marginRight = 'auto';
+      b.style.marginLeft = '0';
       b.setAttribute('aria-label', 'بازگشت به تنظیمات');
 
       b.addEventListener('click', function (ev) {
@@ -12730,9 +12723,9 @@ function openSettings() {
       pane.appendChild(b);
     }
 
-    /* فوتر سازنده زیر دکمهٔ بستن (یک‌بار) */
+    /* فوتر سازنده حذف شد */
     var form = dlg.querySelector('form');
-    if (form && !form.querySelector('.st-maker')) {
+    if (false && form && !form.querySelector('.st-maker')) {
       var f = document.createElement('div');
       f.className = 'st-maker';
       f.innerHTML = '<div class="st-maker-t">گروه فناوری و امنیت کرانه</div>' +
@@ -12989,7 +12982,8 @@ function fillRemTime() {
       var inf;
       try { inf = licInfo(); } catch (e) { return; }
 
-      var show = inf.expired || inf.daysLeft <= 14;
+      var sdlg = document.getElementById('settingsDlg');
+      var show = (inf.expired || inf.daysLeft <= 14) && !(sdlg && sdlg.open);
 
       if (!show) {
         if (bar.style.display !== 'none') bar.style.display = 'none';
@@ -13429,3 +13423,35 @@ function licHumanLeft(inf) {
   window.mycExpiredShield = show;
   window.mycHideExpiredShield = hide;
 })();
+
+/* حذف هرگونه بلوک «درباره/کرانه» و پیام تمدید از داخل تنظیمات */
+function nukeSettingsExtras() {
+  try {
+    var dlg = document.getElementById('settingsDlg');
+    if (!dlg) return;
+
+    dlg.querySelectorAll('.st-maker, .st-lic, #stLicTop, .creator, .cr-title, .cr-main, .cr-sub, .about-mini, #homeLicBanner').forEach(function (x) {
+      try { x.remove(); } catch (e) { }
+    });
+
+    /* بنر بالای صفحه را هم داخل تنظیمات پنهان کن */
+    var bar = document.getElementById('licBar');
+    if (bar) bar.style.display = 'none';
+  } catch (e) { }
+}
+
+window.mycNukeSettingsExtras = nukeSettingsExtras;
+
+/* اجرا هنگام باز شدن تنظیمات و هر تغییر در آن */
+(function () {
+  var dlg = document.getElementById('settingsDlg');
+  if (!dlg) return;
+
+  var obs = new MutationObserver(function () { nukeSettingsExtras(); });
+  obs.observe(dlg, { childList: true, subtree: true });
+
+  dlg.addEventListener('close', function () { /* بنر بعد از بستن دوباره ارزیابی می‌شود */ });
+})();
+
+setTimeout(nukeSettingsExtras, 1500);
+setTimeout(nukeSettingsExtras, 4000);
