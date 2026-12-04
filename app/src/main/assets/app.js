@@ -9577,6 +9577,11 @@ function licDaysLeft(state) {
 
 
 
+try {
+  window.__TRIAL_DEMO__ = true;
+  LIC.KEY = 'myc_lic_demo_v16';
+} catch (e) { /* */ }
+
 function licInit() {
   let st = licLoad();
 
@@ -9627,6 +9632,11 @@ function licInit() {
 
 
 
+
+  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil && !st.trialStart) {
+    st.trialStart = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
+    licSave(st);
+  }
 
   LIC_STATE = st;
 
@@ -11468,10 +11478,10 @@ try {
   function renewalGuide() {
     licDialog(
       'راهنمای تمدید نرم‌افزار',
-      '<div class="guide-step"><b>۱.</b> در همین صفحه، کد دستگاه شما نمایش داده می‌شود؛ آن را کپی کنید.</div>' +
-      '<div class="guide-step"><b>۲.</b> کد را به ایمیل <span dir="ltr">' + LIC.EMAIL + '</span> بفرستید.</div>' +
-      '<div class="guide-step"><b>۳.</b> پس از تأیید، کد تمدید برای شما ارسال می‌شود.</div>' +
-      '<div class="guide-step"><b>۴.</b> کد تمدید را در کادر «کد تمدید» وارد و «فعال‌سازی» را بزنید.</div>' +
+      '<div class="guide-step"><b>۱.</b> از منوی «<b>تمدید نرم‌افزار</b>» گزینهٔ «ساخت فایل تمدید نرم‌افزار (MyCRenew)» را بزنید.</div>' +
+      '<div class="guide-step"><b>۲.</b> فایل <b>MyCRenew.zip</b> ساخته می‌شود؛ بدون هیچ تغییری آن را برای تیم پشتیبانی به ایمیل <span dir="ltr">' + LIC.EMAIL + '</span> بفرستید.</div>' +
+      '<div class="guide-step"><b>۳.</b> پس از بررسی، کد تمدید برای شما ارسال می‌شود.</div>' +
+      '<div class="guide-step"><b>۴.</b> کد تمدید را در کادر «کد دریافتی از پشتیبانی» وارد و «اعمال کد» را بزنید.</div>' +
       '<div class="guide-step"><b>۵.</b> پیام موفقیت با تاریخ اعتبار جدید نمایش داده می‌شود.</div>' +
       '<p class="lic-hint">تمدید جمع می‌شود؛ اگر هنوز اعتبار دارید، به آن اضافه می‌شود.</p>',
       [
