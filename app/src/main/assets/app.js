@@ -13315,3 +13315,104 @@ function licHumanLeft(inf) {
     return parts.join(' و ');
   } catch (e) { return ''; }
 }
+
+/* ================= سپر پایان اعتبار ================= */
+(function () {
+  'use strict';
+
+  var ID = 'expShield';
+
+  function build() {
+    var el = document.getElementById(ID);
+    if (el) return el;
+
+    el = document.createElement('div');
+    el.id = ID;
+    el.className = 'exp-shield';
+
+    el.innerHTML =
+      '<div class="exp-card">' +
+      '  <div class="exp-badge">✦</div>' +
+      '  <h1 class="exp-title">پایان اعتبار نرم‌افزار؛ فرصتی برای ادامهٔ همراهی</h1>' +
+      '  <div class="exp-body">' +
+      '    <p class="exp-hi">کاربر گرامی،</p>' +
+      '    <p>اعتبار نرم‌افزار شما به پایان رسیده است. افتخار ماست که در این مدت همراه شما بوده‌ایم و توانسته‌ایم در حد توان خود، خدمتی شایسته تقدیمتان کنیم.</p>' +
+      '    <p>این نرم‌افزار حاصل ماه‌ها تلاش، دانش و پشتکار جمعی از جوانان متخصص و متعهد است. حمایت ارزشمند و سخاوتمندانهٔ شما، مایهٔ دلگرمی تیم توسعه و پشتوانه‌ای برای ارتقای این نرم‌افزار و خلق محصولات کاربردی دیگر خواهد بود.</p>' +
+      '    <p>اطمینان داشته باشید که تمامی اطلاعات و داده‌های شما محفوظ بوده و پس از تمدید اعتبار، مجدداً در دسترس خواهند بود.</p>' +
+      '    <p>برای ادامهٔ همراهی، لطفاً از منوی «تمدید»، گزینهٔ «تمدید نرم‌افزار» را انتخاب فرمایید.</p>' +
+      '    <p class="exp-sign">با سپاس از اعتماد و همراهی ارزشمند شما<br><b>گروه فناوری و امنیت کرانه</b></p>' +
+      '  </div>' +
+      '  <button type="button" class="exp-btn" id="expRenewBtn">تمدید نرم‌افزار</button>' +
+      '</div>';
+
+    document.body.appendChild(el);
+
+    el.querySelector('#expRenewBtn').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      try { openRenewal(); } catch (e) { }
+    });
+
+    /* کلیک بیرون کارت بی‌اثر */
+    el.addEventListener('click', function (ev) { if (!ev.target.closest('.exp-card')) { ev.stopPropagation(); ev.preventDefault(); } }, false);
+
+    return el;
+  }
+
+  function show() {
+    try {
+      var inf = licInfo();
+      var el = document.getElementById(ID);
+
+      if (!inf.expired) {
+        if (el) el.remove();
+        return;
+      }
+
+      if (!el) {
+        el = build();
+        document.body.classList.add('exp-locked');
+      }
+
+      if (el.style.display === 'none') el.style.display = '';
+      if (document.body.lastElementChild !== el) document.body.appendChild(el);
+    } catch (e) { }
+  }
+
+  function hide() {
+    var el = document.getElementById(ID);
+    if (el) el.remove();
+    document.body.classList.remove('exp-locked');
+  }
+
+  /* مسدودکردن عملکردها */
+  function guard(fnName) {
+    var orig = window[fnName];
+    if (typeof orig !== 'function' || orig.__guarded) return;
+
+    var wrapped = function () {
+      try {
+        if (licInfo().expired) { show(); return; }
+      } catch (e) { }
+      return orig.apply(this, arguments);
+    };
+
+    wrapped.__guarded = true;
+    window[fnName] = wrapped;
+  }
+
+  ['fabAdd', 'openCheque', 'openLoan', 'openAccount', 'openRem', 'openTx', 'newNote', 'doBackup', 'exportSmartReportDocx'].forEach(guard);
+
+  var _render = window.render;
+  if (typeof _render === 'function') {
+    window.render = function () {
+      _render.apply(null, arguments);
+      show();
+    };
+  }
+
+  setInterval(show, 4000);
+  setTimeout(show, 1500);
+
+  window.mycExpiredShield = show;
+  window.mycHideExpiredShield = hide;
+})();
