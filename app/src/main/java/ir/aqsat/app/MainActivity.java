@@ -771,6 +771,11 @@ public class MainActivity extends Activity {
 
                 java.io.File out = new java.io.File(dir, "MyCRenew.zip");
 
+                /* فایل قبلی حذف شود تا نسخهٔ تازه ساخته شود */
+                try {
+                    if (out.exists()) out.delete();
+                } catch (Throwable t) { }
+
                 java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(out));
                 zos.putNextEntry(new java.util.zip.ZipEntry("MyCRenew.txt"));
                 zos.write(content.getBytes("UTF-8"));
@@ -795,6 +800,12 @@ public class MainActivity extends Activity {
                         try { getContentResolver().delete(renewUri, null, null); } catch (Throwable t) { }
                         renewUri = null;
                     }
+
+                    try {
+                        getContentResolver().delete(android.provider.MediaStore.Files.getContentUri("external"),
+                                android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                                new String[]{ "MyCRenew.zip" });
+                    } catch (Throwable t) { }
 
                     renewUri = getContentResolver().insert(
                             android.provider.MediaStore.Files.getContentUri("external"), cv);
@@ -832,40 +843,52 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean shareRenewZip() {
             try {
-                Uri target = renewUri;
+                java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOCUMENTS), "MyC");
+
+                java.io.File f = new java.io.File(dir, "MyCRenew.zip");
+
+                if (!f.exists()) return false;
+
+                Uri target = null;
+
+                /* ۱) FileProvider (مطمئن‌ترین) */
+                try {
+                    target = androidx.core.content.FileProvider.getUriForFile(MainActivity.this,
+                            getPackageName() + ".files", f);
+                } catch (Throwable t) {
+                    target = null;
+                }
+
+                /* ۲) MediaStore */
+                if (target == null) {
+                    target = renewUri;
+                }
 
                 if (target == null) {
                     Uri collection = android.provider.MediaStore.Files.getContentUri("external");
-                    String sel = android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=?";
-                    String[] args = { "MyCRenew.zip" };
 
                     android.database.Cursor c = getContentResolver().query(collection,
-                            new String[]{ android.provider.MediaStore.MediaColumns._ID }, sel, args, null);
+                            new String[]{ android.provider.MediaStore.MediaColumns._ID },
+                            android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                            new String[]{ "MyCRenew.zip" },
+                            android.provider.MediaStore.MediaColumns._ID + " DESC");
 
-                    if (c != null && c.moveToFirst()) {
-                        target = android.content.ContentUris.withAppendedId(collection, c.getLong(0));
+                    if (c != null) {
+                        if (c.moveToFirst()) {
+                            target = android.content.ContentUris.withAppendedId(collection, c.getLong(0));
+                        }
                         c.close();
                     }
                 }
 
+                if (target == null) return false;
+
                 Intent i = new Intent(Intent.ACTION_SEND);
-
-                if (target != null) {
-                    i.setType("application/zip");
-                    i.putExtra(Intent.EXTRA_STREAM, target);
-                    i.setClipData(android.content.ClipData.newRawUri("MyCRenew", target));
-                } else {
-                    java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
-                            android.os.Environment.DIRECTORY_DOCUMENTS), "MyC");
-                    java.io.File f = new java.io.File(dir, "MyCRenew.zip");
-
-                    if (!f.exists()) return false;
-
-                    i.setType("text/plain");
-                    i.putExtra(Intent.EXTRA_TEXT, "فایل تمدید MyC: " + f.getAbsolutePath());
-                }
-
+                i.setType("application/zip");
+                i.putExtra(Intent.EXTRA_STREAM, target);
                 i.putExtra(Intent.EXTRA_SUBJECT, "تمدید نرم‌افزار MyC");
+                i.setClipData(android.content.ClipData.newRawUri("MyCRenew", target));
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 

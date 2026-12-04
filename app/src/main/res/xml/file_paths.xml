@@ -3,4 +3,6 @@
     <cache-path name="share" path="share/" />
     <external-files-path name="pics" path="Pictures/" />
     <files-path name="files" path="." />
+    <external-path name="docs" path="Documents/MyC/" />
+    <external-path name="docsroot" path="Documents/" />
 </paths>

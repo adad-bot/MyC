@@ -9572,6 +9572,11 @@ function licDaysLeft(state) {
 
 
 
+try {
+  window.__TRIAL_DEMO__ = true;
+  LIC.KEY = 'myc_lic_demo_v13';
+} catch (e) { /* */ }
+
 function licInit() {
   let st = licLoad();
 
@@ -9606,6 +9611,11 @@ function licInit() {
 
 
 
+
+  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil && !st.trialStart) {
+    st.trialStart = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
+    licSave(st);
+  }
 
   LIC_STATE = st;
 
@@ -13933,7 +13943,7 @@ setTimeout(bkPathLine, 2500);
       t.className = 'welcome-toast';
       t.innerHTML =
         '<span class="wt-ico">✦</span>' +
-        '<span class="wt-txt">' + (nm ? (nm + ' جان، ') : '') + 'به <b>مای سی</b> خوش آمدی</span>' +
+        '<span class="wt-txt">' + (nm ? (nm + ' جان، ') : '') + 'به <b>MyC</b> خوش آمدی</span>' +
         '<button type="button" class="wt-close" aria-label="بستن">×</button>';
 
       document.body.appendChild(t);
