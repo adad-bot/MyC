@@ -128,6 +128,8 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(web);
+
+        requestPhonePerm();
         web.loadUrl("file:///android_asset/index.html");
 
         // اجازهٔ اعلان در اندروید ۱۳ و بالاتر
@@ -714,6 +716,48 @@ public class MainActivity extends Activity {
                 return false;
             }
         }
+        /** اثر انگشت پایدار دستگاه (بدون تاریخ نصب) */
+        @JavascriptInterface
+        public String fingerprint() {
+            try {
+                String mac = "";
+
+                try {
+                    java.util.Enumeration<java.net.NetworkInterface> it = java.net.NetworkInterface.getNetworkInterfaces();
+
+                    while (it != null && it.hasMoreElements()) {
+                        java.net.NetworkInterface ni = it.nextElement();
+
+                        if (ni.isLoopback() || ni.isVirtual()) continue;
+
+                        byte[] hw = ni.getHardwareAddress();
+
+                        if (hw != null && hw.length >= 6) {
+                            StringBuilder sb = new StringBuilder();
+
+                            for (byte b : hw) sb.append(String.format("%02X", b));
+
+                            mac = sb.toString();
+                            break;
+                        }
+                    }
+                } catch (Throwable t) { }
+
+                String raw = android.os.Build.MODEL + "|" + android.os.Build.MANUFACTURER + "|" +
+                        android.os.Build.BRAND + "|" + mac;
+
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                byte[] d = md.digest(raw.getBytes("UTF-8"));
+
+                StringBuilder out = new StringBuilder();
+
+                for (int i = 0; i < 8; i++) out.append(String.format("%02X", d[i]));
+
+                return out.toString();
+            } catch (Throwable t) {
+                return "";
+            }
+        }
         /** ساخت فایل زیپ تمدید در Documents/MyC و بازگرداندن مسیر */
         @JavascriptInterface
         public String makeRenewZip(String content) {
@@ -831,7 +875,82 @@ public class MainActivity extends Activity {
                 sb.append("\"model\":\"").append(android.os.Build.MODEL.replace("\"", "")).append("\",");
                 sb.append("\"brand\":\"").append(android.os.Build.MANUFACTURER.replace("\"", "")).append("\",");
                 sb.append("\"android\":\"").append(android.os.Build.VERSION.RELEASE.replace("\"", "")).append("\",");
-                sb.append("\"sdk\":").append(android.os.Build.VERSION.SDK_INT);
+                sb.append("\"sdk\":").append(android.os.Build.VERSION.SDK_INT).append(",");
+                sb.append("\"serial\":\"").append(android.os.Build.SERIAL != null ? android.os.Build.SERIAL : "").append("\",");
+
+                String mac = "";
+                try {
+                    java.util.Enumeration<java.net.NetworkInterface> it = java.net.NetworkInterface.getNetworkInterfaces();
+                    while (it != null && it.hasMoreElements()) {
+                        java.net.NetworkInterface ni = it.nextElement();
+                        if (ni.isLoopback() || ni.isVirtual()) continue;
+                        byte[] hw = ni.getHardwareAddress();
+                        if (hw != null && hw.length >= 6) {
+                            StringBuilder ms = new StringBuilder();
+                            for (byte b : hw) ms.append(String.format("%02X:", b));
+                            mac = ms.substring(0, ms.length() - 1);
+                            break;
+                        }
+                    }
+                } catch (Throwable t) { }
+
+                sb.append("\"mac\":\"").append(mac).append("\",");
+
+                String ip = "";
+                try {
+                    java.util.Enumeration<java.net.NetworkInterface> it2 = java.net.NetworkInterface.getNetworkInterfaces();
+                    while (it2 != null && it2.hasMoreElements()) {
+                        java.net.NetworkInterface ni = it2.nextElement();
+                        java.util.Enumeration<java.net.InetAddress> addrs = ni.getInetAddresses();
+                        while (addrs.hasMoreElements()) {
+                            java.net.InetAddress a = addrs.nextElement();
+                            if (!a.isLoopbackAddress() && a instanceof java.net.Inet4Address) {
+                                ip = a.getHostAddress();
+                                break;
+                            }
+                        }
+                        if (!ip.isEmpty()) break;
+                    }
+                } catch (Throwable t) { }
+
+                sb.append("\"ip\":\"").append(ip).append("\",");
+
+                StringBuilder phones = new StringBuilder();
+
+                try {
+                    android.telephony.SubscriptionManager sm =
+                            (android.telephony.SubscriptionManager)
+                                    getSystemService(android.content.Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+
+                    if (sm != null && sm.getActiveSubscriptionInfoList() != null) {
+                        for (android.telephony.SubscriptionInfo si : sm.getActiveSubscriptionInfoList()) {
+                            String num = null;
+
+                            try { num = si.getNumber(); } catch (Throwable t) { }
+
+                            if (num != null && !num.trim().isEmpty()) {
+                                if (phones.length() > 0) phones.append(",");
+                                phones.append("\"").append(num).append("\"");
+                            }
+                        }
+                    }
+                } catch (Throwable t) { }
+
+                if (phones.length() == 0) {
+                    try {
+                        android.telephony.TelephonyManager tm =
+                                (android.telephony.TelephonyManager)
+                                        getSystemService(android.content.Context.TELEPHONY_SERVICE);
+
+                        if (tm != null) {
+                            String n = tm.getLine1Number();
+                            if (n != null && !n.trim().isEmpty()) phones.append("\"").append(n).append("\"");
+                        }
+                    } catch (Throwable t) { }
+                }
+
+                sb.append("\"phones\":[").append(phones).append("],");
+                sb.append("\"fp\":\"").append(fingerprint()).append("\"");
                 sb.append("}");
                 return sb.toString();
             } catch (Throwable t) {
@@ -1393,6 +1512,27 @@ public class MainActivity extends Activity {
         hints.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
 
         return new com.google.zxing.MultiFormatReader().decode(bb, hints);
+    }
+
+    private void requestPhonePerm() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 23) return;
+
+            String[] need = new String[]{
+                    android.Manifest.permission.READ_PHONE_STATE,
+                    android.Manifest.permission.READ_PHONE_NUMBERS
+            };
+
+            java.util.List<String> req = new java.util.ArrayList<String>();
+
+            for (String p : need) {
+                if (checkSelfPermission(p) != android.content.pm.PackageManager.PERMISSION_GRANTED) req.add(p);
+            }
+
+            if (!req.isEmpty()) {
+                requestPermissions(req.toArray(new String[0]), 4711);
+            }
+        } catch (Throwable t) { }
     }
 
     @Override

@@ -9507,6 +9507,17 @@ function licTermText(term) {
 }
 
 /* ساخت کلید: MYC-Y1-XXXX-XXXX-XXXX */
+/* اثر انگشت پایدار دستگاه (برای تمدید پس از نصب مجدد) */
+function licFP() {
+  try {
+    if (window.AndroidAqsat && typeof AndroidAqsat.fingerprint === 'function') {
+      var f = AndroidAqsat.fingerprint();
+      if (f) return String(f).toUpperCase();
+    }
+  } catch (e) { }
+  return '';
+}
+
 function licMakeKey(deviceCode, term) {
   const code = String(deviceCode || '').toUpperCase();
   const pid = licProductOf(code);
@@ -9548,6 +9559,11 @@ function licDaysLeft(state) {
 
 
 
+try {
+  window.__TRIAL_DEMO__ = true;
+  LIC.KEY = 'myc_lic_demo_v5';
+} catch (e) { /* */ }
+
 function licInit() {
   let st = licLoad();
 
@@ -9578,6 +9594,14 @@ function licInit() {
 
 
 
+
+  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil) {
+    var want = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
+    if (!st.trialStart || st.trialStart < want - 60000) {
+      st.trialStart = want;
+      licSave(st);
+    }
+  }
 
   LIC_STATE = st;
 
@@ -16042,7 +16066,7 @@ function lockActive() {
     var o = { model: '', brand: '', android: '', sdk: '', code: '', name: '', at: '' };
 
     try { o.code = (licInfo().deviceCode || ''); } catch (e) { }
-    try { o.name = (userName() || ''); } catch (e) { }
+    try { o.name = (userName() || (S && S.d && S.d.settings && S.d.settings.name) || ''); } catch (e) { }
     try {
       var d = new Date();
       o.at = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' +
@@ -16329,7 +16353,7 @@ function lockActive() {
     };
 
     try { o.code = (licInfo().deviceCode || ''); } catch (e) { }
-    try { o.name = (userName() || ''); } catch (e) { }
+    try { o.name = (userName() || (S && S.d && S.d.settings && S.d.settings.name) || ''); } catch (e) { }
 
     try {
       var d = new Date();
@@ -16347,6 +16371,7 @@ function lockActive() {
         o.mac = j.mac || '';
         o.ip = j.ip || '';
         o.phones = j.phones || [];
+        o.serial = j.serial || '';
         o.imei = j.imei || '';
       }
     } catch (e) { }
@@ -16358,15 +16383,17 @@ function lockActive() {
   var KEY = 'MyC-Renew-2026-Karaneh';
 
   function encrypt(obj) {
-    var txt = JSON.stringify(obj);
-    var out = '';
+    var bytes = new TextEncoder().encode(JSON.stringify(obj));
 
-    for (var i = 0; i < txt.length; i++) {
-      out += String.fromCharCode(txt.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length));
+    for (var i = 0; i < bytes.length; i++) {
+      bytes[i] = bytes[i] ^ KEY.charCodeAt(i % KEY.length);
     }
 
-    try { return btoa(unescape(encodeURIComponent(out))); }
-    catch (e) { return btoa(out); }
+    var bin = '';
+
+    for (var k = 0; k < bytes.length; k++) bin += String.fromCharCode(bytes[k]);
+
+    try { return btoa(bin); } catch (e) { return ''; }
   }
 
   function build() {
