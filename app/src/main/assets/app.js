@@ -695,6 +695,7 @@ function endLock() {
     }
 
     steps.push(function () { try { licWarnIfNeeded(); } catch (e) { } });
+    steps.push(function () { try { notifPromptAfterUnlock(); } catch (e) { } });
     /* یادآوری پشتیبان از پیام‌های اولیه حذف شد */
   }
 
@@ -1151,9 +1152,9 @@ $('remFrm').addEventListener('submit', ev => {
     id: remEditId || uid(),
     title: title,
     note: $('remNote').value.trim(),
-    jy: d2j(calSel).jy,
-    jm: d2j(calSel).jm,
-    jd: d2j(calSel).jd,
+    jy: remDateVal().jy,
+    jm: remDateVal().jm,
+    jd: remDateVal().jd,
     daysBefore: parseInt($('remBefore').value, 10) || 0,
     sound: $('remSound').checked
   };
@@ -9959,12 +9960,6 @@ function showOnboarding(replay, tries) {
       body: 'این نسخه از امروز <b>۳۰ روز رایگان</b> است.<br>برای تمدید: پایین صفحهٔ اصلی ← «تمدید نرم‌افزار» یا تنظیمات.'
     },
     {
-      icon: '🧪',
-      title: 'داده‌های آماده برای تمرین',
-      body: 'برای یادگیری بهتر، چند <b>دادهٔ نمونه</b> (چک، قسط، تراکنش، یادداشت) از پیش ثبت شده است.<br>' +
-        'هر وقت آماده شدی، از <b>تنظیمات ← حذف داده‌های آمادهٔ تست</b> پاکشان کن و از صفر شروع کن.'
-    },
-    {
       icon: '📅',
       title: 'تقویم و یادآوری‌ها',
       body: 'با دوبار کلیک روی صفحهٔ اصلی، تقویم باز می‌شود.<br>روزهایی که یادآوری دارند، نقطه‌دار هستند.'
@@ -10983,7 +10978,7 @@ window.onNotifPermission = function (granted) {
 
 /* اجرای بررسی هنگام ورود و هر ساعت */
 try {
-  setTimeout(checkNotifPermission, 4000);
+
   setInterval(checkNotifPermission, 60 * 60 * 1000);
 } catch (e) { }
 
@@ -12130,6 +12125,7 @@ try {
 
   /* ---------- ۲) انتقال کارت اعتبار به زیر نوار بالا ---------- */
   function placeLicenseBanner() {
+    if (window.__ONE_BANNER) return;
     var app = document.getElementById('app');
     var bar = document.querySelector('.topbar');
     if (!app || !bar) return;
@@ -12569,6 +12565,7 @@ function openTodaySheet() {
 /* یادآوری یک‌هفته‌ای بالای تقویم در خانه */
 (function () {
   function weekBanner() {
+    if (window.__ONE_BANNER) return;
     try {
       var inf = licInfo();
       if (inf.licensed && inf.daysLeft > 7) return;
@@ -12626,6 +12623,7 @@ function openSettings() {
 
   /* ---------- ۱) بنر اعتبار: فقط ≤ ۱۴ روز در بالای صفحه‌ها ---------- */
   function dayBanner() {
+    if (window.__ONE_BANNER) return;
     try {
       var hb = document.getElementById('homeLicBanner'); if (hb) hb.remove();
       var inf = licInfo();
@@ -12948,3 +12946,348 @@ function fillRemTime() {
     }
   }
 }
+
+/* ===== بنر واحد اعتبار (بدون پرش) ===== */
+(function () {
+  'use strict';
+
+  window.__ONE_BANNER = true;
+
+  function licBarEnsure() {
+    try {
+      var bar = document.getElementById('licBar');
+      var tb = document.querySelector('.topbar');
+
+      if (!tb) return;
+
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'licBar';
+        bar.className = 'lic-bar';
+        bar.addEventListener('click', function () { try { openRenewal(); } catch (e) { } });
+        tb.insertAdjacentElement('afterend', bar);
+      }
+
+      var inf;
+      try { inf = licInfo(); } catch (e) { return; }
+
+      var show = inf.expired || inf.daysLeft <= 14;
+
+      if (!show) {
+        if (bar.style.display !== 'none') bar.style.display = 'none';
+        bar.innerHTML = '';
+        return;
+      }
+
+      var txt = inf.expired
+        ? 'اعتبار نرم‌افزار تمام شده — برای ادامه تمدید کنید'
+        : 'این نرم‌افزار تا ' + licEndLabel(inf.end) + ' اعتبار دارد — ' + fa(inf.daysLeft) + ' روز مانده';
+
+      var html = '<span class="lic-dot"></span><span class="lic-txt">' + txt + '</span><span class="lic-go">تمدید</span>';
+
+      if (bar.dataset.txt !== txt) {
+        bar.innerHTML = html;
+        bar.dataset.txt = txt;
+      }
+
+      bar.style.display = '';
+    } catch (e) { }
+  }
+
+  var _r = window.render;
+  if (typeof _r === 'function') {
+    window.render = function () {
+      _r.apply(null, arguments);
+      licBarEnsure();
+    };
+  }
+
+  setTimeout(licBarEnsure, 1200);
+  window.licBarEnsure = licBarEnsure;
+})();
+
+/* پیام زیبای فعال‌سازی اعلان، بعد از ورود به برنامه */
+function notifPromptAfterUnlock() {
+  try {
+    if (notifGranted()) return;
+
+    var last = (S.d.settings && S.d.settings.notifAskAt) || 0;
+    if (Date.now() - last < 3 * 24 * 60 * 60 * 1000) return;
+
+    S.d.settings.notifAskAt = Date.now();
+    save();
+
+    licDialog('یادآوری رویدادها را فعال کن 🔔',
+      '<p>برای اینکه <b>چک‌ها</b>، <b>اقساط</b> و <b>یادآوری‌ها</b> را در زمان خودشان به تو اطلاع دهیم، ' +
+      'اجازهٔ اعلان را از طریق سیستم فعال کن.</p>' +
+      '<p class="lic-hint">اگر الان نخواستی، هر ۳ روز یک‌بار دیگر یادآوری می‌کنیم.</p>',
+      [
+        { t: 'فعال‌کردن اعلان', primary: true, fn: function () { try { AndroidAqsat.requestNotifPermission(); } catch (e) { } } },
+        { t: 'بعداً' }
+      ]);
+  } catch (e) { }
+}
+
+/* ================= یادآوری‌ها: تاریخ الزامی، ساعت اختیاری، منوی بازه ================= */
+(function () {
+  'use strict';
+
+  /* ---------- ۱) تاریخ و ساعت در فرم یادآوری ---------- */
+  function decorateRemForm() {
+    var dlg = document.getElementById('remDlg');
+    if (!dlg || dlg.dataset.decorated === '1') return;
+
+    var form = dlg.querySelector('form');
+    if (!form) return;
+
+    /* انتخابگر تاریخ */
+    if (!document.getElementById('remDP')) {
+      var lab = document.createElement('label');
+      lab.textContent = 'تاریخ یادآوری (الزامی)';
+      var box = document.createElement('div');
+      box.id = 'remDP';
+      lab.appendChild(box);
+
+      var first = form.querySelector('label');
+      form.insertBefore(lab, first);
+    }
+
+    /* گزینهٔ «بدون ساعت» */
+    var hh = document.getElementById('remHour');
+    var mm = document.getElementById('remMinute');
+
+    if (hh && !hh.dataset.none) {
+      hh.dataset.none = '1';
+      var o1 = document.createElement('option');
+      o1.value = '-1';
+      o1.textContent = '—';
+      hh.insertBefore(o1, hh.firstChild);
+    }
+
+    if (mm && !mm.dataset.none) {
+      mm.dataset.none = '1';
+      var o2 = document.createElement('option');
+      o2.value = '-1';
+      o2.textContent = '—';
+      mm.insertBefore(o2, mm.firstChild);
+    }
+
+    dlg.dataset.decorated = '1';
+  }
+
+  /* مقدار تاریخ یادآوری؛ اگر انتخابگر آماده نبود، از تقویم */
+  window.remDateVal = function () {
+    try {
+      var dp = document.getElementById('remDP');
+      if (dp && typeof getDP === 'function') {
+        var v = getDP(dp);
+        if (v && v.jy) return v;
+      }
+    } catch (e) { }
+    try { return d2j(calSel); } catch (e) { return todayJalali(); }
+  };
+
+  /* ---------- ۲) مقدار تقویم هنگام باز شدن فرم ---------- */
+  var _openRem = window.openRem;
+
+  if (typeof _openRem === 'function') {
+    window.openRem = function (r) {
+      decorateRemForm();
+
+      try {
+        var dp = document.getElementById('remDP');
+        if (dp && !dp.dataset.mounted) {
+          if (typeof mountDP === 'function') mountDP(dp, 130, 0);
+          dp.dataset.mounted = '1';
+        }
+        if (dp && typeof setDP === 'function') {
+          setDP(dp, r ? { jy: r.jy, jm: r.jm, jd: r.jd } : d2j(calSel));
+        }
+      } catch (e) { }
+
+      var out = _openRem.apply(null, arguments);
+
+      /* ساعت اختیاری */
+      try {
+        var hh = document.getElementById('remHour');
+        var mm = document.getElementById('remMinute');
+        if (hh && mm) {
+          if (r && r.hour == null) { hh.value = '-1'; mm.value = '-1'; }
+          else if (!r) { hh.value = '-1'; mm.value = '-1'; }
+        }
+      } catch (e) { }
+
+      return out;
+    };
+  }
+
+  /* ---------- ۳) منوی «یادآوری‌ها» با بازه ---------- */
+  function openRemList() {
+    var dlg = document.getElementById('remListDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'remListDlg';
+      dlg.className = 'rem-list-dlg';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<h2 class="rl-title">یادآوری‌ها</h2>' +
+        '<div class="seg rl-seg" id="rlSeg">' +
+        '  <button type="button" data-m="month" class="on">تا آخر این ماه</button>' +
+        '  <button type="button" data-m="next">تا آخر ماه بعد</button>' +
+        '  <button type="button" data-m="date">تا تاریخ</button>' +
+        '  <button type="button" data-m="day">در یک روز</button>' +
+        '</div>' +
+        '<div id="rlDP" class="rl-dp"></div>' +
+        '<div class="ev-list" id="rlList"></div>' +
+        '<div class="dact"><button type="button" class="primary" id="rlClose">بستن</button></div>' +
+        '</form>';
+
+      document.body.appendChild(dlg);
+      dlg.querySelector('#rlClose').addEventListener('click', function () { dlg.close(); });
+    }
+
+    var seg = dlg.querySelector('#rlSeg');
+    var dpBox = dlg.querySelector('#rlDP');
+    var list = dlg.querySelector('#rlList');
+    var mode = 'month';
+
+    if (!dpBox.dataset.mounted && typeof mountDP === 'function') {
+      mountDP(dpBox, 130, 0);
+      dpBox.dataset.mounted = '1';
+    }
+
+    function jdnOf2(x) {
+      try { return jdnOf(x); } catch (e) { return todayJdn(); }
+    }
+
+    function lastDayOfMonth(jy, jm) {
+      try { return jdnOf({ jy: jy, jm: jm, jd: monthLen(jy, jm) }); } catch (e) { return todayJdn(); }
+    }
+
+    function paint() {
+      dpBox.style.display = (mode === 'date' || mode === 'day') ? '' : 'none';
+
+      var t = todayJalali();
+      var from = todayJdn();
+      var to = from;
+
+      if (mode === 'month') {
+        to = lastDayOfMonth(t.jy, t.jm);
+      } else if (mode === 'next') {
+        var nm = t.jm + 1, ny = t.jy;
+        if (nm > 12) { nm = 1; ny += 1; }
+        to = lastDayOfMonth(ny, nm);
+      } else {
+        var sel = { jy: t.jy, jm: t.jm, jd: t.jd };
+        try { sel = getDP(dpBox); } catch (e) { }
+
+        if (typeof setDP === 'function') setDP(dpBox, sel);
+
+        var d = jdnOf(sel);
+        from = d;
+        to = (mode === 'day') ? d : d;
+      }
+
+      var items = (S.d.reminders || []).filter(function (r) {
+        var j = jdnOf2(r);
+        return mode === 'date' ? (j >= todayJdn() && j <= to) : (j >= from && j <= to);
+      }).sort(function (a, b) { return jdnOf2(a) - jdnOf2(b); });
+
+      list.textContent = '';
+
+      if (!items.length) {
+        var e = document.createElement('div');
+        e.className = 'ev-empty';
+        e.innerHTML = '<b>یادآوری‌ای نیست</b>در این بازه چیزی ثبت نشده است.';
+        list.appendChild(e);
+        return;
+      }
+
+      var title = document.createElement('div');
+      title.className = 'rl-count';
+      title.textContent = fa(items.length) + ' یادآوری';
+      list.appendChild(title);
+
+      items.forEach(function (r) {
+        var row = document.createElement('div');
+        row.className = 'ev-row';
+
+        var ico = document.createElement('div');
+        ico.className = 'ev-ico';
+        ico.textContent = '⏰';
+
+        var main = document.createElement('div');
+        main.className = 'ev-main';
+
+        var nm = document.createElement('div');
+        nm.className = 'ev-name';
+        nm.textContent = r.title || 'یادآوری';
+
+        var meta = document.createElement('div');
+        meta.className = 'ev-meta';
+
+        var dlab = (typeof dateLabel === 'function') ? dateLabel(r) : '';
+        var tlab = (r.hour != null ? String(r.hour).padStart(2, '0') + ':' + String(r.minute || 0).padStart(2, '0') + ' · ' : '');
+        meta.textContent = tlab + dlab;
+
+        main.append(nm, meta);
+        row.append(ico, main);
+
+        row.addEventListener('click', function () {
+          try { dlg.close(); } catch (e) { }
+          setTimeout(function () { try { openRem(r); } catch (e) { } }, 120);
+        });
+
+        list.appendChild(row);
+      });
+    }
+
+    seg.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        seg.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        mode = b.dataset.m;
+        if (typeof setDP === 'function' && (mode === 'date' || mode === 'day')) setDP(dpBox, todayJalali());
+        paint();
+      });
+    });
+
+    dlg.addEventListener('close', function () { });
+    paint();
+    dlg.showModal();
+  }
+
+  window.openRemList = openRemList;
+
+  /* ---------- ۴) دکمه در صفحهٔ تعهدات ---------- */
+  function addRemListButton() {
+    try {
+      if (S.tab !== 'obl' || S.oblTab !== 'rems') return;
+
+      var host = document.getElementById('view');
+      if (!host || document.getElementById('remListBtn')) return;
+
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'remListBtn';
+      b.className = 'rem-list-btn';
+      b.textContent = 'یادآوری‌ها تا یک تاریخ…';
+      b.addEventListener('click', openRemList);
+
+      var seg = host.querySelector('.seg');
+      if (seg && seg.parentNode) seg.parentNode.insertBefore(b, seg.nextSibling);
+      else host.insertBefore(b, host.firstChild);
+    } catch (e) { }
+  }
+
+  var _render = window.render;
+  if (typeof _render === 'function') {
+    window.render = function () {
+      _render.apply(null, arguments);
+      addRemListButton();
+    };
+  }
+
+  document.addEventListener('click', function () { setTimeout(addRemListButton, 80); });
+})();
