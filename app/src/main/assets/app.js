@@ -9540,6 +9540,11 @@ function licDaysLeft(state) {
   return Math.ceil((end - Date.now()) / 86400000);
 }
 
+try {
+  window.__TRIAL_DEMO__ = true;
+  LIC.KEY = 'myc_lic_demo_v1';
+} catch (e) { /* */ }
+
 function licInit() {
   let st = licLoad();
 
@@ -9566,6 +9571,15 @@ function licInit() {
 
   licSave(st);
 
+
+  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil) {
+    var want = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
+    if (!st.trialStart || st.trialStart < want - 60000) {
+      st.trialStart = want;
+      licSave(st);
+    }
+  }
+
   LIC_STATE = st;
 
   return st;
@@ -9575,13 +9589,15 @@ function licInfo() {
   const st = LIC_STATE || licInit();
   const start = st.trialStart || new Date(st.installDate).getTime();
   const end = st.licensedUntil || (start + LIC.TRIAL_DAYS * 86400000);
-  const left = Math.ceil((end - Date.now()) / 86400000);
+  const msLeft = end - Date.now();
+  const left = Math.max(0, Math.ceil(msLeft / 86400000));
 
   return {
     state: st,
     end: end,
+    msLeft: msLeft,
     daysLeft: left,
-    expired: left <= 0,
+    expired: msLeft <= 0,
     licensed: !!st.licensedUntil && st.licensedUntil > Date.now(),
     tamper: !!st.tamper,
     deviceCode: licDeviceCode(st)
@@ -12981,7 +12997,7 @@ function fillRemTime() {
 
       var txt = inf.expired
         ? 'اعتبار نرم‌افزار تمام شده — برای ادامه تمدید کنید'
-        : 'این نرم‌افزار تا ' + licEndLabel(inf.end) + ' اعتبار دارد — ' + fa(inf.daysLeft) + ' روز مانده';
+        : 'این نرم‌افزار تا ' + licEndLabel(inf.end) + ' اعتبار دارد — ' + (licHumanLeft(inf) || fa(inf.daysLeft) + ' روز') + ' مانده';
 
       var html = '<span class="lic-dot"></span><span class="lic-txt">' + txt + '</span><span class="lic-go">تمدید</span>';
 
@@ -13291,3 +13307,22 @@ function notifPromptAfterUnlock() {
 
   document.addEventListener('click', function () { setTimeout(addRemListButton, 80); });
 })();
+
+function licHumanLeft(inf) {
+  try {
+    var ms = inf.msLeft != null ? inf.msLeft : (inf.end - Date.now());
+    if (ms <= 0) return '';
+
+    var totalMin = Math.floor(ms / 60000);
+    var d = Math.floor(totalMin / 1440);
+    var h = Math.floor((totalMin % 1440) / 60);
+    var m = totalMin % 60;
+
+    var parts = [];
+    if (d) parts.push(fa(d) + ' روز');
+    if (h) parts.push(fa(h) + ' ساعت');
+    if (m || !parts.length) parts.push(fa(m) + ' دقیقه');
+
+    return parts.join(' و ');
+  } catch (e) { return ''; }
+}
