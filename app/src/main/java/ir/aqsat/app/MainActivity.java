@@ -783,7 +783,12 @@ public class MainActivity extends Activity {
                     android.content.ContentValues cv = new android.content.ContentValues();
                     cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "MyCRenew.zip");
                     cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/zip");
-                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, rel);
+
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, rel);
+                    } else {
+                        cv.put(android.provider.MediaStore.MediaColumns.DATA, out.getAbsolutePath());
+                    }
 
                     if (renewUri != null) {
                         try { getContentResolver().delete(renewUri, null, null); } catch (Throwable t) { }
@@ -794,8 +799,20 @@ public class MainActivity extends Activity {
                             android.provider.MediaStore.Files.getContentUri("external"), cv);
 
                     if (renewUri != null) {
-                        java.io.OutputStream os = getContentResolver().openOutputStream(renewUri);
-                        if (os != null) { os.close(); }
+                        /* محتوای فایل موجود را داخل URI کپی کن */
+                        try {
+                            java.io.OutputStream os = getContentResolver().openOutputStream(renewUri);
+                            java.io.FileInputStream fis = new java.io.FileInputStream(out);
+
+                            byte[] buf2 = new byte[8192];
+                            int rd;
+
+                            while ((rd = fis.read(buf2)) > 0) os.write(buf2, 0, rd);
+
+                            fis.close();
+                            os.flush();
+                            os.close();
+                        } catch (Throwable t) { }
                     }
                 } catch (Throwable t) { }
 
@@ -835,6 +852,7 @@ public class MainActivity extends Activity {
                 if (target != null) {
                     i.setType("application/zip");
                     i.putExtra(Intent.EXTRA_STREAM, target);
+                    i.setClipData(android.content.ClipData.newRawUri("MyCRenew", target));
                 } else {
                     java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
                             android.os.Environment.DIRECTORY_DOCUMENTS), "MyC");
