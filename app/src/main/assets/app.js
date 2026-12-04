@@ -9560,6 +9560,11 @@ function licDaysLeft(state) {
 
 
 
+try {
+  window.__TRIAL_DEMO__ = true;
+  LIC.KEY = 'myc_lic_demo_v6';
+} catch (e) { /* */ }
+
 function licInit() {
   let st = licLoad();
 
@@ -9591,6 +9596,14 @@ function licInit() {
 
 
 
+
+  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil) {
+    var want = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
+    if (!st.trialStart || st.trialStart < want - 60000) {
+      st.trialStart = want;
+      licSave(st);
+    }
+  }
 
   LIC_STATE = st;
 
@@ -16226,6 +16239,11 @@ function lockActive() {
       '  <button type="button" class="rn-apply" id="rnApply">اعمال کد</button>' +
       '  <div class="rn-status" id="rnStatus"></div>' +
 
+      '  <div class="rn-recover" id="rnRecover">' +
+      '    <b>گوشی جدید یا نصب مجدد؟</b>' +
+      '    <span>همین فایل را دوباره بساز و بفرست. کد تمدید قبلی هم روی همان گوشی و همان برنامه معتبر می‌ماند؛ فقط دوباره نصب کن و کد را وارد کن.</span>' +
+      '  </div>' +
+
       '  <a class="rn-mail" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>' +
       '</div>' +
 
@@ -16397,20 +16415,20 @@ function lockActive() {
       '<form method="dialog">' +
       '<div class="rn-hero"><div class="rn-ico">✦</div>' +
       '<div class="rn-title">تمدید نرم‌افزار</div>' +
-      '<div class="rn-sub">فایل تمدید را بساز و برای تیم پشتیبانی بفرست</div></div>' +
+      '<div class="rn-sub">برای ادامهٔ همراهی، فایل تمدید را بساز و برای تیم پشتیبانی بفرست</div></div>' +
 
       '<div class="rn-body">' +
 
       '  <button type="button" class="rn-make" id="rnMake">' +
       '    <span class="rn-make-ico">📦</span>' +
-      '    <span class="rn-make-txt"><b>ساخت فایل MyCRenew</b><i>فایل فشرده و رمزگذاری‌شده برای پشتیبانی</i></span>' +
+      '    <span class="rn-make-txt"><b>ساخت فایل MyCRenew</b><i>بدون هیچ تغییری در فایل، آن را برای پشتیبانی بفرست</i></span>' +
       '  </button>' +
 
       '  <div class="rn-out" id="rnOut" style="display:none">' +
       '    <div class="rn-out-h">فایل ساخته شد ✅</div>' +
       '    <div class="rn-out-row"><span>نام فایل</span><b dir="ltr">MyCRenew.zip</b></div>' +
       '    <div class="rn-out-row"><span>مسیر</span><b dir="ltr">Documents/MyC/MyCRenew.zip</b></div>' +
-      '    <div class="rn-out-note">این فایل را برای پشتیبانی ایمیل کن. داخل فایل، مشخصات دستگاه به‌صورت رمزگذاری‌شده است.</div>' +
+      '    <div class="rn-out-note">این فایل را بدون هیچ تغییری برای پشتیبانی ایمیل کن. پس از تأیید، کد تمدید برایت فرستاده می‌شود.</div>' +
       '    <div class="rn-out-btns">' +
       '      <button type="button" class="rn-copy" id="rnCopyPath">کپی مسیر</button>' +
       '      <button type="button" class="rn-send" id="rnSendFile">ارسال به پشتیبانی</button>' +
@@ -16425,7 +16443,12 @@ function lockActive() {
       '  <button type="button" class="rn-apply" id="rnApply2">اعمال کد</button>' +
       '  <div class="rn-status" id="rnStatus2"></div>' +
 
-      '  <a class="rn-mail" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>' +
+            '  <div class="rn-recover">' +
+      '    <b>گوشی جدید یا نصب مجدد؟</b>' +
+      '    <span>همین فایل را دوباره بساز و بفرست. کد تمدید روی همان دستگاه معتبر می‌ماند؛ روی گوشی جدید برنامه را نصب کن، فایل را بفرست و کد تازه بگیر.</span>' +
+      '  </div>' +
+
+'  <a class="rn-mail" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>' +
       '</div>' +
 
       '<div class="dact"><button type="button" class="rn-close" id="rnClose2">بستن</button></div>' +
