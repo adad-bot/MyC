@@ -4450,3 +4450,29 @@ body:has(.lock:not(.hide)) #app{pointer-events:none !important;user-select:none}
   display:block;margin-top:3px;
   font-size:10.5px;font-weight:900;color:var(--brand);
 }
+
+/* ورودی کد تمدید: همیشه قابل تایپ */
+dialog.rn-simple, dialog.rn-unified{
+  z-index:2147483000 !important;
+  pointer-events:auto !important;
+}
+.rn-simple input, .rn-unified input,
+#rnKey2, #rnKey{
+  pointer-events:auto !important;
+  -webkit-user-select:text !important;
+  user-select:text !important;
+  -webkit-user-modify:read-write !important;
+  caret-color:var(--brand) !important;
+  cursor:text !important;
+  background:#fff !important;
+  color:var(--ink) !important;
+  direction:ltr !important;
+  text-align:center !important;
+  unicode-bidi:plaintext !important;
+}
+.rn-simple input:focus, #rnKey2:focus{
+  border-color:var(--brand) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent) !important;
+  outline:none !important;
+}
+#rnKey2::placeholder{color:#9ca3af !important;opacity:1 !important}

@@ -16444,7 +16444,7 @@ function lockActive() {
       '  <div class="rn-divider"></div>' +
 
       '  <label class="rn-field">کد دریافتی از پشتیبانی' +
-      '    <input id="rnKey2" type="text" dir="ltr" placeholder="MYC-M3-XXXX-XXXX-XXXX" autocomplete="off">' +
+      '    <input id="rnKey2" type="text" dir="ltr" placeholder="MYC-M3-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">' +
       '  </label>' +
       '  <button type="button" class="rn-apply" id="rnApply2">اعمال کد</button>' +
       '  <div class="rn-status" id="rnStatus2"></div>' +
@@ -16560,6 +16560,29 @@ function lockActive() {
     var d = build();
     if (!d.open) d.showModal();
   };
+
+  /* فوکوس خودکار روی ورودی کد + آزاد کردن سپر */
+  (function () {
+    var orig = window.mycOpenRenewal;
+
+    window.mycOpenRenewal = function () {
+      try {
+        var sh = document.getElementById('expShield');
+        if (sh) sh.style.pointerEvents = 'none';
+      } catch (e) { }
+
+      var r = orig.apply(this, arguments);
+
+      setTimeout(function () {
+        try {
+          var inp = document.getElementById('rnKey2');
+          if (inp) { inp.removeAttribute('readonly'); inp.focus(); }
+        } catch (e) { }
+      }, 200);
+
+      return r;
+    };
+  })();
 
   window.openRenewal = function () { window.mycOpenRenewal(); };
 })();
