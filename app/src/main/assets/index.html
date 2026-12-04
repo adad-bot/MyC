@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=43">
 <script>
 (function () {
   try {
@@ -40,7 +40,7 @@
     <span class="lock-mini">
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 45V21l15 15 15-15v24" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="21" y="51" width="22" height="3.2" rx="1.6" fill="#fff" opacity=".92"/></svg>
     </span>
-    <span class="lock-credit">گروه فناوری و امنیت کرانه</span>
+    
   </div>
 </div>
 
@@ -53,7 +53,7 @@
     <button class="logo" id="aboutBtn" aria-label="دربارهٔ MyC"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 45V21l15 15 15-15v24" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="50" width="26" height="4.2" rx="2.1" fill="#fff"/></svg></button>
     <div id="titleWrap" style="cursor:pointer">
       <h1>MyC</h1>
-      <p class="sub brand-sub">گروه فناوری و امنیت کرانه</p>
+      
     </div>
     <div class="spacer"></div>
     <button class="iconbtn" id="lockBtn" aria-label="قفل">
@@ -80,12 +80,6 @@
 
 <button class="fab" id="fab" aria-label="افزودن">+</button>
 
-<div class="home-renew" id="homeRenew">
-  <button type="button" class="home-renew-btn">
-    <span>تمدید نرم‌افزار</span>
-    <b>گروه فناوری و امنیت کرانه</b>
-  </button>
-</div>
 <nav class="nav">
   <div class="quickbar">
     <button id="fnBack" aria-label="مرحله قبل">
@@ -557,7 +551,6 @@
       <button type="button" class="btn" id="autoRestoreBtn" style="flex:1">بازیابی سریع</button>
     </div>
     <button type="button" class="btn danger block" id="resetDataBtn" style="margin-top:8px">پاک کردن داده‌های قبلی…</button>
-    <button type="button" class="btn ghost block" id="demoSeedBtn" style="margin-top:6px">بارگذاری دادهٔ نمونه برای تست</button>
     <label class="chk"><input type="checkbox" id="soundChk"> اعلان با صدا</label>
     <label class="chk hidden" id="bioRow"><input type="checkbox" id="bioChk"> ورود با اثر انگشت</label>
     <label class="chk"><input type="checkbox" id="seasonChk"> رنگ‌بندی فصلی (بهار/تابستان/پاییز/زمستان)</label>
@@ -569,8 +562,8 @@
     <div>
       <div class="k" style="margin-bottom:6px">حالت فعال‌سازی (به‌جز منوهای اصلی که همیشه تک‌کلیک‌اند)</div>
       <div class="seg" id="tapModeSeg" style="margin:0">
-        <button type="button" data-tap="single">تک کلیک</button>
-        <button type="button" data-tap="double" class="on">دو کلیک</button>
+        <button type="button" data-tap="single" class="on">تک کلیک</button>
+        <button type="button" data-tap="double">دو کلیک</button>
       </div>
     </div>
 
@@ -588,7 +581,7 @@
       <input id="fsRange" type="range" min="1" max="10" step="1" value="5" style="padding:0">
     </div>
     <div>
-      <div class="k" style="margin-bottom:4px">ظاهر اپ</div>
+      <div class="k" style="margin-bottom:4px">ظاهر نرم‌افزار</div>
       <div class="seg" id="themeSeg" style="margin:0">
         <button type="button" data-theme="system" class="on">سیستم</button>
         <button type="button" data-theme="light">روشن</button>
@@ -597,27 +590,16 @@
     </div>
     <div class="grid2">
       <label>هشدار چک صادره (روز قبل)
-        <input id="chqDays" type="number" min="0" max="30" step="1">
+        <input id="chqDays" type="number" min="0" max="30" step="1" placeholder="۰">
       </label>
       <label>هشدار بقیه (روز قبل)
-        <input id="genDays" type="number" min="0" max="30" step="1">
+        <input id="genDays" type="number" min="0" max="30" step="1" placeholder="۰">
       </label>
     </div>
     <div class="row-btns">
       <button type="button" class="btn" id="changePinBtn" style="flex:1">تغییر رمز</button>
       <button type="button" class="btn" id="changeMasterBtn" style="flex:1">تغییر کد مادر</button>
     </div>
-    <div class="card pad" style="text-align:center;margin-top:6px">
-      <div class="k">درباره ما</div>
-      <div class="v sm" style="margin-top:4px">KARANEH SEC TECH</div>
-      <div class="v sm">گروه فناوری و امنیت کرانه</div>
-      <div class="about-tag">فناوری هوشمند، آینده امن</div>
-      <div class="about-name" dir="ltr">Karaneh.SecTech@mail.ir</div>
-    </div>
-<button type="button" class="renew-footer" id="renewFooter">
-      <span class="rf-ico">✦</span>
-      <span class="rf-txt">تمدید نرم‌افزار</span>
-    </button>
     <div class="dact"><button type="button" class="primary" id="settingsClose">بستن</button></div>
   </form>
 </dialog>
@@ -737,7 +719,7 @@
     <h2>خدمات — سن و روز خاص</h2>
 
     <div class="seg" id="svcSeg" style="margin-bottom:10px">
-      <button type="button" data-svc="age" class="on svc-accent">محاسبه و بررسی سن</button>
+      <button type="button" data-svc="age" class="on">محاسبه و بررسی سن</button>
       <button type="button" data-svc="day">یک روز خاص</button>
     </div>
 
@@ -911,7 +893,7 @@
 <script src="pdf.min.js"></script>
 <script src="occ-data.js"></script>
 <script src="astro-data.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=58"></script>
 
 <div id="scrollNav" class="scrollnav hidden">
   <button type="button" id="scrollUp" aria-label="بالا">↑</button>
