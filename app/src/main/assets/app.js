@@ -9575,10 +9575,6 @@ function licDaysLeft(state) {
 
 
 
-try {
-  window.__TRIAL_DEMO__ = true;
-  LIC.KEY = 'myc_lic_demo_v14';
-} catch (e) { /* */ }
 
 function licInit() {
   let st = licLoad();
@@ -9630,11 +9626,6 @@ function licInit() {
 
 
 
-
-  if (window.__TRIAL_DEMO__ && st && !st.licensedUntil && !st.trialStart) {
-    st.trialStart = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
-    licSave(st);
-  }
 
   LIC_STATE = st;
 
