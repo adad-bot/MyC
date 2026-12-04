@@ -2502,7 +2502,7 @@ function saveWordFile(name, html) {
   try {
     if (window.AndroidAqsat && AndroidAqsat.saveDocs) {
       const ok = AndroidAqsat.saveDocs(name, html);
-      if (ok) { showWordSaved('Documents/' + name); return true; }
+      if (ok) { showWordSaved('Documents/MyC/' + name); return true; }
     }
   } catch (e) { /* */ }
 
@@ -3826,7 +3826,7 @@ function showFal() {
 
   const item = data[Math.floor(Math.random() * data.length)];
   const verses = item.v || [];
-  verses.slice(0, 16).forEach(line => box.appendChild(el('div', 'beyt', line)));
+  verses.forEach(line => box.appendChild(el('div', 'beyt', line)));
 
   if (note) {
     note.textContent = (item.t || '') || ('غزل شمارهٔ ' + String(item.n).replace(/\d/g, function (q) { return '۰۱۲۳۴۵۶۷۸۹'[+q]; }) + ' از دیوان حافظ');
@@ -4684,6 +4684,7 @@ function renderCore() {
 function updateFloatNav() {
   const home = $('fnHome');
   if (!home) return;
+  if (!home) return;
   home.style.opacity = (S.tab === 'home' && !S.detailLoan) ? '.45' : '1';
 }
 
@@ -5041,7 +5042,7 @@ function renderObl() {
   if (S.detailLoan) { renderLoanDetail(); return; }
 
   const seg = el('div', 'seg');
-  const defs = [['cheques', 'چک‌ها'], ['loans', 'اقساط'], ['accounts', 'طلب و بدهی'], ['rems', 'یادآوری‌ها']];
+  const defs = [['cheques', 'چک‌ها'], ['loans', 'اقساط'], ['accounts', 'طلب و بدهی‌ها'], ['rems', 'یادآوری‌ها']];
   for (const [k, lbl] of defs) {
     const b = el('button', S.oblTab === k ? 'on' : '', lbl);
     b.type = 'button';
@@ -5063,8 +5064,31 @@ function renderReminders() {
 
   const all = (S.d.reminders || []).slice().sort((a, b) => jdnOf(a) - jdnOf(b));
 
-  const future = all.filter(r => jdnOf(r) >= t);
-  const past = all.filter(r => jdnOf(r) < t).reverse();
+  /* فیلتر جستجو بر اساس فیلد انتخاب‌شده */
+  var fld = (S.sel && S.sel.rems) ? S.sel.rems : 'all';
+  var q = String(S.remQuery || '').trim();
+
+  var match = function (r) {
+    if (fld === 'all') return true;
+
+    if (fld === 'date') {
+      if (!q) return true;
+      return (typeof qMatch === 'function') ? qMatch(q, [jDateStr(r)]) : jDateStr(r).indexOf(q) >= 0;
+    }
+
+    if (!q) return true;
+
+    var pool = [];
+    if (fld === 'title') pool = [r.title || ''];
+    else if (fld === 'note') pool = [r.note || ''];
+    else pool = [r.title || '', r.note || '', jDateStr(r)];
+
+    return (typeof qMatch === 'function') ? qMatch(q, pool) : pool.join(' ').indexOf(q) >= 0;
+  };
+
+  const future = all.filter(r => jdnOf(r) >= t && match(r));
+
+  const past = all.filter(r => jdnOf(r) < t && match(r)).reverse();
 
   const tools = el('div', 'row-btns');
   tools.style.margin = '0 0 10px';
@@ -5139,14 +5163,19 @@ function renderReminders() {
   }
 
   /* جستجو */
-  useSearch('rems', 'جستجوی یادآوری…', v => { S.remQuery = v; }, []);
+  useSearch('rems', 'جستجوی یادآوری…', v => { S.remQuery = v; render(); }, [
+    { v: 'title', t: 'عنوان' },
+    { v: 'note', t: 'توضیح' },
+    { v: 'date', t: 'تاریخ' }
+  ]);
 }
 
 function renderLoans() {
   useSearch('loan', 'جستجو…', v => { S.loanQuery = v; render(); }, [
     { v: 'title', t: 'نام قسط/وام' },
     { v: 'bank', t: 'بانک' },
-    { v: 'amount', t: 'مبلغ' }
+    { v: 'amount', t: 'مبلغ' },
+    { v: 'date', t: 'تاریخ قسط' }
   ]);
   view.appendChild(listTools({
     sorts: [['date', 'تاریخ شروع'], ['amount', 'مبلغ'], ['end', 'تاریخ پایان'], ['bank', 'بانک']],
@@ -5857,6 +5886,22 @@ function renderSmartReport() {
     modeSeg.appendChild(b);
   });
   view.appendChild(modeSeg);
+
+  /* دکمهٔ صادر کردن — همیشه در گزارش و مقایسه */
+  (function () {
+    var expRow = el('div', 'row-btns');
+    expRow.style.margin = '8px 0 4px';
+
+    var expBtn = el('button', 'btn primary', 'فایل / صادر کردن');
+    expBtn.type = 'button';
+    expBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      try { openExportMenu(); } catch (e) { }
+    });
+
+    expRow.appendChild(expBtn);
+    view.appendChild(expRow);
+  })();
 
   /* موضوع */
   const bar1 = el('div', 'sr-bar');
@@ -7098,7 +7143,7 @@ $('nav').addEventListener('click', ev => {
   render();
 });
 
-$('fnHome').addEventListener('click', () => {
+if ($('fnHome')) $('fnHome').addEventListener('click', () => {
   closeRing();
   if (!$('editor').classList.contains('hide')) closeEditor();
   S.detailLoan = null;
@@ -7106,7 +7151,7 @@ $('fnHome').addEventListener('click', () => {
   render();
 });
 
-$('fnBack').addEventListener('click', () => {
+if ($('fnBack')) $('fnBack').addEventListener('click', () => {
   if (window.onAndroidBack) window.onAndroidBack();
 });
 
@@ -7588,16 +7633,25 @@ function closeEditor(silent) {
 
     if (!title) {
       if (strokes > 0) {
-        if (!confirm('یادداشت نام ندارد. می‌خواهی نام‌گذاری کنی؟\n\n«تأیید» = ماندن در ویرایشگر برای نام‌گذاری\n«انصراف» = حذف این یادداشت')) {
-          const i = S.d.notes.findIndex(n => n.id === ED.note.id);
-          if (i >= 0) S.d.notes.splice(i, 1);
+        var __hasTitle = !!title;
+
+        mycAskDiscard(function (act) {
+          if (act === 'save') {
+            try { $( 'edSave' ).click(); } catch (e) { }
+            return;
+          }
+
+          const i2 = S.d.notes.findIndex(n => n.id === ED.note.id);
+          if (i2 >= 0) S.d.notes.splice(i2, 1);
           ED.note = null;
           $('editor').classList.add('hide');
           save();
           if (!silent) render();
-          toast('یادداشت بدون نام حذف شد');
-          return;
-        }
+          toast('یادداشت دور انداخته شد');
+        }, function () {
+          try { $('edTitle').focus(); } catch (e) { }
+        });
+        return;
         setTimeout(() => { try { $('edTitle').focus(); } catch (e) { } }, 120);
         toast('برای یادداشت یک نام بنویس');
         return;
@@ -7783,13 +7837,13 @@ $('edZoomOut').addEventListener('click', () => {
   toast(ED.zoom === 1 ? 'اندازهٔ عادی' : 'بزرگ‌نمایی ' + fa(Math.round(ED.zoom * 100)) + '٪');
 });
 
-$('edUndo').addEventListener('click', () => {
+if ($('edUndo')) $('edUndo').addEventListener('click', () => {
   if (!ED.note) return;
   const s = currentStrokes().pop();
   if (s) { ED.redo.push(s); edRender(); }
 });
 
-$('edRedo').addEventListener('click', () => {
+if ($('edRedo')) $('edRedo').addEventListener('click', () => {
   if (!ED.note) return;
   const s = ED.redo.pop();
   if (s) { currentStrokes().push(s); edRender(); }
@@ -7832,11 +7886,11 @@ $('edAddPage').addEventListener('click', () => {
 });
 
 $('edSave').addEventListener('click', () => {
+  var __t = (document.getElementById('edTitle') || {}).value || '';
+  var __title = String(__t).trim();
   closeEditor();
-  toast('یادداشت ذخیره شد');
+  if (__title) { try { mycNoteSaved(__title); } catch (e) { toast('یادداشت ذخیره شد'); } }
 });
-
-$('edClose').addEventListener('click', () => closeEditor());
 
 $('edImport').addEventListener('click', () => $('edFile').click());
 $('edFile').addEventListener('change', function () {
@@ -9197,7 +9251,7 @@ function saveBlobFile(blob, name) {
       fr.onload = () => {
         const b64 = String(fr.result).split(',')[1] || '';
         const ok = AndroidAqsat.saveBase64File(b64, name);
-        if (ok) showWordSaved('Documents/' + name);
+        if (ok) showWordSaved('Documents/MyC/' + name);
         else fallbackBlob(blob, name, path);
       };
       fr.readAsDataURL(blob);
@@ -9565,6 +9619,7 @@ function licDaysLeft(state) {
   const end = state.licensedUntil || (new Date(state.installDate).getTime() + LIC.TRIAL_DAYS * 86400000);
   return Math.ceil((end - Date.now()) / 86400000);
 }
+
 
 
 
@@ -10427,7 +10482,7 @@ function edExport() {
       var name = title + ' ' + (i + 1) + '.jpg';
 
       if (window.AndroidAqsat && AndroidAqsat.saveImage) {
-        try { if (AndroidAqsat.saveImage(name, url)) saved++; } catch (e) { }
+        try { if (AndroidAqsat.saveImage(url, name)) saved++; } catch (e) { }
       } else {
         edDownload(url, name);
         saved++;
@@ -12335,9 +12390,30 @@ try {
     var t = ev.target;
     if (!t) return;
 
-    if (t.closest && t.closest('.st-cat')) setTimeout(addBack, 60);
-    if (t.classList && t.classList.contains('st-back')) setTimeout(addBack, 60);
+    if (t.closest && t.closest('.st-cat')) addBack();
+    if (t.classList && t.classList.contains('st-back')) addBack();
   }, true);
+
+  /* فلش بازگشت هم‌زمان با باز شدن پنل ساخته شود (بدون تأخیر دیداری) */
+  function watchPanes() {
+    try {
+      var dlg = document.getElementById('settingsDlg');
+      if (!dlg || dlg.__backObs) return;
+
+      dlg.__backObs = new MutationObserver(function () { addBack(); });
+      dlg.__backObs.observe(dlg, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+      addBack();
+    } catch (e) { }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t && t.closest && t.closest('.st-cat')) setTimeout(watchPanes, 0);
+  }, true);
+
+  setTimeout(watchPanes, 500);
+  setInterval(watchPanes, 1500);
 })();
 
 /* ================= مرتب‌سازی بخش پشتیبان‌گیری ================= */
@@ -14292,6 +14368,18 @@ window.onAndroidBack = function () {
         '  <button type="button" data-m="day">در یک روز خاص</button>' +
         '</div>' +
         '<div id="rlDP" class="rl-dp"></div>' +
+        '<div class="rl-search">' +
+        '  <select id="rlField" class="rl-field">' +
+        '    <option value="title">عنوان</option>' +
+        '    <option value="note">توضیح</option>' +
+        '    <option value="date">تاریخ</option>' +
+        '    <option value="all">همهٔ فیلدها</option>' +
+        '  </select>' +
+        '  <input id="rlQuery" type="search" placeholder="جستجو…" autocomplete="off">' +
+        '</div>' +
+        '<div class="rl-datesearch" id="rlDateSearch" style="display:none">' +
+        '  <div class="rl-daterow" id="rlDateSearchRow"></div>' +
+        '</div>' +
         '<div class="ev-list" id="rlList"></div>' +
         '<div class="dact"><button type="button" class="primary" id="rlClose">بستن</button></div>' +
         '</form>';
@@ -14342,6 +14430,30 @@ window.onAndroidBack = function () {
         return rj >= from && rj <= to;
       }).sort(function (a, b) { return jdnOf(a) - jdnOf(b); });
 
+      /* فیلتر جستجوی پویا */
+      var fld = document.getElementById('rlField');
+      var qEl = document.getElementById('rlQuery');
+      var field = fld ? fld.value : 'title';
+      var q = qEl ? String(qEl.value || '').trim() : '';
+
+      if (field === 'date') {
+        var dpick = window.__rlDatePick ? window.__rlDatePick() : null;
+        if (dpick) {
+          items = items.filter(function (r) {
+            return r.jy === dpick.jy && r.jm === dpick.jm && r.jd === dpick.jd;
+          });
+        }
+      } else if (q) {
+        var nq = (typeof normDigits === 'function' ? normDigits(q) : q).toLowerCase();
+        items = items.filter(function (r) {
+          var pool = [];
+          if (field === 'title' || field === 'all') pool.push(r.title || '');
+          if (field === 'note' || field === 'all') pool.push(r.note || '');
+          if (field === 'all') pool.push(String(r.amount || ''), String(r.jd), String(r.jm), String(r.jy), r.title || '');
+          return pool.some(function (x) { return String(x).toLowerCase().indexOf(nq) >= 0; });
+        });
+      }
+
       list.textContent = '';
 
       if (!items.length) {
@@ -14391,6 +14503,41 @@ window.onAndroidBack = function () {
         list.appendChild(row);
       });
     }
+
+    /* ---------- جستجوی پویا ---------- */
+    (function () {
+      var fld = dlg.querySelector('#rlField');
+      var qEl = dlg.querySelector('#rlQuery');
+      var dateBox = dlg.querySelector('#rlDateSearch');
+      var dateRowBox = dlg.querySelector('#rlDateSearchRow');
+
+      var dpick = null;
+
+      function ensureDatePick() {
+        if (!dpick && dateRowBox && typeof buildDateRow === 'function') {
+          dpick = buildDateRow(dateRowBox, todayJalali());
+        }
+        return dpick;
+      }
+
+      window.__rlDatePick = function () {
+        try { return ensureDatePick() ? ensureDatePick().get() : null; } catch (e) { return null; }
+      };
+
+      if (fld) {
+        fld.addEventListener('change', function () {
+          var isDate = fld.value === 'date';
+          if (dateBox) dateBox.style.display = isDate ? '' : 'none';
+          if (qEl) { qEl.style.display = isDate ? 'none' : ''; qEl.value = ''; }
+          if (isDate) ensureDatePick();
+          paint();
+        });
+      }
+
+      if (qEl) {
+        qEl.addEventListener('input', function () { paint(); });
+      }
+    })();
 
     seg.querySelectorAll('button').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -14831,9 +14978,15 @@ window.onAndroidBack = function () {
 
   function saveImage(name, dataUrl) {
     try {
-      if (window.AndroidAqsat && AndroidAqsat.saveBase64File) return AndroidAqsat.saveBase64File(name, dataUrl);
-      if (window.AndroidAqsat && AndroidAqsat.saveImage) return AndroidAqsat.saveImage(dataUrl);
+      if (window.AndroidAqsat && AndroidAqsat.saveBase64File) {
+        return AndroidAqsat.saveBase64File(dataUrl, name);
+      }
+
+      if (window.AndroidAqsat && AndroidAqsat.saveImage) {
+        return AndroidAqsat.saveImage(dataUrl, name);
+      }
     } catch (e) { }
+
     return false;
   }
 
@@ -14888,8 +15041,9 @@ window.onAndroidBack = function () {
   function doExport(kind) {
     if (kind === 'txt') {
       var n1 = fileName('txt');
-      saveText(n1, reportText());
-      successDialog('فایل متنی (TXT)', n1);
+      var okTxt = saveText(n1, reportText());
+      if (okTxt) successDialog('فایل متنی (TXT)', n1); else toast('ذخیرهٔ فایل متنی ناموفق بود');
+      try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n1, 'text/plain'); } catch (e) { }
       return;
     }
 
@@ -14898,6 +15052,7 @@ window.onAndroidBack = function () {
         exportSmartReportDocx();
         var n2 = fileName('docx');
         successDialog('فایل ورد (DOCX)', n2);
+      try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n2, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); } catch (e) { }
       } catch (e) { toast('صدور ورد ممکن نشد'); }
       return;
     }
@@ -14911,6 +15066,7 @@ window.onAndroidBack = function () {
         var n3 = fileName('png');
         saveImage(n3, url);
         successDialog('تصویر (PNG)', n3);
+      try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n3, 'image/png'); } catch (e) { }
       } catch (e) { toast('صدور تصویر ممکن نشد'); }
       return;
     }
@@ -14918,8 +15074,9 @@ window.onAndroidBack = function () {
     if (kind === 'pdf') {
       try {
         if (window.AndroidAqsat && typeof AndroidAqsat.printPdf === 'function') {
-          AndroidAqsat.printPdf(fileName('pdf'));
-          successDialog('سند PDF', fileName('pdf'));
+          var okPdf = false;
+          try { okPdf = AndroidAqsat.printPdf(fileName('pdf')); } catch (e) { okPdf = false; }
+          if (okPdf) successDialog('سند PDF', fileName('pdf')); else toast('باز کردن پنجرهٔ چاپ ناموفق بود');
         } else {
           toast('این بخش روی گوشی کار می‌کند');
         }
@@ -16634,3 +16791,253 @@ function lockActive() {
 
   window.openRenewal = function () { window.mycOpenRenewal(); };
 })();
+
+/* ================= خروجی یادداشت: تصویر / PDF / ورد ================= */
+function openNoteExportMenu() {
+  var dlg = document.getElementById('noteExpMenu');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'noteExpMenu';
+    dlg.className = 'exp-menu-dlg';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<h2 class="exp-title">فایل / صادر کردن</h2>' +
+      '<p class="exp-sub">قالب خروجی یادداشت را انتخاب کن</p>' +
+      '<div class="exp-grid">' +
+      '  <button type="button" class="exp-tile" data-nx="img"><span>🖼</span><b>تصویر</b><i>PNG</i></button>' +
+      '  <button type="button" class="exp-tile" data-nx="pdf"><span>📕</span><b>PDF</b><i>سند چاپی</i></button>' +
+      '  <button type="button" class="exp-tile" data-nx="docx"><span>📘</span><b>ورد</b><i>DOCX</i></button>' +
+      '</div>' +
+      '<div class="dact"><button type="button" id="noteExpCancel">انصراف</button></div>' +
+      '</form>';
+
+    document.body.appendChild(dlg);
+    dlg.querySelector('#noteExpCancel').addEventListener('click', function () { dlg.close(); });
+
+    dlg.querySelectorAll('.exp-tile').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var kind = b.dataset.nx;
+        try { dlg.close(); } catch (e) { }
+        setTimeout(function () { exportNoteAs(kind); }, 160);
+      });
+    });
+  }
+
+  if (!dlg.open) dlg.showModal();
+}
+
+function noteAllPages() {
+  var out = [];
+  var note = ED.note;
+  if (!note) return out;
+
+  var pages = note.pages || [];
+
+  pages.forEach(function (pg) {
+    try {
+      var c = document.createElement('canvas');
+      c.width = pg.w;
+      c.height = pg.h;
+
+      var g = c.getContext('2d');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, pg.w, pg.h);
+
+      (pg.strokes || []).forEach(function (s) { try { drawItem(g, s, 1); } catch (e) { } });
+
+      out.push(c.toDataURL('image/png'));
+    } catch (e) { }
+  });
+
+  return out;
+}
+
+function noteFileBase() {
+  var j = todayJalali();
+  var d = new Date();
+  var hh = String(d.getHours()).padStart(2, '0');
+  var mm = String(d.getMinutes()).padStart(2, '0');
+
+  return 'Note ' + j.jy + String(j.jm).padStart(2, '0') + String(j.jd).padStart(2, '0') + ' ' + hh + mm;
+}
+
+function exportNoteAs(kind) {
+  try {
+    var base = noteFileBase();
+    var title = (document.getElementById('edTitle') || {}).value || 'یادداشت';
+    var pages = noteAllPages();
+
+    try { window.__lastPages = pages.slice(); window.__lastBase = base; window.__lastTitle = title; } catch (e) { }
+
+    if (!pages.length) { toast('صفحه‌ای برای صادر کردن نیست'); return; }
+
+    if (kind === 'img') {
+      var okAll = true;
+
+      pages.forEach(function (dataUrl, idx) {
+        var name = base + ' - ' + (idx + 1) + '.png';
+        var ok = saveImage(name, dataUrl);
+        if (!ok) okAll = false;
+      });
+
+      noteSavedBox('تصویر', base, pages.length, okAll);
+
+      try {
+        if (window.AndroidAqsat && AndroidAqsat.openFile) {
+          AndroidAqsat.openFile(base + ' - 1.png', 'image/png');
+        }
+      } catch (e) { }
+      return;
+    }
+
+    if (kind === 'pdf') {
+      /* چاپ همهٔ صفحات پشت سر هم */
+      var host = document.getElementById('notePrintHost');
+
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'notePrintHost';
+        host.style.cssText = 'position:fixed;left:-99999px;top:0;width:794px;background:#fff';
+        document.body.appendChild(host);
+      }
+
+      host.innerHTML = pages.map(function (dataUrl) {
+        return '<div style="page-break-after:always"><img src="' + dataUrl + '" style="width:100%;display:block"></div>';
+      }).join('');
+
+      setTimeout(function () {
+        try {
+          if (window.AndroidAqsat && AndroidAqsat.printPdf) {
+            var okPdf = AndroidAqsat.printPdf(base + '.pdf');
+            noteSavedBox('PDF', base, pages.length, !!okPdf);
+
+            if (okPdf) {
+              setTimeout(function () {
+                try {
+                  if (window.AndroidAqsat && AndroidAqsat.openFile) {
+                    AndroidAqsat.openFile(base + '.pdf', 'application/pdf');
+                  }
+                } catch (e) { }
+              }, 2500);
+            }
+          } else toast('این بخش روی گوشی کار می‌کند');
+        } catch (e) { }
+      }, 400);
+
+      return;
+    }
+
+    if (kind === 'docx') {
+      try {
+        var paras = [
+          wPara('MyC — میعاد ماندگار', { bold: true, size: 32, color: '4F46E5' }),
+          wPara(title, { bold: true, size: 26 }),
+          wPara('تاریخ: ' + base, { size: 18, color: '666666' })
+        ];
+
+        var imgs = pages.map(function (d) { return { data: d }; });
+        var blob = buildDocx({ paragraphs: paras, images: imgs });
+        var name = base + '.docx';
+
+        saveBlobFile(blob, name);
+        noteSavedBox('ورد', base, pages.length, true);
+
+        try {
+          if (window.AndroidAqsat && AndroidAqsat.openFile) {
+            AndroidAqsat.openFile(name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+          }
+        } catch (e) { }
+      } catch (e) { toast('صادر ورد ممکن نشد'); }
+    }
+  } catch (e) { toast('صادر کردن ناموفق بود'); }
+}
+
+function noteSavedBox(kindLabel, base, pagesCount, ok) {
+  try {
+    var dlg = document.getElementById('noteSavedFileDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'noteSavedFileDlg';
+      dlg.className = 'discard-dlg note-saved-dlg';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<div class="dc-hero saved-hero">' +
+        '  <div class="dc-ico" id="nsbIco">✓</div>' +
+        '  <div class="dc-title" id="nsbTitle">ذخیره شد</div>' +
+        '  <div class="dc-sub" id="nsbSub"></div>' +
+        '</div>' +
+        '<div class="dc-body">' +
+        '  <div class="dc-path" id="nsbPath" dir="ltr"></div>' +
+        '  <button type="button" class="dc-btn primary" id="nsbOk">عالی</button>' +
+        '  <button type="button" class="dc-btn" id="nsbEdit">ویرایش روی فایل</button>' +
+        '</div>' +
+        '</form>';
+      document.body.appendChild(dlg);
+    }
+
+    var nm = '';
+    try { nm = userName() || ''; } catch (e) { }
+
+    var t = dlg.querySelector('#nsbTitle');
+    var s = dlg.querySelector('#nsbSub');
+    var path = dlg.querySelector('#nsbPath');
+
+    var ext = kindLabel === 'تصویر' ? ' PNG' : (kindLabel === 'PDF' ? '.pdf' : '.docx');
+
+    if (t) t.textContent = (nm ? nm + ' جان، ' : '') + (ok ? (kindLabel + ' ذخیره شد') : ('ذخیرهٔ ' + kindLabel + ' ناموفق بود'));
+    if (s) s.textContent = pagesCount > 1 ? (fa(pagesCount) + ' صفحه ذخیره شد.') : 'یک صفحه ذخیره شد.';
+    if (path) path.textContent = 'Documents/MyC/' + base + ext;
+
+    dlg.querySelector('#nsbOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+    var editBtn = dlg.querySelector('#nsbEdit');
+
+    if (editBtn) {
+      editBtn.onclick = function () {
+        try { dlg.close(); } catch (e) { }
+        try { mycReeditPages(); } catch (e) { }
+      };
+    }
+
+    if (!dlg.open) dlg.showModal();
+  } catch (e) { }
+}
+
+
+/* ================= ویرایش روی فایل صادرشده ================= */
+function mycReeditPages() {
+  try {
+    var pages = window.__lastPages || [];
+
+    if (!pages.length) { toast('صفحه‌ای برای ویرایش نیست'); return; }
+
+    var note = {
+      id: 'n' + Date.now() + Math.random().toString(36).slice(2, 6),
+      title: (window.__lastTitle || 'یادداشت') + ' — ویرایش',
+      updated: Date.now(),
+      page: { w: 1240, h: 1754 },
+      pages: pages.map(function (d) { return { strokes: [], bg: d }; }),
+      thumb: ''
+    };
+
+    S.d.notes.unshift(note);
+    save();
+
+    ED.note = note;
+    ED.pageIdx = 0;
+
+    var t = document.getElementById('edTitle');
+    if (t) t.value = note.title;
+
+    document.getElementById('editor').classList.remove('hide');
+
+    try { updatePageLbl(); } catch (e) { }
+    try { edRender(); } catch (e) { }
+
+    setTimeout(function () {
+      try { edRender(); } catch (e) { }
+    }, 120);
+  } catch (e) { toast('باز کردن برای ویرایش ممکن نشد'); }
+}

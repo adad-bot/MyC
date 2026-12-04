@@ -254,30 +254,81 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean saveFile(String fileName, String content) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false;
+            String name = (fileName == null || fileName.trim().isEmpty()) ? "MyC-file.txt" : fileName.trim();
 
-            OutputStream out = null;
-            try {
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                values.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+            String mime = "text/plain";
 
-                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                if (uri == null) return false;
+            if (name.toLowerCase().endsWith(".json")) mime = "application/json";
+            else if (name.toLowerCase().endsWith(".txt")) mime = "text/plain";
+            else if (name.toLowerCase().endsWith(".csv")) mime = "text/csv";
+            else if (name.toLowerCase().endsWith(".html")) mime = "text/html";
 
-                out = getContentResolver().openOutputStream(uri);
-                if (out == null) return false;
+            /* ۱) MediaStore (اندروید ۱۰+) */
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                java.io.OutputStream out = null;
 
-                out.write(content.getBytes(StandardCharsets.UTF_8));
-                out.flush();
-                return true;
-            } catch (Exception e) {
-                return false;
-            } finally {
-                if (out != null) {
-                    try { out.close(); } catch (Exception ignored) { }
+                try {
+                    android.content.ContentValues values = new android.content.ContentValues();
+                    values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
+                    values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                            android.os.Environment.DIRECTORY_DOWNLOADS + "/MyC");
+
+                    android.net.Uri uri = getContentResolver().insert(
+                            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+
+                    if (uri != null) {
+                        out = getContentResolver().openOutputStream(uri);
+
+                        if (out != null) {
+                            out.write(content.getBytes("UTF-8"));
+                            out.flush();
+                            return true;
+                        }
+                    }
+                } catch (Throwable t) {
+                    /* می‌رویم سراغ مسیر جایگزین */
+                } finally {
+                    if (out != null) {
+                        try { out.close(); } catch (Throwable ignored) { }
+                    }
                 }
+            }
+
+            /* ۲) مسیر جایگزین: پوشهٔ عمومی Documents/MyC یا حافظهٔ برنامه */
+            try {
+                java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOCUMENTS), "MyC");
+
+                if (!dir.exists()) dir.mkdirs();
+
+                java.io.File f = new java.io.File(dir, name);
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                fos.write(content.getBytes("UTF-8"));
+                fos.flush();
+                fos.close();
+
+                try {
+                    android.media.MediaScannerConnection.scanFile(MainActivity.this,
+                            new String[]{ f.getAbsolutePath() }, null, null);
+                } catch (Throwable t) { }
+
+                return true;
+            } catch (Throwable t) { }
+
+            try {
+                java.io.File dir2 = new java.io.File(getExternalFilesDir(null), "docs");
+                if (!dir2.exists()) dir2.mkdirs();
+
+                java.io.File f2 = new java.io.File(dir2, name);
+                java.io.FileOutputStream fos2 = new java.io.FileOutputStream(f2);
+                fos2.write(content.getBytes("UTF-8"));
+                fos2.flush();
+                fos2.close();
+
+                return true;
+            } catch (Throwable t) {
+                return false;
             }
         }
 
@@ -697,27 +748,153 @@ public class MainActivity extends Activity {
             try {
                 final String fileName = (name == null || name.trim().isEmpty()) ? "MyC-report.pdf" : name.trim();
 
-                android.print.PrintManager pm = (android.print.PrintManager) getSystemService(android.content.Context.PRINT_SERVICE);
-                if (pm == null) return false;
-
-                String job = "MyC-" + System.currentTimeMillis();
-                android.print.PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(job);
-
-                pm.print(job, adapter, new android.print.PrintAttributes.Builder()
-                        .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
-                        .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS)
-                        .build());
-
+                /* چاپ باید روی UI thread اجرا شود */
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        android.widget.Toast.makeText(MainActivity.this, "در پنجرهٔ چاپ، «ذخیره به PDF» را انتخاب کن", android.widget.Toast.LENGTH_LONG).show();
+                        try {
+                            android.print.PrintManager pm = (android.print.PrintManager)
+                                    getSystemService(android.content.Context.PRINT_SERVICE);
+
+                            if (pm == null) {
+                                android.widget.Toast.makeText(MainActivity.this,
+                                        "سرویس چاپ در دسترس نیست", android.widget.Toast.LENGTH_LONG).show();
+                                return;
+                            }
+
+                            String job = "MyC-" + System.currentTimeMillis();
+                            android.print.PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(job);
+
+                            pm.print(job, adapter, new android.print.PrintAttributes.Builder()
+                                    .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
+                                    .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS)
+                                    .build());
+
+                            android.widget.Toast.makeText(MainActivity.this,
+                                    "در پنجرهٔ چاپ، «ذخیره به PDF» را انتخاب کن",
+                                    android.widget.Toast.LENGTH_LONG).show();
+                        } catch (Throwable t) {
+                            try {
+                                android.widget.Toast.makeText(MainActivity.this,
+                                        "باز کردن پنجرهٔ چاپ ناموفق بود", android.widget.Toast.LENGTH_LONG).show();
+                            } catch (Throwable t2) { }
+                        }
                     }
                 });
+
                 return true;
             } catch (Throwable t) {
                 return false;
             }
         }
+        /** باز کردن فایل ذخیره‌شده با برنامهٔ مناسب */
+        @JavascriptInterface
+        public boolean openFile(String fileName, String mime) {
+            try {
+                String name = (fileName == null) ? "" : fileName.trim();
+                if (name.isEmpty()) return false;
+
+                String type = (mime == null || mime.trim().isEmpty()) ? guessMime(name) : mime.trim();
+
+                java.io.File f = null;
+
+                /* ۱) Documents/MyC */
+                try {
+                    java.io.File docs = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                            android.os.Environment.DIRECTORY_DOCUMENTS), "MyC");
+                    java.io.File cand = new java.io.File(docs, name);
+                    if (cand.exists()) f = cand;
+                } catch (Throwable t) { }
+
+                /* ۲) Pictures/MyC */
+                if (f == null) {
+                    try {
+                        java.io.File pics = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                                android.os.Environment.DIRECTORY_PICTURES), "MyC");
+                        java.io.File cand = new java.io.File(pics, name);
+                        if (cand.exists()) f = cand;
+                    } catch (Throwable t) { }
+                }
+
+                /* ۳) Download/MyC */
+                if (f == null) {
+                    try {
+                        java.io.File dl = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                                android.os.Environment.DIRECTORY_DOWNLOADS), "MyC");
+                        java.io.File cand = new java.io.File(dl, name);
+                        if (cand.exists()) f = cand;
+                    } catch (Throwable t) { }
+                }
+
+                /* ۴) Download (root) و Documents (root) — محل ذخیرهٔ PDF چاپی */
+                if (f == null) {
+                    try {
+                        java.io.File dlRoot = android.os.Environment.getExternalStoragePublicDirectory(
+                                android.os.Environment.DIRECTORY_DOWNLOADS);
+                        java.io.File cand = new java.io.File(dlRoot, name);
+                        if (cand.exists()) f = cand;
+                    } catch (Throwable t) { }
+                }
+
+                if (f == null) {
+                    try {
+                        java.io.File docRoot = android.os.Environment.getExternalStoragePublicDirectory(
+                                android.os.Environment.DIRECTORY_DOCUMENTS);
+                        java.io.File cand = new java.io.File(docRoot, name);
+                        if (cand.exists()) f = cand;
+                    } catch (Throwable t) { }
+                }
+
+                if (f == null) return false;
+
+                final Uri uri;
+
+                try {
+                    uri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this,
+                            getPackageName() + ".files", f);
+                } catch (Throwable t) {
+                    return false;
+                }
+
+                final Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, type);
+                i.setClipData(android.content.ClipData.newRawUri(name, uri));
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        try {
+                            MainActivity.this.startActivity(Intent.createChooser(i, "باز کردن فایل"));
+                        } catch (Throwable t) {
+                            try {
+                                android.widget.Toast.makeText(MainActivity.this,
+                                        "برنامه‌ای برای باز کردن این فایل نیست",
+                                        android.widget.Toast.LENGTH_LONG).show();
+                            } catch (Throwable t2) { }
+                        }
+                    }
+                });
+
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
+        private String guessMime(String name) {
+            String n = name.toLowerCase();
+
+            if (n.endsWith(".png")) return "image/png";
+            if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+            if (n.endsWith(".pdf")) return "application/pdf";
+            if (n.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            if (n.endsWith(".txt")) return "text/plain";
+            if (n.endsWith(".json")) return "application/json";
+            if (n.endsWith(".csv")) return "text/csv";
+
+            return "*/*";
+        }
+
         /** اثر انگشت پایدار دستگاه (بدون تاریخ نصب) */
         @JavascriptInterface
         public String fingerprint() {
@@ -1112,20 +1289,65 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean saveBase64File(String base64, String fileName) {
             try {
-                byte[] bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                String name = (fileName == null || fileName.trim().isEmpty()) ? "MyC-file" : fileName.trim();
+                String data = base64 == null ? "" : base64;
+                String mime = "application/octet-stream";
 
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                values.put(MediaStore.MediaColumns.MIME_TYPE,
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+                /* حذف پیشوند data:image/png;base64, */
+                if (data.startsWith("data:")) {
+                    int comma = data.indexOf(',');
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/MyC");
+                    if (comma > 0) {
+                        String meta = data.substring(5, comma);
+
+                        if (meta.contains("image/png")) mime = "image/png";
+                        else if (meta.contains("image/jpeg") || meta.contains("image/jpg")) mime = "image/jpeg";
+                        else if (meta.contains("application/pdf")) mime = "application/pdf";
+                        else if (meta.contains("wordprocessingml")) mime =
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                        else if (meta.contains("text/plain")) mime = "text/plain";
+
+                        data = data.substring(comma + 1);
+                    }
                 }
 
-                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                String low = name.toLowerCase();
+
+                if (low.endsWith(".png")) mime = "image/png";
+                else if (low.endsWith(".jpg") || low.endsWith(".jpeg")) mime = "image/jpeg";
+                else if (low.endsWith(".pdf")) mime = "application/pdf";
+                else if (low.endsWith(".docx")) mime =
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                else if (low.endsWith(".txt")) mime = "text/plain";
+
+                if (!name.contains(".")) {
+                    if (mime.equals("image/png")) name = name + ".png";
+                    else if (mime.equals("image/jpeg")) name = name + ".jpg";
+                    else if (mime.equals("application/pdf")) name = name + ".pdf";
+                    else if (mime.equals("text/plain")) name = name + ".txt";
+                    else name = name + ".docx";
+                }
+
+                byte[] bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
+
+                String folder = mime.startsWith("image/")
+                        ? android.os.Environment.DIRECTORY_PICTURES
+                        : android.os.Environment.DIRECTORY_DOCUMENTS;
+
+                android.content.ContentValues values = new android.content.ContentValues();
+                values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
+
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, folder + "/MyC");
+                }
+
+                android.net.Uri uri = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+
                 if (uri != null) {
                     java.io.OutputStream out = getContentResolver().openOutputStream(uri);
+
                     if (out != null) {
                         out.write(bytes);
                         out.flush();
@@ -1135,14 +1357,24 @@ public class MainActivity extends Activity {
                 }
             } catch (Throwable ignored) { }
 
+            /* مسیر جایگزین */
             try {
+                String fallbackName = (fileName == null || fileName.trim().isEmpty()) ? "MyC-file.png" : fileName.trim();
+                String data2 = base64 == null ? "" : base64;
+
+                int comma2 = data2.indexOf(',');
+
+                if (data2.startsWith("data:") && comma2 > 0) data2 = data2.substring(comma2 + 1);
+
                 java.io.File dir = new java.io.File(getExternalFilesDir(null), "docs");
                 if (!dir.exists()) dir.mkdirs();
-                java.io.File f = new java.io.File(dir, fileName);
+
+                java.io.File f = new java.io.File(dir, fallbackName);
                 java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
-                fos.write(android.util.Base64.decode(base64, android.util.Base64.DEFAULT));
+                fos.write(android.util.Base64.decode(data2, android.util.Base64.DEFAULT));
                 fos.flush();
                 fos.close();
+
                 return true;
             } catch (Throwable t) {
                 return false;
