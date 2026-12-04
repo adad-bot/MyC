@@ -16423,7 +16423,9 @@ function lockActive() {
 
       '  <button type="button" class="rn-make" id="rnMake">' +
       '    <span class="rn-make-ico">📦</span>' +
-      '    <span class="rn-make-txt"><b>ساخت فایل MyCRenew</b><i>بدون هیچ تغییری در فایل، آن را برای پشتیبانی بفرست</i></span>' +
+      '    <span class="rn-make-txt"><b>ساخت فایل تمدید نرم‌افزار (MyCRenew)</b>' +
+      '<i>بدون هیچ تغییری در فایل، آن را برای تمدید به آدرس ایمیل زیر برای تیم پشتیبانی بفرستید.</i>' +
+      '<em dir="ltr">Karaneh.SecTech@mail.ir</em></span>' +
       '  </button>' +
 
       '  <div class="rn-out" id="rnOut" style="display:none">' +
