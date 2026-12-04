@@ -4476,3 +4476,212 @@ dialog.rn-simple, dialog.rn-unified{
   outline:none !important;
 }
 #rnKey2::placeholder{color:#9ca3af !important;opacity:1 !important}
+
+/* ردیف ساعت/دقیقه با برچسب مستقل */
+.rem-time-wrap{display:block;margin-top:8px}
+.rem-time-field{display:flex;flex-direction:column;gap:4px;flex:1;font-size:10.5px;color:var(--muted);font-weight:800}
+.rem-time-field select{width:100%}
+#remTimeRow{display:flex;gap:8px;flex-direction:row}
+
+/* پیام خوش‌آمد: وسط صفحه و شکیل */
+.welcome-toast{
+  top:50% !important;
+  left:50% !important;
+  transform:translate(-50%,-50%) !important;
+  max-width:min(360px, calc(100vw - 48px)) !important;
+  padding:18px 18px 16px !important;
+  border-radius:24px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  text-align:center !important;
+  gap:10px !important;
+  background:
+    radial-gradient(120% 90% at 20% 0%, rgba(255,255,255,.30), transparent 60%),
+    linear-gradient(135deg,var(--brand),var(--brand2)) !important;
+  box-shadow:0 26px 60px rgba(20,16,60,.46), 0 0 0 1px rgba(255,255,255,.18) inset !important;
+  animation:wtCenter .42s cubic-bezier(.2,.85,.25,1.05) both !important;
+}
+.welcome-toast .wt-ico{
+  font-size:30px !important;
+  width:64px;height:64px;border-radius:22px;
+  display:grid;place-items:center;
+  background:rgba(255,255,255,.18);
+  box-shadow:0 0 0 8px rgba(255,255,255,.10);
+  margin-bottom:2px;
+}
+.welcome-toast .wt-txt{
+  font-size:13.5px !important;font-weight:800 !important;
+  line-height:2 !important;text-align:center !important;
+  color:#fff !important;
+}
+.welcome-toast .wt-close{
+  position:static !important;margin-top:4px;
+  padding:9px 22px;border-radius:12px;
+  background:rgba(255,255,255,.20);
+  color:#fff !important;font-weight:900;font-size:11.5px;
+  border:1px solid rgba(255,255,255,.30);
+}
+.welcome-toast.out{animation:wtCenterOut .3s ease both !important}
+@keyframes wtCenter{
+  from{opacity:0;transform:translate(-50%,-50%) scale(.86)}
+  to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes wtCenterOut{
+  from{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  to{opacity:0;transform:translate(-50%,-50%) scale(.92)}
+}
+
+/* ===== خوش‌آمد: کارت پیل‌شکل، بدون مربع ===== */
+.welcome-toast{
+  border-radius:999px !important;
+  padding:14px 22px !important;
+  flex-direction:row !important;
+  flex-wrap:wrap !important;
+  justify-content:center !important;
+  gap:10px !important;
+  max-width:min(340px, calc(100vw - 56px)) !important;
+}
+.welcome-toast .wt-ico{
+  width:auto !important;height:auto !important;
+  border-radius:0 !important;background:transparent !important;
+  box-shadow:none !important;
+  font-size:20px !important;margin:0 !important;
+}
+.welcome-toast .wt-txt{font-size:13px !important;line-height:1.9 !important}
+.welcome-toast .wt-close{
+  padding:6px 14px !important;border-radius:999px !important;
+  font-size:10.5px !important;margin-top:0 !important;
+}
+
+/* ===== استخاره: هدر جمع‌وجور ===== */
+.ns-dlg .ns-hero,
+.nasib-dlg .ns-hero{
+  padding:12px 14px 10px !important;
+  border-radius:20px 20px 0 0 !important;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 92%,#fff),var(--brand2)) !important;
+  box-shadow:none !important;
+}
+.nasib-dlg .ns-ico,.ns-dlg .ns-ico{
+  width:30px !important;height:30px !important;border-radius:10px !important;
+  font-size:14px !important;margin:0 auto 5px !important;
+  background:rgba(255,255,255,.18) !important;box-shadow:none !important;
+}
+.ns-title{font-size:15px !important}
+.nasib-dlg .ns-intro,.ns-dlg .ns-intro{
+  font-size:9.5px !important;line-height:1.9 !important;
+  padding:10px 12px !important;margin:8px 10px 0 !important;
+  max-height:none !important;
+}
+.nasib-dlg .ns-tiles,.ns-dlg .ns-tiles{gap:8px !important;padding:8px 10px 0 !important}
+.nasib-dlg .ns-tile,.ns-dlg .ns-tile{padding:10px 8px !important;border-radius:14px !important}
+.nasib-dlg .ns-tile b{font-size:11px !important}
+.nasib-dlg .ns-tile i{font-size:8.5px !important}
+.nasib-dlg .ns-tile .ns-emoji{font-size:18px !important}
+.nasib-dlg .dact{padding:8px 10px 10px !important}
+
+/* ===== فال حافظ: همان قالب استخاره ===== */
+#falDlg{
+  border:0 !important;border-radius:20px !important;
+  padding:0 !important;width:430px;max-width:calc(100vw - 16px);
+  background:linear-gradient(180deg,#fff,#f8f9ff) !important;
+  box-shadow:0 26px 60px rgba(10,16,40,.45) !important;
+  font-family:inherit;direction:rtl;color:var(--ink);
+}
+#falDlg::backdrop{background:rgba(8,10,16,.6);backdrop-filter:blur(5px)}
+#falDlg form{padding:0 0 10px !important}
+#falDlg h2{
+  margin:0 !important;
+  padding:14px 14px 12px;
+  text-align:center;
+  font-size:15px !important;font-weight:900;color:#fff;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 92%,#fff),var(--brand2));
+  border-radius:20px 20px 0 0;
+}
+#falDlg h2::before{
+  content:'✦';display:block;
+  width:30px;height:30px;line-height:30px;margin:0 auto 5px;
+  border-radius:10px;background:rgba(255,255,255,.18);
+  font-size:14px;text-align:center;
+}
+#falDlg .hint{
+  display:block;margin:10px 12px 0 !important;
+  padding:9px 11px;border-radius:12px;
+  background:color-mix(in srgb,var(--brand) 6%,#fff);
+  border:1px dashed color-mix(in srgb,var(--brand) 24%,transparent);
+  font-size:9.5px !important;line-height:1.9;color:var(--muted);text-align:center;
+}
+#falDlg .fal{
+  margin:8px 12px 0 !important;padding:12px !important;
+  font-size:12.5px !important;line-height:2.1 !important;
+  border-radius:14px;background:#fff;
+  border:1px solid var(--line);
+  max-height:38vh;overflow:auto;
+}
+#falDlg .fal-note{margin:6px 12px 0 !important;font-size:9.5px !important;color:var(--muted);text-align:center}
+#falDlg .dact{padding:8px 12px 0 !important;flex-direction:row-reverse !important}
+#falDlg .dact .primary{flex:1;padding:11px !important;border-radius:13px !important;font-size:11.5px !important}
+#falDlg .dact button:not(.primary){
+  flex:0 0 76px;padding:11px !important;border-radius:13px !important;font-size:11px !important;
+}
+
+/* استخاره: هدر و بدنهٔ جمع‌وجور */
+.ns-head{
+  padding:12px 14px 11px !important;
+  border-radius:20px 20px 0 0 !important;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 92%,#fff),var(--brand2)) !important;
+  box-shadow:none !important;
+}
+.ns-head .ns-ico{
+  width:30px !important;height:30px !important;border-radius:10px !important;
+  font-size:14px !important;margin:0 auto 4px !important;
+  background:rgba(255,255,255,.18) !important;box-shadow:none !important;
+}
+.ns-head .ns-title{font-size:15px !important;margin:0 !important}
+.ns-body{padding:10px 12px 0 !important}
+.ns-p{
+  font-size:9.5px !important;line-height:1.95 !important;
+  margin:0 0 6px !important;
+}
+.ns-grid{gap:8px !important;margin-top:8px !important}
+.ns-tile{padding:10px 8px !important;border-radius:14px !important}
+.ns-tile-ico{font-size:18px !important}
+.ns-tile b{font-size:11px !important}
+.ns-tile i{font-size:8.5px !important}
+
+/* جابجایی ساعت و دقیقه: دقیقه راست، ساعت چپ */
+#remTimeRow{flex-direction:row-reverse !important}
+
+/* برچسب ساعت/دقیقه: وسط بالای منو */
+.rem-time-field{align-items:center !important;text-align:center !important}
+.rem-time-field{display:flex !important;flex-direction:column !important}
+
+label.rem-time-field{
+  text-align:center !important;
+  align-items:stretch !important;
+  width:100% !important;
+  justify-content:flex-start !important;
+}
+label.rem-time-field select{text-align:center !important}
+#remTimeRow > label{flex:1 1 0 !important}
+
+/* برچسب ساعت/دقیقه وسط بالای منو */
+.rem-time-field{display:flex !important;flex-direction:column !important;align-items:stretch !important;flex:1 1 0 !important}
+.rt-lab{
+  display:block !important;width:100% !important;
+  text-align:center !important;
+  font-size:10px !important;font-weight:800 !important;
+  color:var(--muted) !important;
+  margin-bottom:5px;
+}
+#remTimeRow{display:flex !important;flex-direction:row-reverse !important;gap:8px !important}
+#remTimeRow select{width:100% !important;text-align:center !important}
+
+/* دکمهٔ اثر انگشت بالاتر از لوگو/برند */
+#fpBtn{
+  margin-bottom:72px !important;
+  position:relative !important;
+  z-index:2 !important;
+}
+#lock .lock-foot{ bottom:6px !important; z-index:1 !important }
+#lock{padding-bottom:8px !important}

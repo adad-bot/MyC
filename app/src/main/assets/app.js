@@ -404,9 +404,9 @@ function seedDemo(d) {
     }));
   }
 
-  mkLoan('demo-l1', 'وام مسکن', 'بانک ملی', 4500000, 24, -20, 20);
+  mkLoan('demo-l1', 'وام خرید مسکن', 'بانک ملی', 4500000, 24, -20, 20);
   mkLoan('demo-l2', 'قسط خودرو', 'بانک ملت', 3200000, 18, -9, 9);
-  mkLoan('demo-l3', 'وام لوازم خانگی', 'بانک رفاه', 1800000, 12, 1, 0);
+  mkLoan('demo-l3', 'قسط لوازم خانگی', 'بانک رفاه', 1800000, 12, 1, 0);
   mkLoan('demo-l4', 'وام تعمیر خانه', 'بانک مسکن', 2500000, 10, -3, 3);
 
   /* ---------- چک‌ها ---------- */
@@ -670,9 +670,18 @@ function endLock() {
   if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
   render();
 
+  /* اگر اعتبار تمام شده، بلافاصله قفل شود */
+  try {
+    var inf1 = licInfo();
+    if (inf1 && (inf1.expired || inf1.tamper)) {
+      if (window.mycExpiredShield) mycExpiredShield();
+      try { licBlock(); } catch (e) { }
+      return;
+    }
+  } catch (e) { }
+
   try {
     licInit();
-    if (LIC_STATE && !LIC_STATE.trialStart) { LIC_STATE.trialStart = Date.now(); licSave(LIC_STATE); }
   } catch (e) { /* */ }
 
   let inf0 = null;
@@ -2225,7 +2234,7 @@ function reportSubList(type) {
     return [['in', 'چک‌های دریافتی'], ['out', 'چک‌های صادره'], ['past', 'چک‌های تاریخ‌گذشته'], ['all', 'همهٔ چک‌ها']];
   }
   if (type === 'loans') {
-    return [['all', 'همهٔ وام‌ها'], ['open', 'وام‌های جاری'], ['settled', 'وام‌های تسویه‌شده']];
+    return [['all', 'همهٔ قسط/وام‌ها'], ['open', 'قسط/وام‌های جاری'], ['settled', 'قسط/وام‌های تسویه‌شده']];
   }
   if (type === 'accounts') {
     return [['all', 'همه'], ['receivable', 'طلب‌ها'], ['payable', 'بدهی‌ها']];
@@ -5133,7 +5142,7 @@ function renderReminders() {
 
 function renderLoans() {
   useSearch('loan', 'جستجو…', v => { S.loanQuery = v; render(); }, [
-    { v: 'title', t: 'نام وام' },
+    { v: 'title', t: 'نام قسط/وام' },
     { v: 'bank', t: 'بانک' },
     { v: 'amount', t: 'مبلغ' }
   ]);
@@ -5144,7 +5153,7 @@ function renderLoans() {
     onSort: v => { S.loanSort = v; render(); },
     onDir: () => { S.loanDir = -S.loanDir; render(); },
     toggle: true,
-    toggleLabel: 'فقط وام‌های تسویه‌شده',
+    toggleLabel: 'فقط قسط/وام‌های تسویه‌شده',
     toggleValue: S.loanSettled,
     onToggle: v => { S.loanSettled = v; render(); },
     search: false,
@@ -5153,7 +5162,7 @@ function renderLoans() {
 
   if (!S.d.loans.length) {
     const e = el('div', 'empty');
-    e.innerHTML = '<b>وامی ثبت نشده</b>با دکمهٔ + اولین وام را بساز.';
+    e.innerHTML = '<b>قسط/وامی ثبت نشده</b>با دکمهٔ + اولین قسط/وام را بساز.';
     view.appendChild(e);
     return;
   }
@@ -5187,11 +5196,11 @@ function renderLoans() {
   else if (S.loanSort === "bank") loans.sort(sortBy(S.loanDir, l => (info(l).bank.charCodeAt(0) || 0)));
   else loans.sort(sortBy(S.loanDir, l => info(l).startJ));
 
-  view.appendChild(listSum(loans.length, 'وام'));
+  view.appendChild(listSum(loans.length, 'قسط/وام'));
 
   if (!loans.length) {
     const e = el("div", "empty");
-    e.innerHTML = "<b>وامی با این فیلتر نیست</b>فیلتر یا مرتب‌سازی را عوض کن.";
+    e.innerHTML = "<b>قسط/وامی با این فیلتر نیست</b>فیلتر یا مرتب‌سازی را عوض کن.";
     view.appendChild(e);
     return;
   }
@@ -5277,7 +5286,7 @@ function renderLoanDetail() {
   view.appendChild(barsCard);
 
   const btns = el('div', 'row-btns');
-  const bEdit = el('button', 'btn', 'ویرایش وام');
+  const bEdit = el('button', 'btn', 'ویرایش قسط/وام');
   bEdit.addEventListener('click', () => openLoan(loan));
   const bAdd = el('button', 'btn', 'افزودن قسط');
   bAdd.addEventListener('click', () => {
@@ -5286,15 +5295,15 @@ function renderLoanDetail() {
     loan.installments.push({ id: uid(), amount: loan.defaultAmount, jy: d.jy, jm: d.jm, jd: d.jd, paid: false, custom: false });
     save(); render(); toast('قسط اضافه شد');
   });
-  const bDel = el('button', 'btn danger', 'حذف وام');
+  const bDel = el('button', 'btn danger', 'حذف قسط/وام');
   bDel.addEventListener('click', () => {
-    if (!confirm('وام «' + loan.title + '» با همهٔ اقساطش حذف شود؟')) return;
+    if (!confirm('قسط/وام «' + loan.title + '» با همهٔ اقساطش حذف شود؟')) return;
     const idx = S.d.loans.indexOf(loan);
     S.d.loans.splice(idx, 1);
     save();
     S.detailLoan = null;
     render();
-    toast('وام حذف شد', () => { S.d.loans.splice(idx, 0, loan); save(); render(); });
+    toast('قسط/وام حذف شد', () => { S.d.loans.splice(idx, 0, loan); save(); render(); });
   });
   btns.append(bEdit, bAdd, bDel);
   view.appendChild(btns);
@@ -6094,7 +6103,7 @@ function renderSmartReport() {
       const rows = srLoanRows(SR.y, SR.m, isYear, 'all');
       const total = rows.reduce((s2, r) => s2 + r.amount, 0);
 
-      card.appendChild(el('div', 'sr-count', fa(rows.length) + ' وام در این دوره'));
+      card.appendChild(el('div', 'sr-count', fa(rows.length) + ' قسط/وام در این دوره'));
       card.appendChild(el('div', 'sr-total', 'جمع اقساط: ' + money(total)));
 
       const list = el('div', 'ev-list');
@@ -6730,7 +6739,7 @@ $('txAmount').addEventListener('input', () => {
 /* وام */
 function openLoan(loan) {
   S.editLoan = loan ? loan.id : null;
-  $('loanTitle').textContent = loan ? 'ویرایش وام' : 'وام جدید';
+  $('loanTitle').textContent = loan ? 'ویرایش قسط/وام' : 'قسط/وام جدید';
   $('lApplyWrap').classList.toggle('hidden', !loan);
   $('lApplyAll').checked = false;
   $('lTitle').value = loan ? loan.title : '';
@@ -6756,12 +6765,12 @@ $('loanFrm').addEventListener('submit', ev => {
   const amount = Math.round(Number($('lAmount').value));
   const count = clamp(parseInt($('lCount').value, 10) || 1, 1, 360);
   if (!title || !(amount > 0)) {
-    formError('loan', 'برای ثبت وام چه چیزهایی لازم است؟',
-      '۱) عنوان وام (مثلاً وام مسکن)\n' +
+    formError('loan', 'برای ثبت قسط/وام چه چیزهایی لازم است؟',
+      '۱) عنوان قسط/وام (مثلاً قسط خرید یخچال)\n' +
       '۲) مبلغ هر قسط به تومان\n' +
       '۳) تعداد اقساط (۱ تا ۳۶۰)\n' +
       '۴) تاریخ اولین قسط\n\n' +
-      'اگر وام قبلاً شروع شده، تعداد اقساط پرداخت‌شده را هم وارد کن.',
+      'اگر قسط/وام قبلاً شروع شده، تعداد اقساط پرداخت‌شده را هم وارد کن.',
       'عنوان و مبلغ قسط لازم است');
     return;
   }
@@ -6791,7 +6800,7 @@ $('loanFrm').addEventListener('submit', ev => {
       }
       loan.title = title; loan.note = note; loan.defaultAmount = amount;
       loan.installments = paid.concat(next).sort((a, b) => jdnOf(a) - jdnOf(b));
-      save(); $('loanDlg').close(); render(); toast('وام ویرایش شد');
+      save(); $('loanDlg').close(); render(); toast('قسط/وام ویرایش شد');
     }
     return;
   }
@@ -6808,7 +6817,7 @@ $('loanFrm').addEventListener('submit', ev => {
   S.d.loans.push(normalizeLoan({ id: uid(), title: title, note: note, defaultAmount: amount, installments: installments }));
   save(); $('loanDlg').close(); S.oblTab = 'loans'; render();
   toast(paidCount
-    ? 'وام ثبت شد؛ ' + fa(paidCount) + ' قسط پرداخت‌شده و ' + fa(count - paidCount) + ' قسط باقی‌مانده'
+    ? 'قسط/وام ثبت شد؛ ' + fa(paidCount) + ' قسط پرداخت‌شده و ' + fa(count - paidCount) + ' قسط باقی‌مانده'
     : fa(count) + ' قسط ساخته شد');
 });
 
@@ -9603,7 +9612,7 @@ function licInit() {
 
   if (window.__TRIAL_DEMO__ && st && !st.licensedUntil) {
     var want = Date.now() - (LIC.TRIAL_DAYS * 86400000 - 120000);
-    if (!st.trialStart || st.trialStart < want - 60000) {
+    if (!st.trialStart) {
       st.trialStart = want;
       licSave(st);
     }
@@ -13935,7 +13944,7 @@ setTimeout(bkPathLine, 2500);
       t.className = 'welcome-toast';
       t.innerHTML =
         '<span class="wt-ico">✦</span>' +
-        '<span class="wt-txt">' + (nm ? (nm + ' جان، ') : '') + 'به <b>MyC</b> خوش آمدی</span>' +
+        '<span class="wt-txt">' + (nm ? (nm + ' جان، ') : '') + 'به <b>مای سی</b> خوش آمدی</span>' +
         '<button type="button" class="wt-close" aria-label="بستن">×</button>';
 
       document.body.appendChild(t);
@@ -14617,11 +14626,31 @@ window.onAndroidBack = function () {
       if (hLab) hLab.remove();
       if (mLab) mLab.remove();
 
-      host2.appendChild(hSel);
-      host2.appendChild(mSel);
+      var hWrap = document.createElement('div');
+      hWrap.className = 'rem-time-field';
 
-      var wrap = document.createElement('label');
-      wrap.textContent = 'ساعت و دقیقه';
+      var hLab2 = document.createElement('span');
+      hLab2.className = 'rt-lab';
+      hLab2.textContent = 'ساعت';
+
+      hWrap.appendChild(hLab2);
+      hWrap.appendChild(hSel);
+
+      var mWrap = document.createElement('div');
+      mWrap.className = 'rem-time-field';
+
+      var mLab2 = document.createElement('span');
+      mLab2.className = 'rt-lab';
+      mLab2.textContent = 'دقیقه';
+
+      mWrap.appendChild(mLab2);
+      mWrap.appendChild(mSel);
+
+      host2.appendChild(hWrap);
+      host2.appendChild(mWrap);
+
+      var wrap = document.createElement('div');
+      wrap.className = 'rem-time-wrap';
       wrap.appendChild(host2);
 
       var before = document.getElementById('remBefore');

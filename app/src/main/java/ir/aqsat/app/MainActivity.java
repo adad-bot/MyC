@@ -583,7 +583,8 @@ public class MainActivity extends Activity {
                 String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=?";
                 String[] args = { name };
 
-                android.database.Cursor c = getContentResolver().query(collection, projection, sel, args, null);
+                android.database.Cursor c = getContentResolver().query(collection, projection, sel, args,
+                    MediaStore.MediaColumns._ID + " DESC");
                 if (c == null) return "";
 
                 String out = "";

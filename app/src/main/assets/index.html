@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=59">
+<link rel="stylesheet" href="styles.css?v=68">
 <script>
 (function () {
   try {
@@ -164,7 +164,7 @@
   <form id="loanFrm" novalidate>
     <h2 id="loanTitle">قسط/وام جدید</h2>
     <label>عنوان قسط/وام<span class="req">*</span>
-      <input id="lTitle" type="text" maxlength="60" placeholder="مثلاً وام مسکن یا خرید یخچالسکن" required>
+      <input id="lTitle" type="text" maxlength="60" placeholder="مثلاً وام مسکن یا قسط خرید یخچال" required>
     </label>
     <label>مبلغ هر قسط (تومان)<span class="req">*</span>
       <input id="lAmount" type="number" inputmode="numeric" min="1000" step="1000" required>
@@ -174,9 +174,9 @@
       <input id="lCount" type="number" min="1" max="360" value="12" inputmode="numeric" required>
     </label>
     <fieldset><legend>تاریخ اولین قسط<span class="req">*</span></legend><div class="drow" id="dpLoan"></div></fieldset>
-    <label class="hidden" id="lPaidWrap">اقساطی که تا امروز پرداخت کرده‌ای (برای ادامهٔ وام در جریان)
+    <label class="hidden" id="lPaidWrap">اقساطی که تا امروز پرداخت کرده‌ای (برای ادامهٔ قسط/وام در جریان)
       <input id="lPaid" type="number" min="0" max="359" value="0" inputmode="numeric">
-      <span class="hint">اگر وام قبلاً شروع شده، تعداد اقساط پرداخت‌شده را بنویس تا از قسط بعدی ادامه دهد.</span>
+      <span class="hint">اگر قسط/وام قبلاً شروع شده، تعداد اقساط پرداخت‌شده را بنویس تا از قسط بعدی ادامه دهد.</span>
     </label>
     <label>توضیح (اختیاری)
       <input id="lNote" type="text" maxlength="100" placeholder="مثلاً بانک ملت">
@@ -484,7 +484,7 @@
         <option value="7">۷ روز قبل</option>
       </select>
     </label>
-    <label>ساعت یادآوری
+    <label>ساعت
       <select id="remHour"></select>
     </label>
     <label>دقیقه
@@ -637,7 +637,7 @@
       </div>
       <p><b>چه کارهایی میکند؟</b></p>
       <ul>
-        <li><b>اقساط و وام:</b> تعریف وام با مبلغ هر قسط، تعداد و تاریخ؛ ویرایش گروهی؛ مبلغ متفاوت برای هر قسط.</li>
+        <li><b>اقساط و قسط/وام:</b> تعریف قسط/وام با مبلغ هر قسط، تعداد و تاریخ؛ ویرایش گروهی؛ مبلغ متفاوت برای هر قسط.</li>
         <li><b>چک:</b> دریافتی و صادره با شماره، بانک، در وجه، علت، کد ملی، وضعیت و تأیید صیاد.</li>
         <li><b>حسابها:</b> طلب و بدهی با وعدهٔ تسویه.</li>
         <li><b>هزینه و درآمد:</b> ثبت روزانه با دسته، نمودار ۶ ماه و بایگانی ماهانه/سالانه.</li>
@@ -651,7 +651,7 @@
         <li>پایین صفحه چهار بخش: خانه، تراکنشها، تعهدات، گزارش.</li>
         <li>دکمهٔ <b>+</b> در هر بخش، فرم همان بخش را باز میکند.</li>
         <li>در خانه، روی هر دایره بزن تا فهرست همان سررسیدها را ببینی.</li>
-        <li>برای ویرایش یک وام، در «تعهدات ← اقساط» روی وام بزن.</li>
+        <li>برای ویرایش یک قسط/وام، در «تعهدات ← اقساط» روی قسط/وام بزن.</li>
         <li>برای علامت‌زدن پرداخت، در فهرست اقساط روی دایرهٔ کنار هر قسط بزن.</li>
         <li>در تنظیمات: ظاهر روشن/تیره، صدا و روزهای اعلان، تغییر رمز و کد مادر.</li>
         <li>برای یادداشت دست‌نویس: تب «یادداشت» → + → اندازهٔ صفحه را انتخاب کن.</li>
@@ -894,7 +894,7 @@
 <script src="pdf.min.js"></script>
 <script src="occ-data.js"></script>
 <script src="astro-data.js"></script>
-<script src="app.js?v=75"></script>
+<script src="app.js?v=84"></script>
 
 <div id="scrollNav" class="scrollnav hidden">
   <button type="button" id="scrollUp" aria-label="بالا">↑</button>
