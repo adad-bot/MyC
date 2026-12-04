@@ -732,7 +732,7 @@ public class MainActivity extends Activity {
                 zos.close();
 
                 try {
-                    android.media.MediaScannerConnection.scanFile(this,
+                    android.media.MediaScannerConnection.scanFile(MainActivity.this,
                             new String[]{ out.getAbsolutePath() }, null, null);
                 } catch (Throwable t) { }
 
@@ -758,7 +758,7 @@ public class MainActivity extends Activity {
                 String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=?";
                 String[] args = { "MyCRenew.zip" };
 
-                android.database.Cursor c = getContentResolver().query(uri,
+                android.database.Cursor c = MainActivity.this.getContentResolver().query(uri,
                         new String[]{ MediaStore.MediaColumns._ID }, sel, args, null);
 
                 Uri target = null;
@@ -776,7 +776,7 @@ public class MainActivity extends Activity {
                 i.putExtra(Intent.EXTRA_SUBJECT, "تمدید نرم‌افزار MyC");
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-                startActivity(Intent.createChooser(i, "ارسال فایل تمدید"));
+                MainActivity.this.startActivity(Intent.createChooser(i, "ارسال فایل تمدید"));
                 return true;
             } catch (Throwable t) {
                 return false;
