@@ -3118,3 +3118,43 @@ dialog.renew-dlg{
   padding:4px 10px;border-radius:999px;
   background:linear-gradient(135deg,#b45309,#dc2626);
 }
+
+/* ===== فلش بازگشت بزرگ تنظیمات (پایین چپ، بالای بستن) ===== */
+.st-arrow-back{
+  position:sticky;bottom:52px;align-self:flex-start;
+  width:46px;height:46px;border-radius:50%;border:0;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  font-size:30px;font-weight:900;line-height:1;
+  display:grid;place-items:center;
+  box-shadow:0 10px 22px rgba(0,0,0,.22);
+  margin-top:10px;
+}
+.st-arrow-back:active{transform:scale(.94)}
+
+/* ===== فوتر سازنده در تنظیمات ===== */
+.st-maker{
+  margin-top:12px;padding:10px;border-radius:14px;text-align:center;cursor:pointer;
+  border:1px dashed color-mix(in srgb,var(--brand) 30%,transparent);
+  background:color-mix(in srgb,var(--brand) 5%,#fff);
+}
+.st-maker-t{font-size:11.5px;font-weight:900;color:var(--brand)}
+.st-maker-e{font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:.5px}
+
+/* ===== صفحهٔ دربارهٔ ما ===== */
+.maker-dlg{
+  border:0;border-radius:22px;width:400px;max-width:calc(100vw - 20px);
+  background:linear-gradient(180deg,#fff,#f8fafc);font-family:inherit;direction:rtl;color:#111827;
+  box-shadow:0 26px 60px rgba(15,20,40,.38);max-height:88vh;overflow:auto;text-align:center;
+}
+.maker-dlg::backdrop{background:rgba(8,10,16,.62);backdrop-filter:blur(4px)}
+.maker-dlg form{padding:20px 16px}
+.mk-logo{
+  width:62px;height:62px;margin:0 auto 10px;border-radius:18px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-size:26px;font-weight:900;
+  box-shadow:0 10px 24px color-mix(in srgb,var(--brand) 40%,transparent);
+}
+.mk-slogan{font-size:17px;font-weight:900;color:var(--brand);line-height:1.8}
+.mk-name{font-size:12.5px;font-weight:800;margin-top:6px;color:var(--ink)}
+.mk-en{font-size:10.5px;color:var(--muted);letter-spacing:1px;margin-top:2px}
+.mk-body{font-size:11.5px;line-height:2.1;color:#374151;text-align:justify;margin:10px 0}
+.mk-mail{display:inline-block;margin:6px 0 12px;font-size:11.5px;font-weight:900;color:var(--brand);text-decoration:none}

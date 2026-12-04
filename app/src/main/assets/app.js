@@ -695,7 +695,7 @@ function endLock() {
     }
 
     steps.push(function () { try { licWarnIfNeeded(); } catch (e) { } });
-    steps.push(function () { try { backupReminder(); } catch (e) { } });
+    /* یادآوری پشتیبان از پیام‌های اولیه حذف شد */
   }
 
   window.__POPUP_STEPS = steps;
@@ -1127,6 +1127,13 @@ function openRem(r) {
   $('remNote').value = r ? (r.note || '') : '';
   $('remBefore').value = String(r ? (r.daysBefore || 0) : 0);
   $('remSound').checked = r ? r.sound !== false : true;
+
+  try {
+    fillRemTime();
+    var now = new Date();
+    $('remHour').value = String(r && r.hour != null ? r.hour : now.getHours());
+    $('remMinute').value = String(Math.floor((r && r.minute != null ? r.minute : now.getMinutes()) / 5) * 5);
+  } catch (e) { }
   $('remDelete').classList.toggle('hidden', !r);
   $('remDlg').showModal();
   setTimeout(() => $('remTitle').focus(), 80);
@@ -1163,7 +1170,15 @@ $('remFrm').addEventListener('submit', ev => {
   renderCal();
   renderDayRem();
   scheduleNotifications();
-  toast('یادآور ذخیره شد');
+  try {
+    licDialog('یادآوری ثبت شد ✅',
+      '<div class="bk-file">' +
+      '<div class="bk-row"><span>عنوان</span><b>' + (rec.title || '—') + '</b></div>' +
+      '<div class="bk-row"><span>تاریخ</span><b>' + dateLabel(rec) + '</b></div>' +
+      '<div class="bk-row"><span>ساعت</span><b>' + String(rec.hour).padStart(2, '0') + ':' + String(rec.minute).padStart(2, '0') + '</b></div>' +
+      '<div class="bk-row"><span>پیش‌اعلان</span><b>' + (rec.daysBefore ? fa(rec.daysBefore) + ' روز قبل' : 'همان روز') + '</b></div>' +
+      '</div>', [{ t: 'عالی', primary: true }]);
+  } catch (e) { toast('یادآور ذخیره شد'); }
 });
 
 $('remDelete').addEventListener('click', () => {
@@ -6672,7 +6687,23 @@ $('txFrm').addEventListener('submit', ev => {
     S.d.tx.push(rec);
   }
   save(); $('txDlg').close(); render();
-  toast(S.editTx ? 'ویرایش شد' : 'ثبت شد');
+
+  if (!S.editTx) {
+    try {
+      licDialog('تراکنش ثبت شد ✅',
+        '<div class="bk-file">' +
+        '<div class="bk-row"><span>نوع</span><b>' + (type === 'income' ? 'درآمد' : 'هزینه') + '</b></div>' +
+        '<div class="bk-row"><span>عنوان</span><b>' + (rec.cat || '—') + '</b></div>' +
+        '<div class="bk-row"><span>مبلغ</span><b>' + money(amount) + '</b></div>' +
+        '<div class="bk-row"><span>تاریخ</span><b>' + dateLabel(dt) + '</b></div>' +
+        '</div>',
+        [{ t: 'عالی', primary: true }]
+      );
+    } catch (e) { toast('ثبت شد'); }
+  } else {
+    toast('ویرایش شد');
+  }
+
   S.editTx = null;
 });
 
@@ -7120,324 +7151,22 @@ $('fab').addEventListener('click', () => {
 
 function fabAdd() {
   if (S.tab === 'notes') newNote();
-  else if (S.tab === 'tx') openTx(null);
+
+  else if (S.tab === 'tx') {
+    if (S.txFilter === 'income') S.txKind = 'income';
+    else if (S.txFilter === 'expense') S.txKind = 'expense';
+    openTx(null);
+  }
+
   else if (S.tab === 'obl') {
     if (S.oblTab === 'cheques') openCheque(null);
     else if (S.oblTab === 'loans') openLoan(null);
+    else if (S.oblTab === 'rems') openRem(null);
     else openAccount(null);
-  } else if (S.tab === 'report') openTx(null);
+  }
+
+  else if (S.tab === 'report') openTx(null);
   else openTx(null);
-}
-
-$('settingsBtn').addEventListener('click', openSettings);
-
-if ($('renewFooter')) $('renewFooter').addEventListener('click', () => { try { openRenewal(); } catch (e) { } });
-if ($('homeRenew')) $('homeRenew').addEventListener('click', () => { try { openRenewal(); } catch (e) { } });
-
-/* دکمه‌های صفحهٔ تمدید — delegation مستقل از ترتیب DOM */
-document.addEventListener('click', ev => {
-  const t = ev.target;
-  if (!t || !t.id) return;
-
-  if (t.id === 'rnApply') {
-    const err = $('rnErr');
-    err.textContent = '';
-    err.classList.remove('on');
-
-    licApplyKey($('rnKey').value, m => {
-      err.textContent = m;
-      err.classList.add('on');
-    }, () => { });
-    return;
-  }
-
-  if (t.id === 'rnCopy') { licCopyCode(); return; }
-
-  if (t.id === 'rnClose') {
-    try { $('renewDlg').close(); } catch (e) { }
-    return;
-  }
-});
-
-document.addEventListener('keydown', ev => {
-  if (ev.key === 'Enter' && ev.target && ev.target.id === 'rnKey') {
-    ev.preventDefault();
-    const btn = $('rnApply');
-    if (btn) btn.click();
-  }
-});
-
-const ICON_LOCKED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
-const ICON_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.3-2.1"/></svg>';
-
-function renderLockIcon() {
-  const on = S.d.settings.requirePin !== false;
-  $('lockBtn').innerHTML = on ? ICON_LOCKED : ICON_OPEN;
-  $('lockBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
-}
-
-$('lockBtn').addEventListener('click', () => {
-  const on = S.d.settings.requirePin !== false;
-  S.d.settings.requirePin = !on;
-  save();
-  renderLockIcon();
-  toast(on ? 'قفل باز شد — دفعهٔ بعد رمز نمی‌پرسد' : 'قفل شد — دفعهٔ بعد رمز لازم است');});
-
-$('exitYes').addEventListener('click', () => {
-  $('exitDlg').close();
-  try {
-    if (window.AndroidAqsat && window.AndroidAqsat.exitApp) {
-      window.AndroidAqsat.exitApp();
-      return;
-    }
-  } catch (e) { /* */ }
-  toast('برای خروج، دکمهٔ بازگشت گوشی را بزن');
-});
-$('exitNo').addEventListener('click', () => $('exitDlg').close());
-
-window.onAndroidBack = function () {
-  if (!$('editor').classList.contains('hide')) { closeEditor(); return; }
-  const openDlg = document.querySelector('dialog[open]');
-  if (openDlg) { openDlg.close(); return; }
-  if (S.detailLoan) { S.detailLoan = null; render(); return; }
-  if (S.tab !== 'home') { S.tab = 'home'; render(); return; }
-  $('exitDlg').showModal();
-};
-
-/* ---------- ۱۲) تنظیمات ---------- */
-function applySeason() {
-  try {
-    const on = S.d && S.d.settings && S.d.settings.seasonal !== false;
-    if (!on) { document.documentElement.dataset.season = 'off'; return; }
-    const j = d2j(effToday());
-    document.documentElement.dataset.season = seasonOf(j.jm);
-  } catch (e) { /* */ }
-}
-
-function applyTheme() {
-  const pref = (S.d && S.d.settings ? S.d.settings.theme : 'system') || 'system';
-  const sysDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const dark = pref === 'dark' || (pref === 'system' && sysDark);
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  setTimeout(syncSystemBars, 30);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#0d1017' : '#f5f6fa');
-
-  applySeason();
-  if (typeof applyPalette === 'function') applyPalette();
-}
-
-function setThemeSeg(value) {
-  for (const b of $('themeSeg').children) {
-    b.classList.toggle('on', b.dataset.theme === value);
-  }
-}
-
-function openSettings() {
-  const st = S.d.settings;
-  $('soundChk').checked = st.sound !== false;
-
-  const bio = biometricAvailable();
-  $('bioRow').classList.toggle('hidden', !bio);
-  $('bioChk').checked = st.biometric !== false;
-  $('seasonChk').checked = st.seasonal !== false;
-  $('fxChk').checked = st.fx !== false;
-  if ($('sharpChk')) $('sharpChk').checked = st.docSharpen === true;
-  if ($('userName')) $('userName').value = st.name || '';
-  /* اطلاعات تمدید در صفحهٔ تمدید است */
-  if ($('welcomeChk')) $('welcomeChk').checked = st.welcome !== false;
-  if ($('scrollChk')) $('scrollChk').checked = st.scrollHint !== false;
-  if ($('tapHintChk')) $('tapHintChk').checked = st.tapHint !== false;
-  setTapModeUI();
-  renderPaletteGrid();
-  $('chqDays').value = String(st.chqDays);
-  $('genDays').value = String(st.genDays);
-  setThemeSeg(st.theme || 'system');
-  $('fsRange').value = String(st.fontScale || 5);
-  $('fsVal').textContent = fa(st.fontScale || 5);
-  $('backupStatus').textContent = st.lastBackup
-    ? 'آخرین پشتیبان: ' + st.lastBackup
-    : 'آخرین پشتیبان: هنوز انجام نشده';
-  $('settingsDlg').showModal();
-}
-
-$('themeSeg').addEventListener('click', ev => {
-  const b = ev.target.closest('button[data-theme]');
-  if (!b) return;
-  S.d.settings.theme = b.dataset.theme;
-  save();
-  setThemeSeg(b.dataset.theme);
-  applyTheme();
-});
-
-$('fsRange').addEventListener('input', () => {
-  const v = clamp(parseInt($('fsRange').value, 10) || 5, 1, 10);
-  S.d.settings.fontScale = v;
-  $('fsVal').textContent = fa(v);
-  applyFontScale();
-  save();
-});
-
-$('soundChk').addEventListener('change', () => {
-  S.d.settings.sound = $('soundChk').checked;  save(); scheduleNotifications();
-});
-
-$('seasonChk').addEventListener('change', () => {
-  S.d.settings.seasonal = $('seasonChk').checked;
-  save();
-  applySeason();
-  render();
-  toast($('seasonChk').checked ? 'رنگ‌بندی فصلی روشن شد' : 'رنگ‌بندی فصلی خاموش شد');
-});
-
-$('fxChk').addEventListener('change', () => {
-  S.d.settings.fx = $('fxChk').checked;
-  save();
-  render();
-  toast($('fxChk').checked ? 'گرافیک و انیمیشن روشن شد' : 'گرافیک و انیمیشن خاموش شد');
-});
-
-$('tapModeSeg').addEventListener('click', ev => {
-  const b = ev.target.closest('button[data-tap]');
-  if (!b) return;
-
-  S.d.settings.tapMode = b.dataset.tap;
-  save();
-  setTapModeUI();
-  toast(b.dataset.tap === 'single' ? 'منوها با یک کلیک باز می‌شوند' : 'منوها با دو کلیک باز می‌شوند');
-});
-
-$('sharpChk').addEventListener('change', () => {
-  S.d.settings.docSharpen = $('sharpChk').checked;
-  save();
-  toast($('sharpChk').checked ? 'تیزکردن تصویر روشن شد' : 'تیزکردن تصویر خاموش شد');
-});
-
-$('userNameSave').addEventListener('click', () => {
-  const v = ($('userName').value || '').trim();
-  if (v.length < 2) { toast('نام را کامل بنویس'); return; }
-
-  askPinGate('تغییر نام', () => {
-    S.d.settings.name = v;
-    save();
-    render();
-    toast('نام ذخیره شد');
-  });
-});
-
-$('wordPath') && $('wordPath').addEventListener('change', () => {
-  S.d.settings.wordPath = $('wordPath').value.trim() || 'Download/MyC';
-  save();
-  toast('مسیر ذخیرهٔ وورد ذخیره شد');
-});
-
-$('welcomeChk').addEventListener('change', () => {
-  S.d.settings.welcome = $('welcomeChk').checked;
-  save();
-});
-
-$('scrollChk').addEventListener('change', () => {
-  S.d.settings.scrollHint = $('scrollChk').checked;
-  save();
-  updateScrollNav();
-});
-
-$('tapHintChk').addEventListener('change', () => {
-  S.d.settings.tapHint = $('tapHintChk').checked;
-  save();
-});
-
-$('bioChk').addEventListener('change', () => {
-  S.d.settings.biometric = $('bioChk').checked;
-  save();
-  toast($('bioChk').checked ? 'ورود با اثر انگشت روشن شد' : 'ورود با اثر انگشت خاموش شد');
-});
-
-$('chqDays').addEventListener('change', () => {
-  S.d.settings.chqDays = clamp(parseInt($('chqDays').value, 10) || 0, 0, 30);
-  save(); scheduleNotifications();
-});
-
-$('genDays').addEventListener('change', () => {
-  S.d.settings.genDays = clamp(parseInt($('genDays').value, 10) || 0, 0, 30);
-  save(); scheduleNotifications();
-});
-
-$('settingsClose').addEventListener('click', () => $('settingsDlg').close());
-
-/* تغییر رمز */
-let pinChangeMode = 'pin';
-
-function openPinChange(which) {
-  pinChangeMode = which;
-  $('pinTitle').textContent = which === 'master' ? 'تغییر کد مادر' : 'تغییر رمز';
-  $('curWrap').classList.toggle('hidden', false);
-  $('pinCur').value = ''; $('pinNew').value = ''; $('pinNew2').value = '';
-  $('pinDlg').showModal();
-}
-
-$('changePinBtn').addEventListener('click', () => { $('settingsDlg').close(); openPinChange('pin'); });
-$('changeMasterBtn').addEventListener('click', () => { $('settingsDlg').close(); openPinChange('master'); });
-$('pinCancel').addEventListener('click', () => $('pinDlg').close());
-
-$('pinFrm').addEventListener('submit', ev => {
-  ev.preventDefault();
-  const cur = $('pinCur').value.trim();
-  const a = $('pinNew').value.trim();
-  const b = $('pinNew2').value.trim();
-  const st = S.d.settings;
-
-  const okCur = pinChangeMode === 'master' ? hash(cur) === st.masterHash : hash(cur) === st.pinHash;
-  if (!okCur) {
-    $('pinDlg').close();
-    showHelp(
-      pinChangeMode === 'master' ? 'امکان تغییر کد مادر نیست' : 'امکان تغییر رمز نیست',
-      'کد فعلی که وارد کردی درست نیست.\n\n' +
-      'برای تغییر ' + (pinChangeMode === 'master' ? 'کد مادر' : 'رمز') +
-      ' ابتدا باید کد فعلی را دقیق وارد کنی.\n' +
-      'اگر آن را فراموش کرده‌ای، از دکمهٔ «فراموشی رمز» در صفحهٔ قفل و کد مادر استفاده کن.'
-    );
-    return;
-  }
-  if (!/^\d{6}$/.test(a)) { toast('رمز جدید باید ۶ رقم باشد'); return; }
-  if (a !== b) { toast('رمزها یکسان نیستند'); return; }
-
-  if (pinChangeMode === 'master') st.masterHash = hash(a);
-  else st.pinHash = hash(a);
-
-  save();
-  $('pinDlg').close();
-  toast('ذخیره شد');
-});
-
-/* ---------- ۱۳) پشتیبان ---------- */
-const IN_APP = !!(window.AndroidAqsat) || /;\s*wv\)/.test(navigator.userAgent);
-
-function backupPayload() {
-  return JSON.stringify({
-    app: 'myc', v: 3, exportedAt: new Date().toISOString(),
-    data: { loans: S.d.loans, cheques: S.d.cheques, accounts: S.d.accounts, tx: S.d.tx, notes: S.d.notes, reminders: S.d.reminders },
-    settings: { sound: S.d.settings.sound, chqDays: S.d.settings.chqDays, genDays: S.d.settings.genDays }
-  }, null, 2);
-}
-
-function backupName() {
-  const t = todayJalali();
-  return 'MyC-' + t.jy + String(t.jm).padStart(2, '0') + String(t.jd).padStart(2, '0') + '.json';
-}
-
-function nativeSave(name, content) {
-  try {
-    if (window.AndroidAqsat && typeof window.AndroidAqsat.saveFile === 'function') {
-      return window.AndroidAqsat.saveFile(name, content) === true;
-    }
-  } catch (e) { /* */ }
-  return false;
-}
-
-function backupCount() {
-  return (S.d.loans || []).length + (S.d.cheques || []).length + (S.d.accounts || []).length +
-    (S.d.tx || []).length + (S.d.notes || []).length + (S.d.reminders || []).length;
 }
 
 function doBackup() {
@@ -12868,3 +12597,354 @@ function openTodaySheet() {
     window.render = function () { _r.apply(null, arguments); setTimeout(weekBanner, 80); };
   }
 })();
+
+/* ================= اصلاحات نهایی تنظیمات، بنر، پشتیبان اولیه ================= */
+(function () {
+  'use strict';
+
+/* باز کردن تنظیمات — باید پیش از استفاده hoist شود */
+function openSettings() {
+  var dlg = document.getElementById('settingsDlg');
+  if (!dlg) return;
+
+  try {
+    dlg.querySelectorAll('.st-pane').forEach(function (p2) { p2.classList.remove('on'); });
+
+    var menu = dlg.querySelector('#stMenu');
+    var h2 = dlg.querySelector('h2');
+
+    if (menu) menu.style.display = '';
+    if (h2) h2.style.display = '';
+    dlg.scrollTop = 0;
+  } catch (e) { }
+
+  if (!dlg.open) dlg.showModal();
+
+  try { if (window.mycRefreshSettings) window.mycRefreshSettings(); } catch (e) { }
+}
+
+
+  /* ---------- ۱) بنر اعتبار: فقط ≤ ۱۴ روز در بالای صفحه‌ها ---------- */
+  function dayBanner() {
+    try {
+      var hb = document.getElementById('homeLicBanner'); if (hb) hb.remove();
+      var inf = licInfo();
+      var old = document.getElementById('weekBanner');
+      if (old) old.remove();
+
+      var show = inf.expired || inf.daysLeft <= 14;
+      if (!show) return;
+
+      var host = document.querySelector('#view .datecard') || document.querySelector('#view');
+      if (!host) return;
+
+      var b = document.createElement('div');
+      b.id = 'weekBanner';
+      b.className = 'week-banner ' + (inf.expired ? 'bad' : 'warn');
+
+      var title = inf.expired
+        ? 'اعتبار نرم‌افزار تمام شده است'
+        : (inf.daysLeft <= 7 ? 'کمتر از یک هفته تا پایان اعتبار' : 'کمتر از دو هفته تا پایان اعتبار');
+
+      var sub = inf.expired
+        ? 'برای ادامهٔ استفاده، نرم‌افزار را تمدید کنید'
+        : ('این نرم‌افزار تا ' + licEndLabel(inf.end) + ' اعتبار دارد — ' + fa(inf.daysLeft) + ' روز مانده');
+
+      b.innerHTML = '<b>' + title + '</b><span>' + sub + '</span><i>تمدید</i>';
+      b.addEventListener('click', function () { try { openRenewal(); } catch (e) { } });
+
+      if (host.classList && host.classList.contains('datecard')) {
+        host.parentNode.insertBefore(b, host);
+      } else {
+        host.insertBefore(b, host.firstChild);
+      }
+    } catch (e) { }
+  }
+
+  var _render = window.render;
+  if (typeof _render === 'function') {
+    window.render = function () {
+      _render.apply(null, arguments);
+      setTimeout(dayBanner, 70);
+    };
+  }
+
+  /* ---------- ۲) تنظیمات: حذف درباره/سازنده و فوتر جدید ---------- */
+  function cleanSettings() {
+    var dlg = document.getElementById('settingsDlg');
+    if (!dlg) return;
+
+    /* حذف کارت سازنده و «درباره» داخل تنظیمات */
+    dlg.querySelectorAll('.creator, .cr-main, #aboutCard, .about-mini').forEach(function (x) {
+      var p = x.closest('.creator') || x;
+      try { p.remove(); } catch (e) { }
+    });
+
+    /* حذف منوی تمدید از همهٔ پنل‌ها به‌جز پشتیبان‌گیری */
+    dlg.querySelectorAll('.st-pane').forEach(function (pane) {
+      pane.querySelectorAll('#renewFooter, .renew-footer, .rn-guide, .renew-row').forEach(function (x) {
+        x.remove();
+      });
+    });
+
+    /* حذف دکمهٔ شناور «تنظیمات» (متن‌دار) */
+    dlg.querySelectorAll('.st-back-fixed').forEach(function (x) { x.remove(); });
+
+    /* افزودن فلش بازگشت بزرگ در پایین-چپ هر پنل */
+    var pane = dlg.querySelector('.st-pane.on');
+    if (pane && !pane.querySelector('.st-arrow-back')) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'st-arrow-back';
+      b.innerHTML = '‹';
+      b.setAttribute('aria-label', 'بازگشت به تنظیمات');
+
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        dlg.querySelectorAll('.st-pane').forEach(function (p) { p.classList.remove('on'); });
+        var menu = dlg.querySelector('#stMenu');
+        var h2 = dlg.querySelector('h2');
+        if (menu) menu.style.display = '';
+        if (h2) h2.style.display = '';
+        try { dlg.scrollTop = 0; } catch (e) { }
+        b.remove();
+      });
+
+      pane.appendChild(b);
+    }
+
+    /* فوتر سازنده زیر دکمهٔ بستن (یک‌بار) */
+    var form = dlg.querySelector('form');
+    if (form && !form.querySelector('.st-maker')) {
+      var f = document.createElement('div');
+      f.className = 'st-maker';
+      f.innerHTML = '<div class="st-maker-t">گروه فناوری و امنیت کرانه</div>' +
+        '<div class="st-maker-e" dir="ltr">Karaneh Sec Tech</div>';
+
+      f.addEventListener('click', function () { try { showMaker(); } catch (e) { } });
+      form.appendChild(f);
+    }
+  }
+
+  /* صفحهٔ زیبای «دربارهٔ ما» */
+  function showMaker() {
+    var d = document.getElementById('makerDlg');
+
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'makerDlg';
+      d.className = 'maker-dlg';
+      d.innerHTML =
+        '<form method="dialog">' +
+        '<div class="mk-logo">M</div>' +
+        '<div class="mk-slogan">فناوری هوشمند، آیندهٔ امن</div>' +
+        '<div class="mk-name">گروه فناوری و امنیت کرانه</div>' +
+        '<div class="mk-en" dir="ltr">KARANEH SEC TECH</div>' +
+        '<p class="mk-body">ما گروهی از مهندسان نرم‌افزار و امنیت هستیم که ابزارهای کاربردی، امن و زیبا برای زندگی روزمره می‌سازیم. MyC یکی از محصولات ماست؛ دفتر مالی شخصی که داده‌های شما را روی گوشی خودتان نگه می‌دارد و هیچ اطلاعاتی را به سرور نمی‌فرستد.</p>' +
+        '<p class="mk-body">برای پشتیبانی، پیشنهاد یا گزارش مشکل با ما در تماس باشید.</p>' +
+        '<a class="mk-mail" dir="ltr" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>' +
+        '<div class="dact"><button type="button" class="primary" id="mkClose">بستن</button></div>' +
+        '</form>';
+
+      document.body.appendChild(d);
+      d.querySelector('#mkClose').addEventListener('click', function () { d.close(); });
+    }
+
+    d.showModal();
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t) return;
+    if (t.closest && (t.closest('.st-cat') || t.closest('.st-back') || t.closest('#settingsBtn'))) {
+      setTimeout(cleanSettings, 90);
+    }
+  }, true);
+
+  var gear = document.getElementById('settingsBtn');
+  if (gear) gear.addEventListener('click', function () { setTimeout(cleanSettings, 120); });
+
+  /* ---------- ۳) پشتیبان اولیه هنگام نصب ---------- */
+  function initialBackup() {
+    try {
+      if (!S.d.settings.installBackup) {
+        S.d.settings.installBackup = true;
+        save();
+
+        var t = todayJalali();
+        var name = 'Miad-' + t.jy + String(t.jm).padStart(2, '0') + String(t.jd).padStart(2, '0') + '.json';
+
+        var payload = JSON.stringify({ app: 'MyC', at: Date.now(), data: S.d });
+
+        if (window.AndroidAqsat && AndroidAqsat.saveFile) {
+          try { AndroidAqsat.saveFile(name, payload); } catch (e) { }
+        }
+      }
+    } catch (e) { }
+  }
+
+  setTimeout(initialBackup, 4000);
+
+  window.mycRefreshSettings = cleanSettings;
+  window.mycAfterPane = cleanSettings;
+  window.__showMaker = showMaker;
+  window.mycDayBanner = dayBanner;
+})();
+
+/* ================= اتصال مطمئن تنظیمات ================= */
+(function () {
+  'use strict';
+
+  function openSettingsSafe() {
+    var dlg = document.getElementById('settingsDlg');
+    if (!dlg) return;
+
+    try {
+      dlg.querySelectorAll('.st-pane').forEach(function (p) { p.classList.remove('on'); });
+
+      var menu = dlg.querySelector('#stMenu');
+      var h2 = dlg.querySelector('h2');
+
+      if (menu) menu.style.display = '';
+      if (h2) h2.style.display = '';
+      dlg.scrollTop = 0;
+    } catch (e) { }
+
+    if (!dlg.open) dlg.showModal();
+
+    try { if (window.mycRefreshSettings) window.mycRefreshSettings(); } catch (e) { }
+  }
+
+  window.mycOpenSettings = openSettingsSafe;
+  try { window.openSettings = openSettingsSafe; } catch (e) { }
+
+  var gear = document.getElementById('settingsBtn');
+  if (gear) {
+    gear.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      openSettingsSafe();
+    });
+  }
+
+  /* دکمه‌های دسته‌ها */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var cat = t.closest('.st-cat');
+    if (cat) {
+      var dlg = document.getElementById('settingsDlg');
+      if (!dlg) return;
+
+      var name = cat.dataset.cat;
+      dlg.querySelectorAll('.st-pane').forEach(function (p) {
+        p.classList.toggle('on', p.dataset.pane === name);
+      });
+
+      var menu = dlg.querySelector('#stMenu');
+      var h2 = dlg.querySelector('h2');
+      if (menu) menu.style.display = 'none';
+      if (h2) h2.style.display = 'none';
+
+      setTimeout(function () { try { window.mycAfterPane && window.mycAfterPane(); } catch (e) { } }, 60);
+    }
+  }, true);
+})();
+
+/* ---------- توابع بازیابی‌شده ---------- */
+
+function applyTheme() {
+  try {
+    var st = (S && S.d && S.d.settings) ? S.d.settings : {};
+    var th = st.theme || 'light';
+    var root = document.documentElement;
+
+    if (th === 'system') {
+      var dark = false;
+      try { dark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { }
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    } else {
+      root.setAttribute('data-theme', th === 'dark' ? 'dark' : 'light');
+    }
+
+    if (st.palette) root.setAttribute('data-palette', st.palette);
+    else root.removeAttribute('data-palette');
+
+    if (st.fx) root.setAttribute('data-fx', 'on');
+    else root.removeAttribute('data-fx');
+
+    if (st.fontSize) {
+      root.style.setProperty('--fs', String(st.fontSize) + 'px');
+      document.body && (document.body.style.fontSize = String(st.fontSize) + 'px');
+    }
+  } catch (e) { }
+}
+
+/* ---------- توابع بازیابی‌شده (۲) ---------- */
+
+function applySeason() {
+  try {
+    var st = (S && S.d && S.d.settings) ? S.d.settings : {};
+    var card = document.querySelector('#view .datecard');
+    if (!card) return;
+
+    var season = st.season || '';
+    if (!season) {
+      var m = todayJalali().jm;
+      season = (m >= 1 && m <= 3) ? 'spring' : (m >= 4 && m <= 6) ? 'summer' : (m >= 7 && m <= 9) ? 'autumn' : 'winter';
+    }
+
+    card.classList.remove('spring', 'summer', 'autumn', 'winter');
+    card.classList.add(season);
+  } catch (e) { }
+}
+
+function backupPayload() {
+  try {
+    return JSON.stringify({ app: 'MyC', v: 3, at: Date.now(), data: S.d });
+  } catch (e) {
+    return '{}';
+  }
+}
+
+function backupName() {
+  try {
+    var t = todayJalali();
+    return 'MyC-' + t.jy + String(t.jm).padStart(2, '0') + String(t.jd).padStart(2, '0') + '.json';
+  } catch (e) {
+    return 'MyC-backup.json';
+  }
+}
+
+function renderLockIcon() {
+  try {
+    var el2 = document.querySelector('.lock-logo') || document.querySelector('#lock .logo');
+    if (el2) el2.setAttribute('data-lock', '1');
+  } catch (e) { }
+}
+
+/* گزینه‌های ساعت و دقیقهٔ یادآوری */
+function fillRemTime() {
+  var hh = document.getElementById('remHour');
+  var mm = document.getElementById('remMinute');
+  if (!hh || !mm) return;
+
+  if (!hh.options.length) {
+    for (var i = 0; i < 24; i++) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = String(i).padStart(2, '0');
+      hh.appendChild(o);
+    }
+  }
+
+  if (!mm.options.length) {
+    for (var j = 0; j < 60; j += 5) {
+      var p = document.createElement('option');
+      p.value = String(j);
+      p.textContent = String(j).padStart(2, '0');
+      mm.appendChild(p);
+    }
+  }
+}

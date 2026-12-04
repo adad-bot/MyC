@@ -167,9 +167,9 @@
 
 <dialog id="loanDlg">
   <form id="loanFrm" novalidate>
-    <h2 id="loanTitle">وام جدید</h2>
-    <label>عنوان وام<span class="req">*</span>
-      <input id="lTitle" type="text" maxlength="60" placeholder="مثلاً وام مسکن" required>
+    <h2 id="loanTitle">قسط/وام جدید</h2>
+    <label>عنوان قسط/وام<span class="req">*</span>
+      <input id="lTitle" type="text" maxlength="60" placeholder="مثلاً وام مسکن یا خرید یخچالسکن" required>
     </label>
     <label>مبلغ هر قسط (تومان)<span class="req">*</span>
       <input id="lAmount" type="number" inputmode="numeric" min="1000" step="1000" required>
@@ -488,6 +488,12 @@
         <option value="3">۳ روز قبل</option>
         <option value="7">۷ روز قبل</option>
       </select>
+    </label>
+    <label>ساعت یادآوری
+      <select id="remHour"></select>
+    </label>
+    <label>دقیقه
+      <select id="remMinute"></select>
     </label>
     <label class="chk"><input type="checkbox" id="remSound" checked> با صدا (الارم)</label>
     <div class="dact">
