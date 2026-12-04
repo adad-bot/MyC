@@ -16533,16 +16533,24 @@ function lockActive() {
       if (!v) { st.textContent = 'کد را وارد کن'; st.className = 'rn-status'; return; }
 
       try {
-        var r = licApplyKey(v);
-        if (r && r.ok) {
-          st.textContent = 'فعال شد تا ' + licEndLabel(r.end);
-          st.className = 'rn-status ok';
-          if (window.mycExpiredShield) mycExpiredShield();
-        } else {
-          st.textContent = 'کد معتبر نیست';
-          st.className = 'rn-status bad';
-        }
-      } catch (e) { st.textContent = 'کد معتبر نیست'; st.className = 'rn-status bad'; }
+        licApplyKey(v,
+          function (msg) {
+            st.textContent = msg || 'کد معتبر نیست';
+            st.className = 'rn-status bad';
+          },
+          function () {
+            st.textContent = 'فعال شد ✅';
+            st.className = 'rn-status ok';
+
+            try {
+              var sh = document.getElementById('expShield');
+              if (sh) sh.remove();
+            } catch (e) { }
+          });
+      } catch (e) {
+        st.textContent = 'کد معتبر نیست';
+        st.className = 'rn-status bad';
+      }
     });
 
     return d;
