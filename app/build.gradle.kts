@@ -25,6 +25,10 @@ android {
         }
     }
 
+    androidResources {
+        noCompress += listOf("gz")
+    }
+
     buildTypes {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("myc")
