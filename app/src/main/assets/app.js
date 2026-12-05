@@ -17662,7 +17662,7 @@ function mycOcrPage() {
       workerPath: base + 'tesseract-worker.min.js',
       corePath: base + 'tesseract-core-simd.wasm.js',
       langPath: base,
-      gzip: true,
+      gzip: false,
       logger: function (m) {
         try {
           if (!m) return;
