@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>migrate</title></head>
+<body>
+<script>
+window.__MIG = '';
+window.__MIG_READY = false;
+
+(function () {
+  function readAll() {
+    var out = { ls: {}, idb: {} };
+
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        out.ls[k] = localStorage.getItem(k);
+      }
+    } catch (e) { }
+
+    function readStore(db, name) {
+      return new Promise(function (res) {
+        try {
+          var tx = db.transaction(name, 'readonly');
+          var st = tx.objectStore(name);
+          var keysReq = st.getAllKeys();
+          keysReq.onsuccess = function () {
+            var keys = keysReq.result || [];
+            var valsReq = st.getAll();
+            valsReq.onsuccess = function () {
+              res({ keys: keys, vals: valsReq.result || [] });
+            };
+            valsReq.onerror = function () { res({ keys: [], vals: [] }); };
+          };
+          keysReq.onerror = function () { res({ keys: [], vals: [] }); };
+        } catch (e) { res({ keys: [], vals: [] }); }
+      });
+    }
+
+    try {
+      var req = indexedDB.open('myc_db', 1);
+
+      req.onsuccess = function () {
+        var db = req.result;
+        var names = Array.prototype.slice.call(db.objectStoreNames || []);
+
+        Promise.all(names.map(function (n) {
+          return readStore(db, n).then(function (r) { out.idb[n] = r; });
+        })).then(function () {
+          window.__MIG = JSON.stringify(out);
+          window.__MIG_READY = true;
+        }).catch(function () {
+          window.__MIG = JSON.stringify(out);
+          window.__MIG_READY = true;
+        });
+      };
+
+      req.onerror = function () {
+        window.__MIG = JSON.stringify(out);
+        window.__MIG_READY = true;
+      };
+    } catch (e) {
+      window.__MIG = JSON.stringify(out);
+      window.__MIG_READY = true;
+    }
+  }
+
+  readAll();
+})();
+</script>
+</body></html>

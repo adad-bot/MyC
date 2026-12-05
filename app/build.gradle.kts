@@ -46,4 +46,5 @@ dependencies {
     implementation(files("libs/core-3.5.3.jar"))
     implementation("com.google.mlkit:barcode-scanning:17.2.0")
     implementation("androidx.core:core:1.13.1")
+    implementation("androidx.webkit:webkit:1.11.0")
 }

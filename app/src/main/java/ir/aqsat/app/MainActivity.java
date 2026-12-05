@@ -34,6 +34,8 @@ import java.nio.charset.StandardCharsets;
  */
 public class MainActivity extends Activity {
 
+    private String pendingMigrate = null;
+
     private static final int REQ_PICK_FILE = 1001;
     private static final int REQ_NOTIF = 1002;
     private static final int REQ_QR = 1003;
@@ -131,13 +133,145 @@ public class MainActivity extends Activity {
         setContentView(web);
 
         requestPhonePerm();
-        web.loadUrl("file:///android_asset/index.html");
+        /* سرو کردن assets از یک مبدأ https تا Worker و WASM (OCR) کار کنند */
+        try {
+            final androidx.webkit.WebViewAssetLoader assetLoader =
+                    new androidx.webkit.WebViewAssetLoader.Builder()
+                            .addPathHandler("/assets/",
+                                    new androidx.webkit.WebViewAssetLoader.AssetsPathHandler(this))
+                            .build();
+
+            web.setWebViewClient(new android.webkit.WebViewClient() {
+                @Override
+                public android.webkit.WebResourceResponse shouldInterceptRequest(
+                        android.webkit.WebView view, android.webkit.WebResourceRequest request) {
+                    try {
+                        return assetLoader.shouldInterceptRequest(request.getUrl());
+                    } catch (Throwable t) {
+                        return null;
+                    }
+                }
+
+                @Override
+                public void onPageStarted(android.webkit.WebView view, String url,
+                                          android.graphics.Bitmap favicon) {
+                    /* تزریق داده پیش از اجرای اسکریپت‌های برنامه */
+                    applyPendingMigrate(view);
+                }
+            });
+        } catch (Throwable t) { }
+
+        /* مهاجرت داده از origin قدیمی file:// به origin جدید https (یک‌بار) */
+        migrateFromFile(web);
+
+        web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
 
         // اجازهٔ اعلان در اندروید ۱۳ و بالاتر
         // درخواست اعلان فقط یک‌بار؛ بعداً از داخل اپ هم درخواست می‌شود
         askNotificationPermission();
     }
 
+    /* ---------------- مهاجرت داده از file:// به https ---------------- */
+    private void migrateFromFile(final WebView target) {
+        try {
+            final android.content.SharedPreferences sp =
+                    getSharedPreferences("myc_migrate", MODE_PRIVATE);
+
+            if (sp.getBoolean("done_v1", false)) return;
+
+            final WebView tmp = new WebView(this);
+            tmp.getSettings().setJavaScriptEnabled(true);
+            tmp.getSettings().setDomStorageEnabled(true);
+            tmp.getSettings().setDatabaseEnabled(true);
+            tmp.getSettings().setAllowFileAccess(true);
+            tmp.getSettings().setAllowFileAccessFromFileURLs(true);
+            tmp.getSettings().setAllowUniversalAccessFromFileURLs(true);
+
+            tmp.setWebViewClient(new android.webkit.WebViewClient() {
+                private int tries = 0;
+
+                @Override
+                public void onPageFinished(WebView v, String url) {
+                    pollMig(tmp, sp, target, 0);
+                }
+            });
+
+            tmp.loadUrl("file:///android_asset/migrate.html");
+        } catch (Throwable t) { }
+    }
+
+    private void applyPendingMigrate(WebView view) {
+        try {
+            if (pendingMigrate == null || pendingMigrate.length() < 3) return;
+
+            final String payload = pendingMigrate;
+            pendingMigrate = null;
+
+            final String js = "(function(){" +
+                    "try{var d=JSON.parse(" + org.json.JSONObject.quote(payload) + ");" +
+                    "if(d.ls){for(var k in d.ls){try{localStorage.setItem(k,d.ls[k]);}catch(e){}}}" +
+                    "if(d.idb){Object.keys(d.idb).forEach(function(n){" +
+                    "  try{" +
+                    "    var rec=d.idb[n];" +
+                    "    var req=indexedDB.open('myc_db',1);" +
+                    "    req.onupgradeneeded=function(){try{if(!req.result.objectStoreNames.contains(n))req.result.createObjectStore(n);}catch(e){}};" +
+                    "    req.onsuccess=function(){" +
+                    "      try{" +
+                    "        var db=req.result;" +
+                    "        if(!db.objectStoreNames.contains(n)){db.close();return;}" +
+                    "        var tx=db.transaction(n,'readwrite');" +
+                    "        var st=tx.objectStore(n);" +
+                    "        for(var i=0;i<rec.keys.length;i++){try{st.put(rec.vals[i],rec.keys[i]);}catch(e){}}" +
+                    "      }catch(e){}" +
+                    "    };" +
+                    "  }catch(e){}" +
+                    "});}" +
+                    "return 'ok';}catch(e){return 'err';}})();";
+
+            view.post(() -> {
+                try { view.evaluateJavascript(js, null); } catch (Throwable t) { }
+            });
+        } catch (Throwable t) { }
+    }
+    private void pollMig(final WebView tmp, final android.content.SharedPreferences sp,
+                         final WebView target, final int attempt) {
+        if (attempt > 40) {
+            try { sp.edit().putBoolean("done_v1", true).apply(); } catch (Throwable t) { }
+            return;
+        }
+
+        try {
+            tmp.evaluateJavascript("window.__MIG_READY ? window.__MIG : ''", value -> {
+                String data = null;
+
+                try {
+                    if (value != null && value.length() > 2 && !"null".equals(value)) {
+                        data = new org.json.JSONTokener(value).nextValue().toString();
+                    }
+                } catch (Throwable t) { }
+
+                if (data == null || data.length() < 3) {
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                            () -> pollMig(tmp, sp, target, attempt + 1), 250);
+                    return;
+                }
+
+                final String payload = data;
+
+                try {
+                    pendingMigrate = payload;
+                    sp.edit().putBoolean("done_v1", true).apply();
+
+                    /* بارگذاری مجدد تا داده پیش از اجرای اسکریپت‌ها تزریق شود */
+                    target.post(() -> {
+                        try { target.reload(); } catch (Throwable t) { }
+                    });
+                } catch (Throwable t) { }
+            });
+        } catch (Throwable t) {
+            try { sp.edit().putBoolean("done_v1", true).apply(); } catch (Throwable t2) { }
+        }
+    }
     private void askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33) {
             if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {

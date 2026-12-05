@@ -7555,6 +7555,29 @@ function drawStroke(g, s, scale) {
 }
 
 function drawItem(g, s, scale) {
+  /* متن */
+  if (s && s.text != null) {
+    try {
+      var fs2 = Math.max(6, (s.fs || 28) * scale);
+      g.save();
+      g.fillStyle = s.c || '#111827';
+      g.font = (s.bold ? '700 ' : '400 ') + fs2 + 'px sans-serif';
+      g.textBaseline = 'top';
+      g.textAlign = 'right';
+
+      var x0 = (s.x || 60) * scale;
+      var y0 = (s.y || 60) * scale;
+      var lineH = fs2 * 1.7;
+
+      String(s.text).split('\n').forEach(function (line, li) {
+        g.fillText(line, x0, y0 + li * lineH);
+      });
+
+      g.restore();
+    } catch (e) { }
+    return;
+  }
+
   if (!s.shape) { drawStroke(g, s, scale); return; }
 
   const a = { x: s.a.x * scale, y: s.a.y * scale };
@@ -16199,8 +16222,9 @@ window.mycSvcActions = svcResultActions;
         var row = document.createElement('button');
         row.type = 'button';
         row.className = 'aq-item';
+        var __txt = (scope === 'ar') ? (x.ar || '') : (x.fa || '');
         row.innerHTML = '<b>' + x.s.replace('سُورَةُ ', '') + ' — آیهٔ ' + fa(x.n) + '</b>' +
-          '<i>' + (x.fa || '').slice(0, 70) + '…</i>';
+          '<i dir="rtl">' + __txt.slice(0, 70) + '…</i>';
         row.addEventListener('click', function () { jump(x); });
         results.appendChild(row);
       });
@@ -16211,7 +16235,7 @@ window.mycSvcActions = svcResultActions;
       openAll.innerHTML = '<span>مشاهدهٔ همهٔ نتایج</span><b>' + fa(hits.length) + '</b>';
 
       openAll.addEventListener('click', function () {
-        mycQuranResults(hits, jump);
+        mycQuranResults(hits, jump, scope);
       });
 
       results.appendChild(openAll);
@@ -17130,7 +17154,7 @@ try {
 
 
 /* ================= صفحهٔ مجزای نتایج جستجوی قرآن ================= */
-function mycQuranResults(hits, jumpFn) {
+function mycQuranResults(hits, jumpFn, scope) {
   try {
     var dlg = document.getElementById('aqResDlg');
 
@@ -17165,13 +17189,13 @@ function mycQuranResults(hits, jumpFn) {
         var row = document.createElement('button');
         row.type = 'button';
         row.className = 'aqr-item';
+        var __body = (scope === 'ar') ? (x.ar || '') : (x.fa || '');
         row.innerHTML =
           '<span class="aqr-badge">' + fa(x.n) + '</span>' +
           '<span class="aqr-main">' +
           '  <b>' + x.s.replace('سُورَةُ ', '') + '</b>' +
-          '  <i>' + (x.fa || '').slice(0, 90) + '…</i>' +
+          '  <i dir="rtl">' + __body.slice(0, 90) + '…</i>' +
           '</span>';
-
         row.onclick = function () {
           try { dlg.close(); } catch (e) { }
           try { jumpFn(x); } catch (e) { }
@@ -17184,3 +17208,496 @@ function mycQuranResults(hits, jumpFn) {
     if (!dlg.open) dlg.showModal();
   } catch (e) { }
 }
+
+/* انتخاب فوری ابزار با یک لمس (بدون نیاز به دوبار کلیک) */
+(function () {
+  window.__toolInstant = true;
+
+  document.addEventListener('pointerdown', function (ev) {
+    try {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+
+      var btn = t.closest('button[data-tool]');
+      if (btn && btn.classList.contains('tl')) {
+        var name = btn.dataset.tool;
+
+        if (typeof ED !== 'undefined' && ED && ED.note) {
+          ED.tool = name;
+
+          var all = document.querySelectorAll('.ed-tools button[data-tool]');
+          for (var i = 0; i < all.length; i++) {
+            all[i].classList.toggle('on', all[i] === btn);
+          }
+        }
+      }
+
+      var sw = t.closest('button.sw');
+      if (sw && sw.dataset.color) {
+        if (typeof ED !== 'undefined' && ED) ED.color = sw.dataset.color;
+        var sws = document.querySelectorAll('.ed-tools button.sw');
+        for (var j = 0; j < sws.length; j++) sws[j].classList.toggle('on', sws[j] === sw);
+      }
+
+      var wb = t.closest('button[data-width]');
+      if (wb) {
+        if (typeof ED !== 'undefined' && ED) ED.width = parseInt(wb.dataset.width, 10);
+        var wbs = document.querySelectorAll('.ed-tools button[data-width]');
+        for (var k = 0; k < wbs.length; k++) wbs[k].classList.toggle('on', wbs[k] === wb);
+      }
+    } catch (e) { }
+  }, true);
+})();
+/* اطمینان از وجود منوی محدودهٔ جستجوی قرآن */
+(function () {
+  window.__ensureScope = true;
+
+  function ensure() {
+    try {
+      var bar = document.querySelector('#ayahPage2 .aq-searchbar');
+      if (!bar) return;
+
+      if (!bar.querySelector('#aqScope')) {
+        var row = document.createElement('div');
+        row.className = 'aq-row aq-scope-row';
+        row.innerHTML =
+          '<select id="aqScope" class="ap-sel">' +
+          '  <option value="both" selected>هر دو (عربی + فارسی)</option>' +
+          '  <option value="ar">متن عربی</option>' +
+          '  <option value="fa">ترجمهٔ فارسی</option>' +
+          '</select>';
+
+        bar.insertBefore(row, bar.firstChild);
+
+        var s2 = row.querySelector('#aqScope');
+        s2.addEventListener('change', function () {
+          var inp = document.getElementById('aqInput');
+          if (inp) inp.dispatchEvent(new Event('input'));
+        });
+      }
+    } catch (e) { }
+  }
+
+  setInterval(ensure, 900);
+  setTimeout(ensure, 400);
+})();
+
+
+/* ================= اصلاح خودکار تایپ فارسی ================= */
+function fixFa(t) {
+  if (t == null) return '';
+  var s = String(t);
+
+  /* ۱) ی و ک عربی → فارسی */
+  s = s.replace(/\u064A/g, 'ی').replace(/\u0649/g, 'ی').replace(/\u0643/g, 'ک');
+
+  /* ۲) حذف اعراب و علامت‌های اضافی */
+  s = s.replace(/[\u064B-\u0652\u0670\u0653-\u0655\u0640]/g, '');
+  s = s.replace(/[\u06D6-\u06ED]/g, '');
+
+  /* ۳) ارقام عربی → فارسی */
+  s = s.replace(/[\u0660-\u0669]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d.charCodeAt(0) - 0x0660]; });
+
+  /* ۴) فاصله‌های اضافی */
+  s = s.replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').trim();
+
+  /* ۵) نیم‌فاصله: می/نمی + فعل */
+  s = s.replace(/(^|[\s(])می\s+([آ-ی])/g, '$1می‌$2');
+  s = s.replace(/(^|[\s(])نمی\s+([آ-ی])/g, '$1نمی‌$2');
+
+  /* ۶) ها/های جمع */
+  /* ۶) ها/های جمع با نیم‌فاصله */
+  s = s.replace(/([آ-ی])\s+(های|ها)(\s|$)/g, function (m, a, b, c) { return a + '\u200C' + b + c; });
+
+  /* ۷) "ه" به‌جای "هٔ" */
+  return s;
+}
+
+/* اعمال اصلاح روی فیلدهای متنی هنگام خروج از فیلد */
+(function () {
+  window.__faFixBound = true;
+
+  function attach() {
+    try {
+      document.querySelectorAll('input[type="text"], input[type="search"], textarea').forEach(function (el2) {
+        if (el2.dataset.faFix === '1') return;
+        if (el2.id === 'aqInput' || el2.id === 'edTitle') { /* عنوان هم اصلاح می‌شود */ }
+        el2.dataset.faFix = '1';
+
+        el2.addEventListener('blur', function () {
+          try {
+            var before = el2.value;
+            var after = fixFa(before);
+
+            if (after !== before && after) {
+              el2.value = after;
+              el2.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          } catch (e) { }
+        });
+      });
+    } catch (e) { }
+  }
+
+  setInterval(attach, 1200);
+  setTimeout(attach, 600);
+})();
+
+/* ================= حالت متن در ادیتور یادداشت ================= */
+function mycNoteText() {
+  try {
+    var dlg = document.getElementById('noteTextDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'noteTextDlg';
+      dlg.className = 'note-text-dlg';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<div class="nt-hero">' +
+        '  <div class="nt-title">نوشتن متن روی صفحه</div>' +
+        '  <div class="nt-sub">فارسی درست تایپ می‌شود؛ ی/ک عربی و اعراب خودکار اصلاح می‌شوند.</div>' +
+        '</div>' +
+        '<div class="nt-body">' +
+        '  <textarea id="ntArea" placeholder="متن یادداشت را اینجا بنویس…"></textarea>' +
+        '  <div class="nt-row">' +
+        '    <button type="button" class="nt-btn" id="ntFix">اصلاح فارسی</button>' +
+        '    <button type="button" class="nt-btn primary" id="ntInsert">درج روی صفحه</button>' +
+        '  </div>' +
+        '</div>' +
+        '<div class="nt-foot"><button type="button" class="nt-close" id="ntClose">بستن</button></div>' +
+        '</form>';
+
+      document.body.appendChild(dlg);
+
+      dlg.querySelector('#ntClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+      /* اصلاح کامل هنگام خروج از کادر متن */
+      var __area = dlg.querySelector('#ntArea');
+
+      if (__area && __area.dataset.fullFix !== '1') {
+        __area.dataset.fullFix = '1';
+
+        __area.addEventListener('blur', function () {
+          try {
+            var before = __area.value;
+            var after = fixFa(before);
+
+            if (after && after !== before) {
+              __area.value = after;
+              __area.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          } catch (e) { }
+        });
+      }
+
+      dlg.querySelector('#ntFix').onclick = function () {
+        var a = dlg.querySelector('#ntArea');
+        a.value = fixFa(a.value);
+      };
+
+      dlg.querySelector('#ntInsert').onclick = function () {
+        try {
+          var txt = fixFa(dlg.querySelector('#ntArea').value);
+
+          if (!txt) { toast('متنی نوشته نشده'); return; }
+          if (typeof ED === 'undefined' || !ED.note) { toast('یادداشتی باز نیست'); return; }
+
+          var st = ED.note.pages[ED.pageIdx];
+          var maxChars = 46;
+
+          /* شکستن خطوط بلند */
+          var outLines = [];
+
+          txt.split('\n').forEach(function (line) {
+            if (line.length <= maxChars) { outLines.push(line); return; }
+
+            var cur = '';
+
+            line.split(' ').forEach(function (w) {
+              if ((cur + ' ' + w).trim().length > maxChars && cur) { outLines.push(cur); cur = w; }
+              else { cur = (cur ? cur + ' ' : '') + w; }
+            });
+
+            if (cur) outLines.push(cur);
+          });
+
+          st.strokes.push({
+            text: outLines.join('\n'),
+            c: ED.color || '#111827',
+            fs: Math.max(11, Math.round((ED.note.page.w || 420) / 20)),
+            x: (ED.note.page.w || 420) - Math.round((ED.note.page.w || 420) * 0.06),
+            y: 40 + (st.strokes.length % 8) * 34
+          });
+
+          try { save(); } catch (e) { }
+
+          dlg.querySelector('#ntArea').value = '';
+          try { dlg.close(); } catch (e) { }
+          setTimeout(function () { try { edRender(); } catch (e) { } }, 120);
+          toast('متن روی صفحه درج شد');
+        } catch (e) { toast('درج متن ممکن نشد'); }
+      };
+    }
+
+    if (!dlg.open) dlg.showModal();
+  } catch (e) { }
+}
+
+/* دکمهٔ متن در نوار ابزار */
+try {
+  var __ntBtn = document.getElementById('edTextBtn');
+  if (__ntBtn) {
+    __ntBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      mycNoteText();
+    }, true);
+  }
+} catch (e) { }
+
+
+/* ================= اصلاح زندهٔ کاراکترهای فارسی ================= */
+/* فقط تبدیل‌های امن: بدون تغییر طول متن و بدون جابه‌جایی مکان‌نما */
+function fixFaChar(t) {
+  return String(t == null ? '' : t)
+    .replace(/\u064A/g, 'ی')
+    .replace(/\u0649/g, 'ی')
+    .replace(/\u0643/g, 'ک')
+    .replace(/[\u064B-\u0652\u0670\u0653-\u0655]/g, '')
+    .replace(/[\u06D6-\u06ED]/g, '')
+    .replace(/[\u0660-\u0669]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d.charCodeAt(0) - 0x0660]; });
+}
+
+/* اتصال اصلاح زنده به همهٔ فیلدهای متنی */
+(function () {
+  window.__faLiveBound = true;
+
+  function liveFix(el) {
+    try {
+      var before = el.value;
+      if (before == null) return;
+
+      var after = fixFaChar(before);
+      if (after === before) return;
+
+      var caret = el.selectionStart;
+      var distFromEnd = (before.length - (caret == null ? before.length : caret));
+
+      el.value = after;
+
+      try {
+        var pos = Math.max(0, after.length - distFromEnd);
+        el.selectionStart = el.selectionEnd = pos;
+      } catch (e) { }
+    } catch (e) { }
+  }
+
+  function bind(el) {
+    if (!el || el.dataset.faLive === '1') return;
+    el.dataset.faLive = '1';
+
+    el.addEventListener('input', function () {
+      liveFix(el);
+    }, true);
+
+    el.addEventListener('paste', function () {
+      setTimeout(function () { liveFix(el); }, 0);
+    }, true);
+  }
+
+  function scan() {
+    try {
+      document.querySelectorAll('input[type="text"], input[type="search"], input:not([type]), textarea').forEach(bind);
+    } catch (e) { }
+  }
+
+  var mo = null;
+
+  try {
+    mo = new MutationObserver(scan);
+    mo.observe(document.body, { childList: true, subtree: true });
+  } catch (e) { }
+
+  setInterval(scan, 1000);
+  setTimeout(scan, 400);
+})();
+
+
+/* ================= تشخیص متن از تصویر (OCR فارسی) ================= */
+var __ocrWorker = null;
+var __ocrBusy = false;
+
+function mycOcrStatus(msg) {
+  try {
+    var el = document.getElementById('ocrStatus');
+    if (el) el.textContent = msg;
+  } catch (e) { }
+}
+
+function mycOcrPage() {
+  if (__ocrBusy) { toast('در حال تشخیص… کمی صبر کن'); return; }
+  if (typeof ED === 'undefined' || !ED.note) { toast('یادداشتی باز نیست'); return; }
+
+  var canvasEl = document.getElementById('edCanvas') || document.querySelector('#editor canvas');
+  if (!canvasEl) { toast('صفحه‌ای پیدا نشد'); return; }
+
+  __ocrBusy = true;
+
+  var dlg = document.getElementById('ocrDlg');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'ocrDlg';
+    dlg.className = 'note-text-dlg ocr-dlg';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<div class="nt-hero">' +
+      '  <div class="nt-title">تشخیص متن از تصویر</div>' +
+      '  <div class="nt-sub">متن چاپی فارسی خوانده می‌شود؛ دست‌نویس دقت کمتری دارد.</div>' +
+      '</div>' +
+      '<div class="nt-body">' +
+      '  <div class="ocr-status" id="ocrStatus">در حال آماده‌سازی…</div>' +
+      '  <textarea id="ocrText" placeholder="متن تشخیص‌داده‌شده اینجا می‌آید…"></textarea>' +
+      '  <div class="nt-row">' +
+      '    <button type="button" class="nt-btn" id="ocrFix">اصلاح فارسی</button>' +
+      '    <button type="button" class="nt-btn primary" id="ocrInsert">درج روی صفحه</button>' +
+      '  </div>' +
+      '</div>' +
+      '<div class="nt-foot"><button type="button" class="nt-close" id="ocrClose">بستن</button></div>' +
+      '</form>';
+    document.body.appendChild(dlg);
+
+    dlg.querySelector('#ocrClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+    dlg.querySelector('#ocrFix').onclick = function () {
+      var a = dlg.querySelector('#ocrText');
+      a.value = fixFa(a.value);
+    };
+
+    dlg.querySelector('#ocrInsert').onclick = function () {
+      try {
+        var txt = fixFa(dlg.querySelector('#ocrText').value);
+        if (!txt) { toast('متنی برای درج نیست'); return; }
+
+        var st = ED.note.pages[ED.pageIdx];
+        var pw = ED.note.page.w || 420;
+        var maxChars = 40;
+        var outLines = [];
+
+        txt.split('\n').forEach(function (line) {
+          line = line.trim();
+          if (!line) { outLines.push(''); return; }
+          if (line.length <= maxChars) { outLines.push(line); return; }
+          var cur = '';
+          line.split(' ').forEach(function (w) {
+            if ((cur + ' ' + w).trim().length > maxChars && cur) { outLines.push(cur); cur = w; }
+            else { cur = (cur ? cur + ' ' : '') + w; }
+          });
+          if (cur) outLines.push(cur);
+        });
+
+        st.strokes.push({
+          text: outLines.join('\n'),
+          c: ED.color || '#111827',
+          fs: Math.max(11, Math.round(pw / 20)),
+          x: pw - Math.round(pw * 0.06),
+          y: 40 + (st.strokes.length % 8) * 34
+        });
+
+        try { save(); } catch (e) { }
+        setTimeout(function () { try { edRender(); } catch (e) { } }, 120);
+
+        try { dlg.close(); } catch (e) { }
+        toast('متن روی صفحه درج شد');
+      } catch (e) { toast('درج متن ممکن نشد'); }
+    };
+  }
+
+  var statusEl = dlg.querySelector('#ocrStatus');
+  var textEl = dlg.querySelector('#ocrText');
+
+  if (statusEl) statusEl.textContent = 'در حال آماده‌سازی موتور تشخیص…';
+  if (textEl) textEl.value = '';
+
+  if (!dlg.open) dlg.showModal();
+
+  /* تصویر صفحهٔ فعلی */
+  var dataUrl;
+  try {
+    var tmp = document.createElement('canvas');
+    tmp.width = canvasEl.width;
+    tmp.height = canvasEl.height;
+    var tg = tmp.getContext('2d');
+    tg.fillStyle = '#ffffff';
+    tg.fillRect(0, 0, tmp.width, tmp.height);
+    tg.drawImage(canvasEl, 0, 0);
+    dataUrl = tmp.toDataURL('image/png');
+  } catch (e) { __ocrBusy = false; toast('تصویرگیری ناموفق بود'); return; }
+
+  function finish(text) {
+    __ocrBusy = false;
+
+    try {
+      text = String(text || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    } catch (e) { }
+
+    if (!text) {
+      if (statusEl) statusEl.textContent = 'متنی تشخیص داده نشد.';
+      if (textEl) textEl.value = '';
+      toast('متنی تشخیص داده نشد');
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = 'تشخیص انجام شد — ' + fa(text.length) + ' کاراکتر';
+    if (textEl) textEl.value = text;
+  }
+
+  try {
+    if (!window.Tesseract) { __ocrBusy = false; toast('موتور تشخیص بارگذاری نشد'); return; }
+
+    var base = location.pathname.replace(/[^/]*$/, '') + 'ocr/';
+
+    var opts = {
+      workerPath: base + 'tesseract-worker.min.js',
+      corePath: base + 'tesseract-core-simd.wasm.js',
+      langPath: base,
+      logger: function (m) {
+        try {
+          if (!m) return;
+          if (m.status === 'recognizing text') {
+            mycOcrStatus('تشخیص: ' + fa(Math.round((m.progress || 0) * 100)) + '٪');
+          } else if (m.status === 'loading language traineddata') {
+            mycOcrStatus('بارگذاری زبان فارسی…');
+          } else if (m.status === 'initializing api') {
+            mycOcrStatus('آماده‌سازی…');
+          }
+        } catch (e) { }
+      }
+    };
+
+    Tesseract.recognize(dataUrl, 'fas', opts)
+      .then(function (res) {
+        finish(res && res.data ? res.data.text : '');
+      })
+      .catch(function (e) {
+        __ocrBusy = false;
+        if (statusEl) statusEl.textContent = 'خطا در تشخیص';
+        toast('تشخیص متن ناموفق بود');
+      });
+  } catch (e) {
+    __ocrBusy = false;
+    toast('تشخیص متن ممکن نشد');
+  }
+}
+
+try {
+  var __ocrBtn = document.getElementById('edOcrBtn');
+  if (__ocrBtn) {
+    __ocrBtn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      mycOcrPage();
+    }, true);
+  }
+} catch (e) { }
