@@ -5083,3 +5083,232 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
   #notePrintHost img{width:100% !important;display:block !important}
   #notePrintHost div{page-break-after:always !important;break-after:page !important}
 }
+
+/* جستجوی قرآن: منوی محدوده و لیست اسکرول */
+.aq-scope-row{margin-bottom:6px}
+#aqScope{width:100% !important;font-size:11px !important;font-weight:800 !important}
+.aq-results{
+  max-height:38vh !important;
+  overflow-y:auto !important;
+  -webkit-overflow-scrolling:touch !important;
+  padding-right:2px;
+  border-radius:12px;
+}
+.aq-results::-webkit-scrollbar{width:6px}
+.aq-results::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--brand) 40%,transparent);border-radius:8px}
+.aq-count{position:sticky;top:0;background:var(--bg);z-index:2;padding:6px 2px}
+.aq-item{width:100%;text-align:right}
+
+/* پنل حساسیت قلم */
+.tl-press{display:grid !important;place-items:center}
+.press-dlg{
+  border:0 !important;border-radius:20px !important;width:320px;max-width:calc(100vw - 40px);
+  background:#fff;font-family:inherit;direction:rtl;color:var(--ink);
+  box-shadow:0 24px 54px rgba(10,16,40,.45);padding:0 !important;
+}
+.press-dlg::backdrop{background:rgba(8,10,16,.55);backdrop-filter:blur(5px)}
+.press-dlg form{padding:16px}
+.pr-h{font-size:14px;font-weight:900;text-align:center;color:var(--brand)}
+.pr-s{font-size:10px;line-height:1.9;color:var(--muted);text-align:center;margin:6px 0 10px}
+#prRange{width:100%;-webkit-appearance:none;height:6px;border-radius:6px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--brand) 30%,#fff),var(--brand))}
+#prRange::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  background:var(--brand);border:3px solid #fff;box-shadow:0 2px 8px rgba(79,70,229,.4)}
+.pr-val{text-align:center;font-size:12px;font-weight:900;color:var(--brand);margin:8px 0 10px}
+
+/* ===== صفحهٔ مجزای نتایج جستجوی قرآن ===== */
+.aq-openall{
+  width:100%;margin-top:8px;padding:12px;border-radius:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1.5px solid color-mix(in srgb,var(--brand) 26%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 8%,#fff),#fff);
+  color:var(--brand);font-family:inherit;font-size:12px;font-weight:900;
+}
+.aq-openall b{
+  background:var(--brand);color:#fff;border-radius:9px;
+  padding:2px 9px;font-size:11px;
+}
+.aq-openall:active{transform:scale(.98)}
+
+.aq-res-dlg{
+  border:0 !important;border-radius:22px !important;padding:0 !important;
+  width:430px;max-width:calc(100vw - 20px);max-height:88vh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#fff,#f8f9ff) !important;
+  box-shadow:0 28px 64px rgba(10,16,40,.5) !important;
+  font-family:inherit;direction:rtl;color:var(--ink);overflow:hidden;
+}
+.aq-res-dlg::backdrop{background:rgba(8,10,16,.6);backdrop-filter:blur(5px)}
+.aq-res-dlg form{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;padding:0 !important;overflow:hidden}
+.aqr-hero{
+  flex:0 0 auto;padding:16px 14px 14px;text-align:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  border-radius:22px 22px 16px 16px;
+  box-shadow:0 12px 26px color-mix(in srgb,var(--brand) 34%,transparent);
+}
+.aqr-ico{
+  width:44px;height:44px;border-radius:15px;margin:0 auto 6px;
+  display:grid;place-items:center;font-size:19px;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);
+}
+.aqr-title{font-size:15px;font-weight:900;color:#fff}
+.aqr-sub{font-size:10.5px;color:rgba(255,255,255,.9);margin-top:3px}
+
+.aqr-list{
+  flex:1 1 auto;min-height:0;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:10px 12px;display:flex;flex-direction:column;gap:7px;
+}
+.aqr-list::-webkit-scrollbar{width:6px}
+.aqr-list::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--brand) 40%,transparent);border-radius:8px}
+
+.aqr-item{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:right;
+  padding:11px 12px;border-radius:14px;cursor:pointer;
+  border:1px solid var(--line);background:#fff;font-family:inherit;
+}
+.aqr-item:active{background:color-mix(in srgb,var(--brand) 6%,#fff);transform:scale(.99)}
+.aqr-badge{
+  flex:0 0 30px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;font-size:11px;font-weight:900;
+}
+.aqr-main{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.aqr-main b{font-size:11.5px;font-weight:900;color:var(--brand)}
+.aqr-main i{font-size:10px;font-style:normal;color:var(--muted);line-height:1.9;
+  overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+.aqr-foot{flex:0 0 auto;padding:8px 12px 12px}
+.aqr-close{
+  width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);
+  background:#fff;color:var(--muted);font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;
+}
+
+/* آیکن حساسیت قلم: درشت و رنگی */
+.tl-press{display:grid !important;place-items:center;width:38px !important;min-width:38px !important;padding:0 !important}
+.tl-press svg{width:21px !important;height:21px !important;display:block}
+
+/* دکمهٔ بازگشت مثلثی در صفحهٔ نتایج قرآن */
+.aqr-foot{
+  flex:0 0 auto;padding:8px 12px 14px;
+  display:flex;align-items:center;justify-content:flex-start;
+}
+.aqr-back{
+  width:46px;height:46px;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  border:0;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;
+  box-shadow:0 10px 22px color-mix(in srgb,var(--brand) 40%,transparent);
+}
+.aqr-back svg{display:block}
+.aqr-back:active{transform:scale(.94)}
+/* اسکرول تضمین‌شده */
+.aq-res-dlg .aqr-list{min-height:0 !important;flex:1 1 auto !important;overflow-y:auto !important;overscroll-behavior:contain}
+
+/* صفحهٔ نتایج: فلش مثل تنظیمات در بالای چپ + پایین ملایم بدون خط */
+.aq-res-dlg .aqr-hero{position:relative}
+.aq-res-dlg .aqr-foot{
+  position:absolute !important;
+  top:12px; left:12px; bottom:auto; right:auto;
+  padding:0 !important;
+  display:block !important;
+  background:transparent !important;
+  border:0 !important;
+  z-index:5;
+}
+.aq-res-dlg .aqr-back{
+  width:34px;height:34px;border-radius:12px;
+  background:rgba(255,255,255,.18) !important;
+  border:1px solid rgba(255,255,255,.32) !important;
+  box-shadow:none !important;
+  color:#fff !important;
+}
+.aq-res-dlg .aqr-back svg{width:20px;height:20px}
+.aq-res-dlg .aqr-list{
+  border:0 !important;
+  background:linear-gradient(180deg,#fff 0%,#fff 72%,color-mix(in srgb,var(--brand) 6%,#fff) 100%) !important;
+  padding-bottom:18px !important;
+}
+
+/* باکس آیکن حساسیت قلم: هم‌رنگ تم */
+.tl-press{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 16%,#fff),color-mix(in srgb,var(--brand2) 12%,#fff)) !important;
+  border-color:color-mix(in srgb,var(--brand) 26%,transparent) !important;
+  box-shadow:0 6px 14px color-mix(in srgb,var(--brand) 18%,transparent) !important;
+}
+.tl-press:active{transform:scale(.94)}
+.tl-press.on{
+  background:linear-gradient(135deg,var(--brand),var(--brand2)) !important;
+}
+
+/* آیکن قلم: درشت‌تر */
+.tl-pen{display:grid !important;place-items:center}
+.tl-pen svg{display:block;width:22px !important;height:22px !important;color:var(--brand)}
+.ed-tools .tl-pen.on svg{color:var(--brand)}
+
+/* آیکن پاک‌کن رنگی */
+.tl-eraser{display:grid !important;place-items:center}
+.tl-eraser svg{display:block;width:21px !important;height:21px !important}
+
+/* درشت‌تر کردن همهٔ آیکن‌ها به‌جز قلم */
+.ed-tools .tl svg{width:21px !important;height:21px !important}
+.tl-fill svg{width:22px !important;height:22px !important}
+.tl-undo svg{width:20px !important;height:20px !important}
+.tl-eraser svg{width:22px !important;height:22px !important}
+.tl-remind svg{width:22px !important;height:22px !important}
+.tl-press svg{width:22px !important;height:22px !important}
+.tl-w svg{width:20px !important;height:20px !important}
+.tl-zoom svg{width:20px !important;height:20px !important}
+/* آیکن‌های متنی (دست، خط، مستطیل، دایره) */
+.ed-tools .tl[data-tool="pan"],
+.ed-tools .tl[data-tool="line"],
+.ed-tools .tl[data-tool="rect"],
+.ed-tools .tl[data-tool="ellipse"]{font-size:20px !important;line-height:1 !important}
+/* قلم دست‌نخورده */
+.tl-pen svg{width:22px !important;height:22px !important}
+
+/* پاک‌کن: بزرگ‌تر و آینه‌ای */
+.tl-eraser svg{
+  width:25px !important;height:25px !important;
+  transform:scaleX(-1) !important;
+}
+
+/* دکمه‌های پایین ادیتور با آیکن */
+.ed-bbtn{
+  display:inline-flex !important;align-items:center;gap:6px;
+  font-size:11.5px !important;font-weight:900 !important;
+  padding:10px 12px !important;
+}
+.ed-bbtn svg{display:block;flex:0 0 auto}
+.ed-bbtn span{white-space:nowrap}
+
+/* نوار پایین ادیتور: آیکن و متن درشت‌تر */
+.ed-bottom{gap:8px !important;padding:8px 10px !important}
+.ed-bbtn{
+  padding:12px 14px !important;
+  font-size:13px !important;
+  gap:8px !important;
+  border-radius:14px !important;
+}
+.ed-bbtn svg{width:22px !important;height:22px !important}
+.ed-bbtn span{font-size:13px !important}
+
+/* شمارهٔ صفحه */
+#edPageLbl{
+  font-size:14px !important;
+  font-weight:900 !important;
+  color:var(--ink) !important;
+  min-width:56px;
+  text-align:center;
+}
+
+/* فلش‌های صفحه قبل/بعد */
+#edPrev, #edNext{
+  font-size:20px !important;
+  font-weight:900 !important;
+  width:42px !important;height:42px !important;
+  display:grid !important;place-items:center;
+  padding:0 !important;
+  border-radius:13px !important;
+}

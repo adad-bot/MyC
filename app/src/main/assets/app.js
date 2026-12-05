@@ -699,11 +699,17 @@ function endLock() {
       steps.push(function () { try { askName(true); } catch (e) { } });
     }
 
-    if (S.d.settings && !S.d.settings.onboarded) {
-      steps.push(function () { try { showOnboarding(); } catch (e) { } });
-    } else {
-      steps.push(function () { try { licWelcome(); } catch (e) { } });
-    }
+      /* در نخستین اجرا پیام خوش‌آمد نمایش داده نمی‌شود */
+      var __firstRun = false;
+
+      try {
+        if (inf0 && inf0.state) {
+          __firstRun = !inf0.state.welcomed;
+          if (__firstRun) { inf0.state.welcomed = true; licSave(inf0.state); }
+        }
+      } catch (e) { }
+
+      if (!__firstRun) { steps.push(function () { try { licWelcome(); } catch (e) { } }); }
 
     steps.push(function () { try { licWarnIfNeeded(); } catch (e) { } });
     steps.push(function () { try { notifPromptAfterUnlock(); } catch (e) { } });
@@ -7697,7 +7703,7 @@ function evPoint(ev) {
   const x = (ev.clientX - r.left) / r.width * ED.note.page.w;
   const y = (ev.clientY - r.top) / r.height * ED.note.page.h;
   const pr = (ev.pointerType === 'pen' && ev.pressure > 0) ? ev.pressure : 0.5;
-  return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w: Math.round(ED.width * (0.55 + pr) * 10) / 10 };
+  var __sens = (ED.pressSens == null ? 0.55 : ED.pressSens); return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w: Math.round(ED.width * (1 - __sens * (1 - pr) * 2) * 10) / 10 };
 }
 
 canvas.addEventListener('pointerdown', ev => {
@@ -16083,6 +16089,13 @@ window.mycSvcActions = svcResultActions;
     box.className = 'aq-searchbar';
 
     box.innerHTML =
+      '<div class="aq-row aq-scope-row">' +
+      '  <select id="aqScope" class="ap-sel">' +
+      '    <option value="both" selected>هر دو (عربی + فارسی)</option>' +
+      '    <option value="ar">متن عربی</option>' +
+      '    <option value="fa">ترجمهٔ فارسی</option>' +
+      '  </select>' +
+      '</div>' +
       '<div class="aq-row">' +
       '  <input id="aqInput" type="search" placeholder="جستجوی کلمه در قرآن…" autocomplete="off">' +
       '</div>' +
@@ -16155,11 +16168,21 @@ window.mycSvcActions = svcResultActions;
 
       if (!q && !s && !a) return;
 
+      var scopeEl = box.querySelector('#aqScope');
+      var scope = scopeEl ? scopeEl.value : 'both';
+
       var hits = list().filter(function (x) {
         if (s && x.s !== s) return false;
         if (a && String(x.n) !== a) return false;
         if (!q) return true;
-        return norm(x.ar).indexOf(q) >= 0 || norm(x.fa).indexOf(q) >= 0;
+
+        var inAr = norm(x.ar).indexOf(q) >= 0;
+        var inFa = norm(x.fa).indexOf(q) >= 0;
+
+        if (scope === 'ar') return inAr;
+        if (scope === 'fa') return inFa;
+
+        return inAr || inFa;
       });
 
       if (!hits.length) {
@@ -16169,28 +16192,35 @@ window.mycSvcActions = svcResultActions;
 
       var head = document.createElement('div');
       head.className = 'aq-count';
-      head.textContent = hits.length + ' نتیجه';
+      head.textContent = fa(hits.length) + ' نتیجه پیدا شد';
       results.appendChild(head);
 
-      hits.slice(0, 40).forEach(function (x) {
+      hits.slice(0, 3).forEach(function (x) {
         var row = document.createElement('button');
         row.type = 'button';
         row.className = 'aq-item';
-        row.innerHTML = '<b>' + x.s.replace('سُورَةُ ', '') + ' — آیهٔ ' + x.n + '</b>' +
-          '<i>' + (x.fa || '').slice(0, 80) + '…</i>';
+        row.innerHTML = '<b>' + x.s.replace('سُورَةُ ', '') + ' — آیهٔ ' + fa(x.n) + '</b>' +
+          '<i>' + (x.fa || '').slice(0, 70) + '…</i>';
         row.addEventListener('click', function () { jump(x); });
         results.appendChild(row);
       });
 
-      if (hits.length > 40) {
-        var more = document.createElement('div');
-        more.className = 'aq-more';
-        more.textContent = 'و ' + (hits.length - 40) + ' نتیجهٔ دیگر…';
-        results.appendChild(more);
-      }
+      var openAll = document.createElement('button');
+      openAll.type = 'button';
+      openAll.className = 'aq-openall';
+      openAll.innerHTML = '<span>مشاهدهٔ همهٔ نتایج</span><b>' + fa(hits.length) + '</b>';
+
+      openAll.addEventListener('click', function () {
+        mycQuranResults(hits, jump);
+      });
+
+      results.appendChild(openAll);
     }
 
     ayah.addEventListener('change', render);
+
+    var scopeSel = box.querySelector('#aqScope');
+    if (scopeSel) scopeSel.addEventListener('change', render);
 
     /* ناپدید شدن فلش با نگه‌داشتن انگشت */
     var back = d.querySelector('#apBack2');
@@ -17040,4 +17070,117 @@ function mycReeditPages() {
       try { edRender(); } catch (e) { }
     }, 120);
   } catch (e) { toast('باز کردن برای ویرایش ممکن نشد'); }
+}
+
+/* ================= حساسیت فشار قلم در یادداشت ================= */
+function mycPressurePanel() {
+  try {
+    var dlg = document.getElementById('pressDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'pressDlg';
+      dlg.className = 'press-dlg';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<div class="pr-h">حساسیت فشار قلم</div>' +
+        '<p class="pr-s">هرچه بیشتر باشد، فشار دست خط را نازک‌تر یا کلفت‌تر می‌کند.</p>' +
+        '<input type="range" id="prRange" min="0" max="100" step="5">' +
+        '<div class="pr-val" id="prVal">۵۵٪</div>' +
+        '<div class="dact"><button type="button" class="primary" id="prOk">تأیید</button></div>' +
+        '</form>';
+      document.body.appendChild(dlg);
+    }
+
+    var range = dlg.querySelector('#prRange');
+    var val = dlg.querySelector('#prVal');
+
+    var cur = (typeof ED !== 'undefined' && ED.pressSens != null) ? ED.pressSens : 0.55;
+
+    range.value = String(Math.round(cur * 100));
+    val.textContent = fa(Math.round(cur * 100)) + '٪';
+
+    range.oninput = function () {
+      var v = Number(range.value) / 100;
+      if (typeof ED !== 'undefined') ED.pressSens = v;
+      try { localStorage.setItem('myc_press_sens', String(v)); } catch (e) { }
+      val.textContent = fa(Math.round(v * 100)) + '٪';
+    };
+
+    dlg.querySelector('#prOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+    if (!dlg.open) dlg.showModal();
+  } catch (e) { }
+}
+
+try {
+  var pb = document.getElementById('edPressure');
+  if (pb) {
+    pb.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      mycPressurePanel();
+    }, true);
+  }
+
+  var stored = 0.55;
+  try { stored = Number(localStorage.getItem('myc_press_sens') || '0.55'); } catch (e) { }
+  if (isFinite(stored)) { /* در ED بعد از شروع ادیتور اعمال می‌شود */ window.__pressSens = stored; }
+} catch (e) { }
+
+
+/* ================= صفحهٔ مجزای نتایج جستجوی قرآن ================= */
+function mycQuranResults(hits, jumpFn) {
+  try {
+    var dlg = document.getElementById('aqResDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'aqResDlg';
+      dlg.className = 'aq-res-dlg';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<div class="aqr-hero">' +
+        '  <div class="aqr-ico">🔍</div>' +
+        '  <div class="aqr-title">نتایج جستجو</div>' +
+        '  <div class="aqr-sub" id="aqrSub"></div>' +
+        '</div>' +
+        '<div class="aqr-list" id="aqrList"></div>' +
+        '<div class="aqr-foot"><button type="button" class="aqr-back" id="aqrClose" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button></div>' +
+        '</form>';
+
+      document.body.appendChild(dlg);
+      dlg.querySelector('#aqrClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+    }
+
+    var sub = dlg.querySelector('#aqrSub');
+    var list = dlg.querySelector('#aqrList');
+
+    if (sub) sub.textContent = fa(hits.length) + ' آیه پیدا شد — یکی را انتخاب کن';
+
+    if (list) {
+      list.innerHTML = '';
+
+      hits.forEach(function (x) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'aqr-item';
+        row.innerHTML =
+          '<span class="aqr-badge">' + fa(x.n) + '</span>' +
+          '<span class="aqr-main">' +
+          '  <b>' + x.s.replace('سُورَةُ ', '') + '</b>' +
+          '  <i>' + (x.fa || '').slice(0, 90) + '…</i>' +
+          '</span>';
+
+        row.onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          try { jumpFn(x); } catch (e) { }
+        };
+
+        list.appendChild(row);
+      });
+    }
+
+    if (!dlg.open) dlg.showModal();
+  } catch (e) { }
 }
