@@ -3525,6 +3525,21 @@ try {
 function renderCal() {
   $('calTitle').textContent = MONTHS[calM - 1] + ' ' + fa(calY);
 
+  /* نام ماه قبل و بعد در دو باکس کناری */
+  try {
+    var pm = calM - 1, py = calY;
+    if (pm < 1) { pm = 12; py = calY - 1; }
+
+    var nm = calM + 1, ny = calY;
+    if (nm > 12) { nm = 1; ny = calY + 1; }
+
+    var pe = $('calPrevName');
+    var ne = $('calNextName');
+
+    if (pe) pe.textContent = MONTHS[pm - 1] + ' ' + fa(py);
+    if (ne) ne.textContent = MONTHS[nm - 1] + ' ' + fa(ny);
+  } catch (e) { }
+
   const wk = $('calWeek');
   if (!wk.children.length) {
     for (const n of WEEK_NAMES) {
