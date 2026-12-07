@@ -1004,9 +1004,10 @@ function dueItems() {
 }
 
 function bucketOf(days) {
-  if (days <= 1) return 'red';
-  if (days <= 3) return 'yellow';
-  if (days <= 5) return 'orange';
+  if (days <= 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days <= 3) return 'd23';
+  if (days <= 5) return 'd45';
   return null;
 }
 
@@ -4696,22 +4697,31 @@ function updateFloatNav() {
 
 function renderRings() {
   const items = dueItems();
-  const counts = { red: 0, yellow: 0, orange: 0 };
+  const counts = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
+
   for (const x of items) {
     const b = bucketOf(x.days);
     if (b) counts[b] += 1;
   }
-  const total = counts.red + counts.yellow + counts.orange;
+
+  const total = counts.today + counts.tomorrow + counts.d23 + counts.d45;
   const rings = $('rings');
   if (rings) rings.classList.toggle('hide', total === 0);
 }
 
 function ringRow(label, cls) {
-  const wrap = el('div', 'ring ' + cls);
-  const dot = el('div', 'dot');
-  const lbl = el('div', 'lbl', label);
-  wrap.append(dot, lbl);
-  return { wrap, dot };
+  const wrap = el('button', 'ring ' + cls);
+  wrap.type = 'button';
+
+  const circle = el('span', 'ring-circle');
+  const hole = el('span', 'ring-hole');
+  circle.appendChild(hole);
+
+  const lbl = el('span', 'ring-label', label);
+
+  wrap.append(circle, lbl);
+
+  return { wrap: wrap, circle: circle, lbl: lbl };
 }
 
 function buildRings() {
@@ -4719,33 +4729,38 @@ function buildRings() {
   box.id = 'rings';
 
   const items = dueItems();
-  const counts = { red: 0, yellow: 0, orange: 0 };
+  const counts = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
+
   for (const x of items) {
     const b = bucketOf(x.days);
     if (b) counts[b] += 1;
   }
 
   const defs = [
-    ['red', 'red', 'فردا، امروز و گذشته'],
-    ['yellow', 'yellow', '۲ تا ۳ روز آینده'],
-    ['orange', 'orange', '۴ تا ۵ روز آینده']
+    ['today', 'today', 'امروز'],
+    ['tomorrow', 'tomorrow', 'فردا'],
+    ['d23', 'd23', '۲ تا ۳ روز'],
+    ['d45', 'd45', '۴ تا ۵ روز']
   ];
 
-  if (!counts.red && !counts.yellow && !counts.orange) box.classList.add('hide');
+  for (const def of defs) {
+    const bucket = def[0];
+    const cls = def[1];
+    const label = def[2];
 
-  for (const [bucket, cls, label] of defs) {
     const r = ringRow(label, cls);
-    r.dot.textContent = fa(counts[bucket]);
-    if (!counts[bucket]) r.wrap.style.opacity = '.45';
 
-    r.wrap.addEventListener('click', () => openRing(bucket));
+    if (!counts[bucket]) r.wrap.classList.add('is-empty');
+
+    r.wrap.addEventListener('click', function () { openRing(bucket); });
 
     box.appendChild(r.wrap);
   }
+
   return box;
 }
 
-let currentRingBucket = 'red';
+let currentRingBucket = 'today';
 
 function openRing(bucket) {
   currentRingBucket = bucket;
@@ -4758,9 +4773,10 @@ function openRing(bucket) {
   }
 
   const titles = {
-    red: 'گذشته، امروز و فردا',
-    yellow: '۲ تا ۳ روز آینده',
-    orange: '۴ تا ۵ روز آینده'
+    today: 'امروز و گذشته',
+    tomorrow: 'فردا',
+    d23: '۲ تا ۳ روز آینده',
+    d45: '۴ تا ۵ روز آینده'
   };
 
   let dlg = document.getElementById('eventsDlg');
@@ -10982,17 +10998,37 @@ function worldOcc(jdn) {
 }
 
 (function mergeOcc() {
-  if (!window.MYC_OCC) return;
+  function mergeInto(target, map) {
+    if (!map) return;
 
-  Object.keys(MYC_OCC.national).forEach(function (k) {
-    OCCASIONS[k] = (OCCASIONS[k] || []).concat(MYC_OCC.national[k]);
-  });
+    Object.keys(map).forEach(function (k) {
+      var list = target[k] || (target[k] = []);
 
-  Object.keys(MYC_OCC.hijri).forEach(function (k) {
-    HIJRI_OCCASIONS[k] = (HIJRI_OCCASIONS[k] || []).concat(MYC_OCC.hijri[k]);
-  });
+      (map[k] || []).forEach(function (item) {
+        if (!item || !item.t) return;
 
-  window.MYC_WORLD = MYC_OCC.world;
+        var dupIdx = -1;
+
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].t && list[i].t.trim() === item.t.trim()) { dupIdx = i; break; }
+        }
+
+        if (dupIdx < 0) list.push(item);
+        else if (item.h) list[dupIdx].h = true;
+      });
+    });
+  }
+
+  if (window.MYC_OCC) {
+    mergeInto(OCCASIONS, MYC_OCC.national);
+    mergeInto(HIJRI_OCCASIONS, MYC_OCC.hijri);
+    window.MYC_WORLD = MYC_OCC.world;
+  }
+
+  if (window.MYC_OCC_IRAN) {
+    mergeInto(OCCASIONS, MYC_OCC_IRAN.national);
+    mergeInto(HIJRI_OCCASIONS, MYC_OCC_IRAN.hijri);
+  }
 })();
 
 /* ================= اجازهٔ اعلان + آلارم (با تعویق ۳ روزه) ================= */
@@ -11182,10 +11218,10 @@ function ringEvents() {
 }
 
 function ringBucketOf(days) {
-  if (days === 0) return 'today';
-  if (days === 1) return 'red';
-  if (days >= 2 && days <= 3) return 'yellow';
-  if (days >= 4 && days <= 5) return 'orange';
+  if (days <= 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days <= 3) return 'd23';
+  if (days <= 5) return 'd45';
   return null;
 }
 
@@ -11245,37 +11281,30 @@ function buildRings() {
 
   var all = ringEvents();
 
-  var counts = { today: 0, red: 0, yellow: 0, orange: 0 };
+  var counts = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
+
   all.forEach(function (x) {
     var b = ringBucketOf(x.days);
     if (b) counts[b] += 1;
   });
 
-  var pastCount = all.filter(function (x) { return x.days < 0; }).length;
-
   var row = el('div', 'rings-row');
+  row.setAttribute('dir', 'rtl');
 
   var defs = [
     ['today', 'امروز'],
-    ['red', 'فردا'],
-    ['yellow', '۲ تا ۳ روز'],
-    ['orange', '۴ تا ۵ روز']
+    ['tomorrow', 'فردا'],
+    ['d23', '۲ تا ۳ روز'],
+    ['d45', '۴ تا ۵ روز']
   ];
 
   defs.forEach(function (d) {
     var bucket = d[0];
     var r = ringRow(d[1], bucket);
 
-    r.dot.textContent = fa(counts[bucket]);
+    if (!counts[bucket]) r.wrap.classList.add('is-empty');
 
-    if (!counts[bucket]) {
-      r.wrap.style.opacity = '.45';
-    } else {
-      r.wrap.style.cursor = 'pointer';
-      r.wrap.addEventListener('click', function () { openRing(bucket); });
-    }
-
-    if (bucket === 'today') { r.wrap.classList.add('ring-today'); r.wrap.classList.add('red'); }
+    r.wrap.addEventListener('click', function () { openRing(bucket); });
 
     row.appendChild(r.wrap);
   });
@@ -11296,9 +11325,9 @@ function openRing(bucket) {
     sub = fa(list.length) + ' مورد';
   } else {
     list = all.filter(function (x) { return ringBucketOf(x.days) === bucket; });
-    title = bucket === 'today' ? 'رویدادهای امروز'
-      : bucket === 'red' ? 'رویدادهای فردا'
-      : bucket === 'yellow' ? '۲ تا ۳ روز آینده'
+    title = bucket === 'today' ? 'رویدادهای امروز و گذشته'
+      : bucket === 'tomorrow' ? 'رویدادهای فردا'
+      : bucket === 'd23' ? '۲ تا ۳ روز آینده'
       : '۴ تا ۵ روز آینده';
     sub = fa(list.length) + ' رویداد';
   }
@@ -11316,9 +11345,9 @@ function openRing(bucket) {
       '<div class="re-head"><div class="re-title" id="reTitle"></div><div class="re-sub" id="reSub"></div></div>' +
       '<div class="ev-chips" id="reChips">' +
       '  <button type="button" data-b="today" class="on">امروز</button>' +
-      '  <button type="button" data-b="red">فردا</button>' +
-      '  <button type="button" data-b="yellow">۲ تا ۳ روز</button>' +
-      '  <button type="button" data-b="orange">۴ تا ۵ روز</button>' +
+      '  <button type="button" data-b="tomorrow">فردا</button>' +
+      '  <button type="button" data-b="d23">۲ تا ۳ روز</button>' +
+      '  <button type="button" data-b="d45">۴ تا ۵ روز</button>' +
       '  <button type="button" data-b="past">گذشته</button>' +
       '</div>' +
       '<div class="ev-list" id="reList"></div>' +
@@ -17702,3 +17731,83 @@ try {
     }, true);
   }
 } catch (e) { }
+
+/* ================= افکت برف / برگ روی کارت تاریخ صفحهٔ اصلی ================= */
+var __mycWeatherFX = null;
+
+function mycWeatherRefresh() {
+  try {
+    if (!window.HQWeatherFX) return;
+
+    var card = document.querySelector('#app .datecard') || document.querySelector('.datecard');
+    if (!card) return;
+
+    /* توقف نسخهٔ قبلی */
+    if (__mycWeatherFX && __mycWeatherFX.stop) {
+      try { __mycWeatherFX.stop(); } catch (e) { }
+      __mycWeatherFX = null;
+    }
+
+    var j = todayJalali();
+    var season = seasonOf(j.jm);
+    var type = (season === 'autumn') ? 'leaf' : (season === 'winter' ? 'snow' : null);
+
+    if (!type) return;
+
+    if (!card.style.position) card.style.position = 'relative';
+
+    __mycWeatherFX = HQWeatherFX.start(card, {
+      type: type,
+      density: type === 'snow' ? 34 : 22,
+      speed: 0.8
+    });
+  } catch (e) { }
+}
+
+(function () {
+  /* هر بار که صفحهٔ اصلی رندر شد، افکت را دوباره بساز */
+  if (typeof window.render === 'function') {
+    var _r = window.render;
+
+    window.render = function () {
+      var out = _r.apply(this, arguments);
+
+      try {
+        if (S && S.tab === 'home') setTimeout(mycWeatherRefresh, 90);
+        else if (__mycWeatherFX && __mycWeatherFX.stop) { __mycWeatherFX.stop(); __mycWeatherFX = null; }
+      } catch (e) { }
+
+      return out;
+    };
+  }
+
+  setTimeout(mycWeatherRefresh, 1200);
+})();
+/* ================= پنل یادآور پیشرفته (HQReminders) ================= */
+(function () {
+  window.__mycHQRemInit = true;
+
+  function init() {
+    try {
+      if (!window.HQReminders) return;
+
+      HQReminders.configure({
+        storageKey: 'myc_hq_reminders',
+        toJalali: function (d) {
+          try {
+            var j = d2j(jdnOf(d));
+            return { jy: j.jy, jm: j.jm, jd: j.jd };
+          } catch (e) { return { jy: 0, jm: 0, jd: 0 }; }
+        },
+        toDate: function (y, m, d) { return { jy: y, jm: m, jd: d }; },
+        onToast: function (msg) { try { toast(msg); } catch (e) { } }
+      }).mount();
+    } catch (e) { }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 900); });
+  } else {
+    setTimeout(init, 900);
+  }
+})();

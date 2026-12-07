@@ -5421,3 +5421,110 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
   background:#fff;direction:rtl;text-align:right;
 }
 #ocrText:focus{outline:2px solid color-mix(in srgb,var(--brand) 34%,transparent);border-color:transparent}
+
+/* ===== دایره‌های صفحهٔ اصلی: چهار کارت ===== */
+.rings{
+  display:grid !important;
+  grid-template-columns:repeat(4, 1fr) !important;
+  gap:12px !important;
+  margin:0 0 14px !important;
+}
+.rings.hide{display:none !important}
+
+.ring{
+  display:flex;flex-direction:column;align-items:center;
+  gap:14px;padding:18px 8px 14px;
+  background:var(--card);border:1px solid var(--line);border-radius:24px;
+  box-shadow:0 2px 4px rgba(15,23,42,.04), 0 8px 22px rgba(15,23,42,.06);
+  cursor:pointer;font-family:inherit;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .13s ease;
+}
+.ring:active{transform:scale(.96)}
+
+.ring-circle{
+  position:relative;
+  width:82%;
+  aspect-ratio:1 / 1;
+  max-width:88px;
+  border-radius:50%;
+  display:grid;place-items:center;
+  background:var(--core);
+  box-shadow:0 0 0 7px var(--halo), 0 0 22px 8px var(--halo);
+}
+
+.ring-hole{
+  width:9px;height:9px;border-radius:50%;
+  background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.16);
+  pointer-events:none;
+}
+
+.ring-label{
+  font-size:11px;font-weight:700;color:var(--muted);
+  text-align:center;line-height:1.7;white-space:nowrap;
+}
+
+/* رنگ چهار گروه */
+.ring.today   { --core:#b5615f; --halo:rgba(181,97,95,.22); }
+.ring.tomorrow{ --core:#f2a2b4; --halo:rgba(242,162,180,.28); }
+.ring.d23     { --core:#f2e57e; --halo:rgba(242,229,126,.30); }
+.ring.d45     { --core:#f4b183; --halo:rgba(244,177,131,.28); }
+
+/* کارت خالی */
+.ring.is-empty{opacity:.5}
+.ring.is-empty .ring-circle{box-shadow:0 0 0 6px var(--halo)}
+
+/* ===== اصلاح چیدمان ردیف دایره‌ها ===== */
+.rings{
+  display:block !important;
+  margin:0 0 14px !important;
+}
+.rings-row{
+  display:grid !important;
+  grid-template-columns:repeat(4, 1fr) !important;
+  gap:10px !important;
+  direction:rtl;
+  align-items:stretch;
+}
+.rings .ring{
+  padding:14px 5px 12px !important;
+  gap:10px !important;
+  border-radius:20px !important;
+  min-height:0 !important;
+  justify-content:flex-start !important;
+}
+.rings .ring-circle{
+  width:78% !important;
+  max-width:74px !important;
+  aspect-ratio:1/1 !important;
+  flex:0 0 auto;
+}
+.rings .ring-label{
+  font-size:10px !important;
+  line-height:1.6 !important;
+  white-space:normal !important;
+  word-break:keep-all;
+  min-height:32px;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+}
+.rings .ring-hole{width:8px !important;height:8px !important}
+
+/* ===== هماهنگ‌کردن یادآور با تم MyC ===== */
+:root{
+  --hqr-brand:var(--brand);
+  --hqr-brand-2:var(--brand2);
+  --hqr-ink:var(--ink);
+  --hqr-paper:var(--card);
+  --hqr-line:var(--line);
+  --hqr-gold:#c9a227;
+  --hqr-radius:14px;
+  --hqr-font:inherit;
+}
+.hqr-badge{
+  right:14px !important;
+  bottom:96px !important;
+  z-index:45 !important;
+}
