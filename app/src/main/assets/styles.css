@@ -5528,3 +5528,40 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
   bottom:96px !important;
   z-index:45 !important;
 }
+
+/* ===== ساعت یادآور یادداشت ===== */
+.rem-time-row{
+  display:flex !important;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:10px;
+  padding:10px 12px;
+  border-radius:14px;
+  background:color-mix(in srgb,var(--brand) 6%,#fff);
+  border:1px solid color-mix(in srgb,var(--brand) 18%,transparent);
+}
+.rem-time-row label{
+  font-size:12px;
+  font-weight:800;
+  color:var(--ink);
+  white-space:nowrap;
+}
+#noteRemindTime{
+  flex:1;
+  min-width:0;
+  padding:9px 10px;
+  border-radius:11px;
+  border:1px solid var(--line);
+  background:#fff;
+  font-family:inherit;
+  font-size:15px;
+  font-weight:800;
+  color:var(--brand);
+  text-align:center;
+  direction:ltr;
+}
+#noteRemindTime:focus{
+  outline:2px solid color-mix(in srgb,var(--brand) 34%,transparent);
+  border-color:transparent;
+}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=135">
+<link rel="stylesheet" href="styles.css?v=136">
 <script>
 (function () {
   try {
@@ -787,6 +787,10 @@
   <form method="dialog">
     <h2>یادآور یادداشت</h2>
     <div class="drow" id="dpNoteRemind"></div>
+    <div class="drow rem-time-row">
+      <label for="noteRemindTime">ساعت یادآوری</label>
+      <input id="noteRemindTime" type="time" value="09:00" step="60">
+    </div>
     <div class="dact">
       <button type="button" class="primary" id="remindSet">ثبت یادآور</button>
       <button type="button" id="remindClear">بدون یادآور</button>
@@ -889,7 +893,7 @@
 <script src="fx/reminder-core.js"></script>
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
-<script src="app.js?v=144"></script>
+<script src="app.js?v=145"></script>
 
 <div id="scrollNav" class="scrollnav hidden">
   <button type="button" id="scrollUp" aria-label="بالا">↑</button>

@@ -7948,21 +7948,33 @@ $('edExport').addEventListener('click', () => edExport());
 $('edRemind').addEventListener('click', () => {
   if (!ED.note) return;
   setDP($('dpNoteRemind'), ED.note.reminder || todayJalali());
+
+  var tEl = $('noteRemindTime');
+  if (tEl) tEl.value = ED.note.reminderTime || '09:00';
+
   $('noteRemindDlg').showModal();
 });
 
 $('remindSet').addEventListener('click', () => {
   if (!ED.note) return;
+
   ED.note.reminder = getDP($('dpNoteRemind'));
+
+  var tEl = $('noteRemindTime');
+  var tv = tEl ? String(tEl.value || '') : '';
+
+  ED.note.reminderTime = /^\d{1,2}:\d{2}$/.test(tv) ? tv : '09:00';
+
   save();
   $('noteRemindDlg').close();
-  toast('یادآور ثبت شد');
+  toast('یادآور برای ' + jDateStr(ED.note.reminder) + ' ساعت ' + ED.note.reminderTime);
   scheduleNotifications();
 });
 
 $('remindClear').addEventListener('click', () => {
   if (!ED.note) return;
   ED.note.reminder = null;
+  ED.note.reminderTime = null;
   save();
   $('noteRemindDlg').close();
   toast('یادآور حذف شد');
@@ -7978,7 +7990,7 @@ function noteReminders() {
       id: 'note-' + n.id,
       title: 'یادآوری یادداشت',
       body: n.title || 'یادداشت',
-      at: reminderTime(n.reminder, 0)
+      at: reminderTimeAt(n.reminder, 0, n.reminderTime)
     });
   }
   return out;
@@ -7988,6 +8000,27 @@ function reminderTime(date, daysBefore) {
   const jdn = jdnOf(date) - daysBefore;
   const g = d2g(jdn);
   return new Date(g.gy, g.gm - 1, g.gd, 9, 0, 0).getTime();
+}
+
+
+/* زمان دقیق با ساعت دلخواه (HH:MM) */
+function reminderTimeAt(date, daysBefore, hhmm) {
+  const jdn = jdnOf(date) - daysBefore;
+  const g = d2g(jdn);
+
+  let hh = 9;
+  let mm = 0;
+
+  try {
+    const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+
+    if (m) {
+      hh = Math.max(0, Math.min(23, parseInt(m[1], 10)));
+      mm = Math.max(0, Math.min(59, parseInt(m[2], 10)));
+    }
+  } catch (e) { }
+
+  return new Date(g.gy, g.gm - 1, g.gd, hh, mm, 0).getTime();
 }
 
 /* زمان دقیق یک نوبت اعلان در ساعت مشخص */
