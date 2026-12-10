@@ -53,6 +53,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        try { android.webkit.WebView.setWebContentsDebuggingEnabled(true); } catch (Throwable t) { }
+
         web = new WebView(this);
 
         WebSettings settings = web.getSettings();
