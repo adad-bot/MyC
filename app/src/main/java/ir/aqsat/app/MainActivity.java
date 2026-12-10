@@ -946,6 +946,59 @@ public class MainActivity extends Activity {
         }
         /** باز کردن فایل ذخیره‌شده با برنامهٔ مناسب */
         @JavascriptInterface
+        /* جستجوی فایل در MediaStore بر اساس نام */
+        private Uri findInMediaStore(String name) {
+            try {
+                Uri[] collections = new Uri[]{
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        MediaStore.Files.getContentUri("external")
+                };
+
+                for (Uri col : collections) {
+                    try {
+                        android.database.Cursor c = getContentResolver().query(
+                                col,
+                                new String[]{MediaStore.MediaColumns._ID},
+                                MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                                new String[]{name},
+                                MediaStore.MediaColumns.DATE_ADDED + " DESC");
+
+                        if (c != null) {
+                            try {
+                                if (c.moveToFirst()) {
+                                    long id = c.getLong(0);
+                                    return android.content.ContentUris.withAppendedId(col, id);
+                                }
+                            } finally {
+                                c.close();
+                            }
+                        }
+                    } catch (Throwable ignored) { }
+                }
+            } catch (Throwable t) { }
+
+            return null;
+        }
+
+        /* باز کردن یک URI با برنامهٔ مناسب */
+        private void launchView(Uri uri, String type, String name) {
+            try {
+                final Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, type);
+                i.setClipData(android.content.ClipData.newRawUri(name, uri));
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(Intent.createChooser(i, "باز کردن با…"));
+                    } catch (Throwable t) {
+                        try { startActivity(i); } catch (Throwable t2) { }
+                    }
+                });
+            } catch (Throwable t) { }
+        }
         public boolean openFile(String fileName, String mime) {
             try {
                 String name = (fileName == null) ? "" : fileName.trim();
@@ -999,6 +1052,18 @@ public class MainActivity extends Activity {
                                 android.os.Environment.DIRECTORY_DOCUMENTS);
                         java.io.File cand = new java.io.File(docRoot, name);
                         if (cand.exists()) f = cand;
+                    } catch (Throwable t) { }
+                }
+
+                /* ۵) اگر فایل روی دیسک نبود، از MediaStore جستجو کن */
+                if (f == null) {
+                    try {
+                        Uri found = findInMediaStore(name);
+
+                        if (found != null) {
+                            launchView(found, type, name);
+                            return true;
+                        }
                     } catch (Throwable t) { }
                 }
 

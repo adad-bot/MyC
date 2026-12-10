@@ -5635,3 +5635,15 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
 
 /* کارت تاریخ نیم سانت بالاتر */
 .datecard{ margin-top:-5px !important; }
+
+/* ===== پیام تأیید زیبا ===== */
+.mc-normal{ background:linear-gradient(135deg,var(--brand),var(--brand2)) !important; }
+.mc-danger{ background:linear-gradient(135deg,#ef4444,#b91c1c) !important; }
+.myc-confirm-dlg .dc-btn.primary{
+  background:linear-gradient(135deg,var(--brand),var(--brand2)) !important;
+}
+.myc-confirm-dlg .dc-sub{
+  font-size:12.5px !important;
+  line-height:2 !important;
+  color:rgba(255,255,255,.95) !important;
+}

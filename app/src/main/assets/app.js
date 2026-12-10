@@ -17859,3 +17859,61 @@ function mycWeatherRefresh() {
     setTimeout(init, 900);
   }
 })();
+
+/* ================= پیام تأیید زیبا (جای confirm بومی) ================= */
+function mycConfirm(message, onYes, onNo, opts) {
+  try {
+    var o = opts || {};
+    var dlg = document.getElementById('mycConfirmDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'mycConfirmDlg';
+      dlg.className = 'discard-dlg myc-confirm-dlg';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<div class="dc-hero" id="mcHero">' +
+        '  <div class="dc-ico" id="mcIco">؟</div>' +
+        '  <div class="dc-title" id="mcTitle">تأیید</div>' +
+        '  <div class="dc-sub" id="mcSub"></div>' +
+        '</div>' +
+        '<div class="dc-body">' +
+        '  <button type="button" class="dc-btn primary" id="mcYes">بله</button>' +
+        '  <button type="button" class="dc-btn" id="mcNo">انصراف</button>' +
+        '</div>' +
+        '</form>';
+      document.body.appendChild(dlg);
+    }
+
+    var hero = dlg.querySelector('#mcHero');
+    var ico = dlg.querySelector('#mcIco');
+    var title = dlg.querySelector('#mcTitle');
+    var sub = dlg.querySelector('#mcSub');
+    var btnYes = dlg.querySelector('#mcYes');
+    var btnNo = dlg.querySelector('#mcNo');
+
+    /* ظاهر: danger یا normal */
+    var danger = !!o.danger;
+
+    if (hero) {
+      hero.className = 'dc-hero ' + (danger ? 'mc-danger' : 'mc-normal');
+    }
+    if (ico) ico.textContent = o.icon || (danger ? '!' : '؟');
+    if (title) title.textContent = o.title || 'تأیید';
+    if (sub) sub.textContent = message || '';
+    if (btnYes) btnYes.textContent = o.yes || 'بله';
+    if (btnNo) btnNo.textContent = o.no || 'انصراف';
+
+    btnYes.onclick = function () {
+      try { dlg.close(); } catch (e) { }
+      if (onYes) onYes();
+    };
+
+    btnNo.onclick = function () {
+      try { dlg.close(); } catch (e) { }
+      if (onNo) onNo();
+    };
+
+    if (!dlg.open) dlg.showModal();
+  } catch (e) { }
+}
