@@ -567,6 +567,15 @@ public class MainActivity extends Activity {
         /** ذخیرهٔ تصویر (Base64): گالری/Documents/پوشهٔ اپ — مسیر ذخیره‌شده را برمی‌گرداند */
         @JavascriptInterface
         public String saveImage(String base64, String fileName) {
+            /* پاک‌سازی پیشوند data:image/...;base64, */
+            try {
+                if (base64 != null && base64.indexOf(',') > 0 && base64.substring(0, base64.indexOf(',')).indexOf("base64") >= 0) {
+                    base64 = base64.substring(base64.indexOf(',') + 1);
+                }
+                if (base64 == null) base64 = "";
+                base64 = base64.replace("\n", "").replace("\r", "").replace(" ", "");
+            } catch (Throwable t) { }
+
             byte[] bytes;
             try {
                 bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
@@ -574,11 +583,24 @@ public class MainActivity extends Activity {
                 return "";
             }
 
+            if (bytes == null || bytes.length < 8) return "";
+
+            /* MIME از روی امضای فایل */
+            boolean isPng = (bytes[0] == (byte) 0x89 && bytes[1] == (byte) 0x50);
+            String mime = isPng ? "image/png" : "image/jpeg";
+
+            if (fileName == null || fileName.length() == 0) {
+                fileName = "MyC-" + System.currentTimeMillis() + (isPng ? ".png" : ".jpg");
+            }
+            if (!fileName.contains(".")) {
+                fileName = fileName + (isPng ? ".png" : ".jpg");
+            }
+
             // ۱) گالری (Pictures/MyC)
             try {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MyC");
                 }
