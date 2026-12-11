@@ -642,10 +642,68 @@ $('fpBtn').addEventListener('click', () => {
   try { AndroidAqsat.askBiometric(); } catch (e) { lockErr.textContent = 'اثر انگشت باز نشد'; }
 });
 
-/* ---------- قفل فوری با دکمهٔ بالای صفحه ---------- */
+/* ---------- دکمهٔ قفل بالای صفحه: روشن/خاموش کردن قفل ورود ---------- */
 (function () {
   var b = document.getElementById('lockBtn');
   if (!b) return;
+
+  var ICON_LOCKED = '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>';
+  var ICON_OPEN = '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6"/>';
+
+  function askOn() {
+    try { return !(S.d && S.d.settings && S.d.settings.requirePin === false); } catch (e) { return true; }
+  }
+
+  function syncIcon() {
+    var on = askOn();
+    var svg = b.querySelector('svg');
+    if (svg) {
+      var st = on ? 'locked' : 'open';
+      if (svg.dataset.st !== st) {
+        svg.innerHTML = on ? ICON_LOCKED : ICON_OPEN;
+        svg.dataset.st = st;
+      }
+    }
+    b.classList.toggle('lock-off', !on);
+    b.setAttribute('aria-label', on ? 'قفل ورود روشن است' : 'قفل ورود خاموش است');
+    b.title = on ? 'قفل ورود روشن است — برای خاموش کردن بزن' : 'قفل ورود خاموش است — برای روشن کردن بزن';
+  }
+
+  function lockMsg(off) {
+    try {
+      var dlg = document.getElementById('lockMsgDlg');
+
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'lockMsgDlg';
+        dlg.className = 'lk-dlg';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '<div class="lk-badge" id="lkBadge">🔓</div>' +
+          '<div class="lk-title" id="lkTitle">قفل ورود خاموش شد</div>' +
+          '<div class="lk-sub" id="lkSub"></div>' +
+          '<div class="lk-note" id="lkNote"></div>' +
+          '<button type="button" class="lk-ok" id="lkOk">باشه</button>' +
+          '</form>';
+
+        document.body.appendChild(dlg);
+
+        dlg.querySelector('#lkOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+      }
+
+      dlg.querySelector('#lkBadge').textContent = off ? '🔓' : '🔒';
+      dlg.querySelector('#lkTitle').textContent = off ? 'قفل ورود خاموش شد' : 'قفل ورود روشن شد';
+      dlg.querySelector('#lkSub').textContent = off
+        ? 'از این به بعد با باز کردن برنامه، دیگر رمز ۶ رقمی پرسیده نمی‌شود.'
+        : 'از این به بعد هر بار که برنامه را باز کنی، رمز ۶ رقمی پرسیده می‌شود.';
+      dlg.querySelector('#lkNote').textContent = off
+        ? 'هر وقت خواستی، همین دکمهٔ قفل را دوباره بزن تا روشن شود.'
+        : 'برای اینکه دوباره رمز پرسیده نشود، همین دکمهٔ قفل را بزن.';
+      dlg.querySelector('#lkOk').textContent = off ? 'باشه، ممنون' : 'باشه';
+
+      if (!dlg.open) dlg.showModal();
+    } catch (e) { }
+  }
 
   b.addEventListener('click', function (ev) {
     try { ev.preventDefault(); } catch (e) { }
@@ -655,9 +713,16 @@ $('fpBtn').addEventListener('click', () => {
       return;
     }
 
-    try { bioAutoDone = false; } catch (e) { }
-    try { startLock('unlock'); } catch (e) { }
+    var wasOn = askOn();
+    S.d.settings.requirePin = !wasOn;
+    save();
+
+    syncIcon();
+    lockMsg(wasOn);   /* wasOn=true  یعنی الان خاموش شد */
   });
+
+  window.mycLockSync = syncIcon;
+  syncIcon();
 })();
 
 window.onBiometricOk = function () {
@@ -8777,6 +8842,8 @@ function boot() {
     S.d.settings.lastAuto = todayKey;
     save();
   }
+
+  try { if (typeof window.mycLockSync === 'function') window.mycLockSync(); } catch (e) { }
 
   $('forgotBtn').addEventListener('click', () => startLock('master'));
 

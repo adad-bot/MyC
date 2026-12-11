@@ -608,4 +608,8 @@
     refresh: function () { try { render(); } catch (e) { } },
     times: function () { return todayTimes(); }
   };
+
+  /* کارت باید در همان اولین رندر صفحهٔ اصلی هم حاضر باشد؛
+     چون این فایل بعد از app.js بارگذاری می‌شود، یک رندر سبک بعد از آماده‌شدن انجام می‌دهیم. */
+  setTimeout(function () { try { if (typeof window.render === 'function') window.render(); } catch (e) { } }, 90);
 })();

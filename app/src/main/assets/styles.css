@@ -6972,3 +6972,59 @@ label{
 .pr-dlg form{max-height:calc(100vh - 24px)}
 .pr-hero{padding:24px 0 10px}
 .pr-hico{font-size:24px}
+
+/* =========================================================
+   پیام روشن/خاموش شدن قفل ورود (دکمهٔ قفل بالای صفحه)
+   ========================================================= */
+#lockBtn.lock-off{
+  color:#16a34a;
+  border-color:#bbf7d0;
+  background:linear-gradient(140deg,#f0fdf4,#dcfce7);
+}
+:root[data-theme="dark"] #lockBtn.lock-off{
+  color:#4ade80;border-color:#1f5136;background:linear-gradient(140deg,#12251b,#0f1f16);
+}
+
+.lk-dlg{
+  border:0;padding:0;width:340px;max-width:calc(100vw - 26px);
+  border-radius:24px;background:var(--card);color:var(--ink);
+  box-shadow:0 30px 70px rgba(8,10,20,.45);font-family:inherit;direction:rtl;
+  overflow:hidden;
+}
+.lk-dlg::backdrop{background:rgba(8,10,16,.62);backdrop-filter:blur(5px)}
+.lk-dlg form{padding:24px 18px 18px;text-align:center}
+
+.lk-badge{
+  width:68px;height:68px;margin:0 auto 14px;border-radius:50%;
+  display:grid;place-items:center;font-size:30px;line-height:1;
+  background:radial-gradient(circle at 50% 40%, color-mix(in srgb,var(--brand) 20%,transparent), transparent 70%), var(--soft);
+  border:1.5px solid color-mix(in srgb,var(--brand) 24%,transparent);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--brand) 18%,transparent);
+  animation:lkPop .28s ease-out;
+}
+@keyframes lkPop{
+  from{transform:scale(.82);opacity:.4}
+  to{transform:scale(1);opacity:1}
+}
+
+.lk-title{font-size:16px;font-weight:900;color:var(--ink);margin-bottom:8px}
+.lk-sub{font-size:12px;font-weight:700;color:var(--muted);line-height:2;margin:0 auto 10px;max-width:26ch}
+.lk-note{
+  font-size:10.5px;font-weight:800;color:var(--brand);line-height:1.95;
+  background:color-mix(in srgb,var(--brand) 7%,var(--card));
+  border:1px dashed color-mix(in srgb,var(--brand) 22%,transparent);
+  border-radius:12px;padding:9px 11px;margin-bottom:16px;
+}
+.lk-ok{
+  width:100%;padding:14px;border-radius:15px;border:0;
+  background:linear-gradient(140deg,var(--brand),var(--brand2));color:#fff;
+  font-family:inherit;font-size:13.5px;font-weight:900;
+  box-shadow:0 12px 26px color-mix(in srgb,var(--brand) 32%,transparent);
+}
+.lk-ok:active{transform:scale(.985)}
+
+:root[data-theme="dark"] .lk-dlg{background:#141a24;color:#e7edf6}
+:root[data-theme="dark"] .lk-title{color:#e7edf6}
+:root[data-theme="dark"] .lk-sub{color:#93a2b8}
+:root[data-theme="dark"] .lk-note{background:#1a2230;border-color:#2c3a52;color:#a5b4fc}
+:root[data-theme="dark"] .lk-badge{background:radial-gradient(circle at 50% 40%, rgba(139,140,248,.16), transparent 70%), #1a2230;border-color:#2c3a52}
