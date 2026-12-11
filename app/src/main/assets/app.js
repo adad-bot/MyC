@@ -1196,7 +1196,7 @@ $('remFrm').addEventListener('submit', ev => {
       '<div class="bk-row"><span>تاریخ</span><b>' + dateLabel(rec) + '</b></div>' +
       '<div class="bk-row"><span>ساعت</span><b>' + String(rec.hour).padStart(2, '0') + ':' + String(rec.minute).padStart(2, '0') + '</b></div>' +
       '<div class="bk-row"><span>پیش‌اعلان</span><b>' + (rec.daysBefore ? fa(rec.daysBefore) + ' روز قبل' : 'همان روز') + '</b></div>' +
-      '</div>', [{ t: 'عالی', primary: true }]);
+      '</div>', [{ t: 'باز کردن فایل', primary: true }]);
   } catch (e) { toast('یادآور ذخیره شد'); }
 });
 
@@ -15104,16 +15104,36 @@ window.onAndroidBack = function () {
     return false;
   }
 
-  function successDialog(kind, name) {
+  function successDialog(kind, name, mime) {
     try {
-      licDialog('فایل ذخیره شد ✅',
-        '<div class="bk-file">' +
-        '<div class="bk-row"><span>نوع فایل</span><b>' + kind + '</b></div>' +
-        '<div class="bk-row"><span>نام فایل</span><b dir="ltr">' + name + '</b></div>' +
-        '<div class="bk-row"><span>محل ذخیره</span><b dir="ltr">' + SAVE_DIR + '/' + name + '</b></div>' +
-        '</div>' +
-        '<p class="lic-hint">فایل در حافظهٔ گوشی ذخیره شد.</p>',
-        [{ t: 'عالی', primary: true }]);
+      var dir = SAVE_DIR || 'Download/MyC';
+      var full = dir + '/' + name;
+
+      var body = '';
+      body += '<div class="bk-file">';
+      body += '<div class="bk-row"><span>نوع</span><b>' + kind + '</b></div>';
+      body += '<div class="bk-row"><span>نام فایل</span><b dir="ltr">' + name + '</b></div>';
+      body += '</div>';
+      body += '<div class="bk-path" dir="ltr">' + full + '</div>';
+      body += '<p class="lic-hint">برای دیدن فایل، دکمهٔ زیر را بزن.</p>';
+
+      licDialog('فایل ذخیره شد ✅', body, [
+        {
+          t: 'باز کردن فایل',
+          primary: true,
+          fn: function () {
+            try {
+              if (window.AndroidAqsat && AndroidAqsat.openFile) {
+                var ok = AndroidAqsat.openFile(name, mime || '');
+                if (!ok) toast('برنامه‌ای برای باز کردن این فایل نیست');
+              } else {
+                toast('باز کردن روی گوشی ممکن است');
+              }
+            } catch (e) { toast('باز کردن ناموفق'); }
+          }
+        },
+        { t: 'بستن' }
+      ]);
     } catch (e) { toast('ذخیره شد: ' + name); }
   }
 
@@ -15156,7 +15176,7 @@ window.onAndroidBack = function () {
     if (kind === 'txt') {
       var n1 = fileName('txt');
       var okTxt = saveText(n1, reportText());
-      if (okTxt) successDialog('فایل متنی (TXT)', n1); else toast('ذخیرهٔ فایل متنی ناموفق بود');
+      if (okTxt) successDialog('فایل متنی (TXT)', n1, 'text/plain'); else toast('ذخیرهٔ فایل متنی ناموفق بود');
       try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n1, 'text/plain'); } catch (e) { }
       return;
     }
@@ -15165,7 +15185,7 @@ window.onAndroidBack = function () {
       try {
         exportSmartReportDocx();
         var n2 = fileName('docx');
-        successDialog('فایل ورد (DOCX)', n2);
+        successDialog('فایل ورد (DOCX)', n2, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n2, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); } catch (e) { }
       } catch (e) { toast('صدور ورد ممکن نشد'); }
       return;
@@ -15179,7 +15199,7 @@ window.onAndroidBack = function () {
         var url = canvas.toDataURL('image/png');
         var n3 = fileName('png');
         saveImage(n3, url);
-        successDialog('تصویر (PNG)', n3);
+        successDialog('تصویر (PNG)', n3, 'image/png');
       try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n3, 'image/png'); } catch (e) { }
       } catch (e) { toast('صدور تصویر ممکن نشد'); }
       return;
@@ -15190,7 +15210,7 @@ window.onAndroidBack = function () {
         if (window.AndroidAqsat && typeof AndroidAqsat.printPdf === 'function') {
           var okPdf = false;
           try { okPdf = AndroidAqsat.printPdf(fileName('pdf')); } catch (e) { okPdf = false; }
-          if (okPdf) successDialog('سند PDF', fileName('pdf')); else toast('باز کردن پنجرهٔ چاپ ناموفق بود');
+          if (okPdf) successDialog('سند PDF', fileName('pdf'), 'application/pdf'); else toast('باز کردن پنجرهٔ چاپ ناموفق بود');
         } else {
           toast('این بخش روی گوشی کار می‌کند');
         }
