@@ -7511,3 +7511,60 @@ select option{text-align:center}
 :root[data-theme="dark"] .adh-minb{background:#141a24;border-color:#2c3a52;color:#e7edf6}
 :root[data-theme="dark"] .adh-strow{background:#141a24;border-color:#2c3a52}
 :root[data-theme="dark"] .adh-strow span,:root[data-theme="dark"] .adh-strow b{color:#e7edf6}
+
+/* =========================================================
+   ردیف «خدمات» — نسخهٔ نهایی: مسی/کهربایی، متن دقیقاً وسط
+   ========================================================= */
+.svc-btn{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  padding:12px 48px;border-radius:15px;border:0;overflow:hidden;
+  background:
+    linear-gradient(115deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 48%),
+    linear-gradient(135deg,#C2410C 0%,#9A3412 58%,#7C2D12 100%);
+  color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;
+  box-shadow:0 9px 20px rgba(154,52,18,.32), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.svc-btn .svc-lbl{
+  width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  position:relative;z-index:2;
+}
+.svc-btn .svc-ico{
+  position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);
+  width:27px;height:27px;border-radius:9px;display:grid;place-items:center;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.30);
+  font-size:14px;line-height:1;z-index:2;
+}
+.svc-btn .svc-go{
+  position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);
+  font-size:15px;font-weight:900;opacity:.8;z-index:2;
+}
+.svc-btn::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(130px 46px at 88% 118%, rgba(255,214,170,.35), transparent 72%);
+}
+.svc-btn:active{transform:scale(.985);box-shadow:0 5px 12px rgba(154,52,18,.32), inset 0 1px 0 rgba(255,255,255,.28)}
+
+:root[data-theme="dark"] .svc-btn{
+  background:
+    linear-gradient(115deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 48%),
+    linear-gradient(135deg,#9A3412 0%,#7C2D12 60%,#5C2110 100%);
+  box-shadow:0 9px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.16);
+}
+
+/* ---------- نسخهٔ سبزآبی (جواهر خنک روی کارت گرم) ---------- */
+.svc-btn{
+  background:
+    linear-gradient(115deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#0D9488 0%,#0F766E 55%,#115E59 100%);
+  box-shadow:0 9px 20px rgba(13,148,136,.34), inset 0 1px 0 rgba(255,255,255,.32);
+}
+.svc-btn::after{
+  background:radial-gradient(130px 46px at 88% 118%, rgba(204,251,241,.35), transparent 72%);
+}
+.svc-btn:active{box-shadow:0 5px 12px rgba(13,148,136,.34), inset 0 1px 0 rgba(255,255,255,.32)}
+:root[data-theme="dark"] .svc-btn{
+  background:
+    linear-gradient(115deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#0F766E 0%,#115E59 58%,#0B4F4A 100%);
+  box-shadow:0 9px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.16);
+}
