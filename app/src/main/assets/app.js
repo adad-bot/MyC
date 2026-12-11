@@ -15194,6 +15194,40 @@ window.onAndroidBack = function () {
     if (kind === 'img') {
       try {
         var canvas = document.querySelector('#view canvas');
+
+        /* اگر نموداری نیست، تصویر از متن گزارش ساخته شود */
+        if (!canvas) {
+          var txt = '';
+          try { txt = reportText(); } catch (e) { txt = 'گزارش MyC'; }
+
+          canvas = document.createElement('canvas');
+          canvas.width = 900;
+          canvas.height = 1400;
+
+          var g2 = canvas.getContext('2d');
+          g2.fillStyle = '#ffffff';
+          g2.fillRect(0, 0, canvas.width, canvas.height);
+
+          g2.fillStyle = '#4f46e5';
+          g2.font = 'bold 34px sans-serif';
+          g2.textAlign = 'center';
+          g2.fillText('MyC — گزارش', canvas.width / 2, 70);
+
+          g2.fillStyle = '#111827';
+          g2.font = '22px sans-serif';
+          g2.textAlign = 'right';
+          g2.direction = 'rtl';
+
+          var rows = String(txt).split('\n');
+          var y = 130;
+
+          for (var ri = 0; ri < rows.length && y < canvas.height - 40; ri++) {
+            var line = rows[ri];
+            g2.fillText(line.slice(0, 80), canvas.width - 50, y);
+            y += 34;
+          }
+        }
+
         if (!canvas) { toast('نموداری برای تصویر نیست'); return; }
 
         var url = canvas.toDataURL('image/png');
