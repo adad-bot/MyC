@@ -4,6 +4,13 @@
    MyC — دفتر مالی شخصی
    ========================================================= */
 
+/* ---------------------------------------------------------
+   ⚠️ حالت موقت «اصلاح سریع»
+   تا پایان کار اصلاحات: رمز ورود و پیام‌های اولیه نمایش داده نمی‌شوند.
+   برای برگرداندن دقیقاً همان رفتار قبلی، فقط مقدار زیر را false کن.
+   --------------------------------------------------------- */
+var MYC_DEV_NO_GATE = true;
+
 /* ---------- ۱) تقویم جلالی ---------- */
 const div = (a, b) => ~~(a / b);
 const mod = (a, b) => a - ~~(a / b) * b;
@@ -800,6 +807,12 @@ function endLock() {
   }
 
   window.__POPUP_STEPS = steps;
+
+  /* حالت اصلاح سریع: هیچ پیام اولیه‌ای نمایش داده نشود */
+  if (MYC_DEV_NO_GATE) {
+    window.__POPUP_STEPS = [];
+    return;
+  }
 
   setTimeout(function () { runPopupStep(0); }, 700);
 
@@ -8836,7 +8849,14 @@ function boot() {
     else if (mq.addListener) mq.addListener(onChange);
   }
 
-  if (!S.d.settings.pinHash) {
+  if (MYC_DEV_NO_GATE) {
+    /* حالت اصلاح سریع: بدون قفل ورود */
+    try {
+      lockEl.classList.add('hide');
+      $('app').classList.remove('hidden');
+      render();
+    } catch (e) { }
+  } else if (!S.d.settings.pinHash) {
     startLock('setup1');
   } else if ((S.d.settings.lockUntil || 0) > Date.now()) {
     startLock('unlock');
