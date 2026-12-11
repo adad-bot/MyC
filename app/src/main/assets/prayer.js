@@ -15,12 +15,12 @@
     show: true,
     mode: 'full',
     sound: true,
-    auto: true,
+    auto: false,
     rabbana: false,
     adhan: 'adhan-1.mp3',
     vol: 100,
     vibrate: false,
-    alarm: true,
+    alarm: false,
     alarmMin: 5,
     pray: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
     assign: {},
@@ -85,6 +85,15 @@
     try {
       if (!S.d.settings.prayer) S.d.settings.prayer = {};
       var p = S.d.settings.prayer;
+
+      /* یک‌بار: همهٔ پخش‌ها و هشدارها پیش‌فرض خاموش شوند */
+      if (p.cfgV !== 2) {
+        p.cfgV = 2;
+        p.auto = false;
+        p.alarm = false;
+        p.rabbana = false;
+        p.vibrate = false;
+      }
       for (var k in DEFAULTS) {
         if (!DEFAULTS.hasOwnProperty(k)) continue;
         if (typeof p[k] === 'undefined') p[k] = DEFAULTS[k];
@@ -378,9 +387,15 @@
     var np = t ? nextPrayer(t) : null;
 
     function soundBtn() {
-      var b = el('button', 'pr-snd', '🔊');
+      var b = el('button', 'pr-snd-chip');
       b.type = 'button';
       b.setAttribute('aria-label', 'پخش اذان');
+      b.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pr-snd-ic">' +
+        '<path d="M4 9.5v5h3.2L12 18.6V5.4L7.2 9.5H4z"/>' +
+        '<path d="M16 9.2a4 4 0 0 1 0 5.6"/>' +
+        '<path d="M18.6 6.6a7.5 7.5 0 0 1 0 10.8"/>' +
+        '</svg><span>پخش اذان</span>';
       b.addEventListener('click', function (ev) {
         ev.stopPropagation();
         openAdhanDlg();
@@ -1139,7 +1154,10 @@
       var pbtn = document.createElement('button');
       pbtn.type = 'button';
       pbtn.className = 'adh-play';
-      pbtn.textContent = (audioEl && !audioEl.paused) ? '⏸' : '▶';
+      var playing = !!(audioEl && !audioEl.paused);
+      pbtn.innerHTML = playing
+        ? '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10-6.8a1 1 0 0 0 0-1.7l-10-6.8A1 1 0 0 0 8 5.2z"/></svg>';
       pbtn.onclick = function () {
         if (audioEl && !audioEl.paused) { stopAudio(); } else { playAdhan(); }
         setTimeout(adhPaint, 300);
