@@ -3473,8 +3473,12 @@ function buildDateCard() {
   act.append(bFal, bAyah, bEst, bCal);
 
   const svcRow = el('div', 'svc-row');
-  const svcBtn = el('button', 'svc-btn', '🧮 خدمات — سن / یک روز خاص');
+  const svcBtn = el('button', 'svc-btn');
   svcBtn.type = 'button';
+  svcBtn.innerHTML =
+    '<span class="svc-ico">🧮</span>' +
+    '<span class="svc-lbl">خدمات — سن / یک روز خاص</span>' +
+    '<span class="svc-go">‹</span>';
   onTap(svcBtn, ev => { ev.stopPropagation(); openSvc(); });
   svcRow.appendChild(svcBtn);
   card.appendChild(svcRow);

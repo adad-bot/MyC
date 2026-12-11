@@ -5936,12 +5936,7 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
 :root[data-theme="dark"] .ev-menu .ev-sub,
 :root[data-theme="dark"] .ev-menu .ev-meta{color:var(--muted) !important}
 
-/* دکمهٔ خدمات */
-:root[data-theme="dark"] .svc-btn{
-  background:rgba(139,140,248,.10) !important;
-  color:var(--brand) !important;
-  border-color:rgba(139,140,248,.30) !important;
-}
+/* دکمهٔ خدمات — استایل شب در بلوک «ردیف خدمات» پایین فایل تعریف شده است */
 
 /* دکمه‌های چهارگانهٔ خانه */
 :root[data-theme="dark"] .dc-act button{
@@ -7237,3 +7232,38 @@ select option{text-align:center}
 :root[data-theme="dark"] .hp-msg{background:#141a24;color:#e7edf6}
 :root[data-theme="dark"] .hm-t{color:#e7edf6}
 :root[data-theme="dark"] .hm-ico{background:radial-gradient(circle at 50% 40%, rgba(139,140,248,.16), transparent 70%), #1a2230;border-color:#2c3a52}
+
+/* =========================================================
+   ردیف «خدمات — سن / یک روز خاص»: نگین بنفش روی کارت هلویی
+   ========================================================= */
+.svc-row{margin-top:10px}
+.svc-btn{
+  position:relative;width:100%;display:flex;align-items:center;gap:9px;
+  padding:11px 12px;border-radius:15px;border:0;overflow:hidden;
+  background:
+    linear-gradient(115deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#6d28d9 0%,#4f46e5 56%,#4338ca 100%);
+  color:#fff;font-family:inherit;font-weight:900;font-size:12.5px;
+  box-shadow:0 9px 22px rgba(79,70,229,.34), inset 0 1px 0 rgba(255,255,255,.30);
+  transition:transform .14s ease, box-shadow .2s ease;
+}
+.svc-btn .svc-ico{
+  flex:0 0 27px;width:27px;height:27px;border-radius:9px;display:grid;place-items:center;
+  background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.30);
+  font-size:14px;line-height:1;
+}
+.svc-btn .svc-lbl{flex:1 1 auto;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc-btn .svc-go{flex:0 0 auto;font-size:16px;font-weight:900;opacity:.92}
+.svc-btn::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(130px 46px at 88% 118%, rgba(255,255,255,.20), transparent 72%);
+}
+.svc-btn:active{transform:scale(.985);box-shadow:0 5px 14px rgba(79,70,229,.34), inset 0 1px 0 rgba(255,255,255,.30)}
+
+:root[data-theme="dark"] .svc-btn{
+  background:
+    linear-gradient(115deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#5b21b6 0%,#4338ca 58%,#3730a3 100%);
+  box-shadow:0 9px 22px rgba(15,23,42,.55), inset 0 1px 0 rgba(255,255,255,.18);
+}
