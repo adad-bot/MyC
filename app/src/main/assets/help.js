@@ -54,9 +54,33 @@
     }
   }
 
+  /* ضریب بزرگ‌نمایی صفحه؛ مختصات ذخیره‌شده «چشمی» هستند و باید تقسیم شوند */
+  function Z() {
+    try {
+      var z = parseFloat(getComputedStyle(document.documentElement).zoom);
+      return (isFinite(z) && z > 0) ? z : 1;
+    } catch (e) { return 1; }
+  }
+
+  function setXY(vx, vy) {
+    if (!btn) return;
+    var z = Z();
+    btn.style.left = (vx / z) + 'px';
+    btn.style.top = (vy / z) + 'px';
+  }
+
+  function getXY() {
+    var z = Z();
+    var r = btn.getBoundingClientRect();
+    return { x: r.left * z, y: r.top * z };
+  }
+
+  function viewW() { return window.innerWidth / Z(); }
+  function viewH() { return window.innerHeight / Z(); }
+
   function defaultPos(c) {
     var d = dims(c);
-    return { x: Math.round(window.innerWidth - d.w - 16), y: Math.round(window.innerHeight - d.h - 162) };
+    return { x: Math.round(viewW() - d.w - 16), y: Math.round(viewH() - d.h - 162) };
   }
 
   function clampPos(c, p) {
@@ -65,8 +89,8 @@
     var x = Number(p.x), y = Number(p.y);
     if (!isFinite(x) || !isFinite(y)) return defaultPos(c);
     return {
-      x: Math.round(Math.max(4, Math.min(window.innerWidth - d.w - 4, x))),
-      y: Math.round(Math.max(70, Math.min(window.innerHeight - d.h - 96, y)))
+      x: Math.round(Math.max(4, Math.min(viewW() - d.w - 4, x))),
+      y: Math.round(Math.max(70, Math.min(viewH() - d.h - 96, y)))
     };
   }
 
@@ -178,7 +202,7 @@
   function place() {
     var c = cfg();
     var p = clampPos(c, { x: c.x, y: c.y });
-    if (btn) { btn.style.left = p.x + 'px'; btn.style.top = p.y + 'px'; }
+    setXY(p.x, p.y);
   }
 
   function anyDialog() {
@@ -233,8 +257,8 @@
     btn.addEventListener('pointerdown', function (ev) {
       if (ev.button !== undefined && ev.button !== 0) return;
       try { btn.setPointerCapture(ev.pointerId); } catch (e) { }
-      var r = btn.getBoundingClientRect();
-      sx = ev.clientX; sy = ev.clientY; ox = r.left; oy = r.top;
+      var vp = getXY();
+      sx = ev.clientX; sy = ev.clientY; ox = vp.x; oy = vp.y;
       drag = { moved: false, id: ev.pointerId };
       btn.classList.add('dragging');
       ev.preventDefault();
@@ -245,10 +269,11 @@
       var dx = ev.clientX - sx, dy = ev.clientY - sy;
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
       var c = cfg(), d = dims(c);
-      var x = Math.max(4, Math.min(window.innerWidth - d.w - 4, ox + dx));
-      var y = Math.max(70, Math.min(window.innerHeight - d.h - 96, oy + dy));
-      btn.style.left = Math.round(x) + 'px';
-      btn.style.top = Math.round(y) + 'px';
+      var x = Math.max(4, Math.min(viewW() - d.w - 4, ox + dx));
+      var y = Math.max(70, Math.min(viewH() - d.h - 96, oy + dy));
+      drag.vx = Math.round(x);
+      drag.vy = Math.round(y);
+      setXY(drag.vx, drag.vy);
       ev.preventDefault();
     });
 
@@ -258,8 +283,8 @@
       btn.classList.remove('dragging');
       if (drag.moved) {
         var c = cfg();
-        c.x = Math.round(parseFloat(btn.style.left) || 0);
-        c.y = Math.round(parseFloat(btn.style.top) || 0);
+        c.x = (drag && typeof drag.vx === 'number') ? drag.vx : Math.round(getXY().x);
+        c.y = (drag && typeof drag.vy === 'number') ? drag.vy : Math.round(getXY().y);
         saveCfg();
         btn.dataset.moved = '1';
         setTimeout(function () { btn.dataset.moved = ''; }, 60);
