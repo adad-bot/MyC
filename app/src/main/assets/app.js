@@ -17925,3 +17925,209 @@ function mycConfirm(message, onYes, onNo, opts) {
     if (!dlg.open) dlg.showModal();
   } catch (e) { }
 }
+
+
+/* ================= ناوبری با استک (بازگشت هوشمند) ================= */
+var __mycNavStack = [];
+var __mycNavLast = null;
+var __mycNavBusy = 0;
+
+/* کلیدهای state که ناوبری را می‌سازند */
+var __NAV_KEYS = [
+  'tab', 'oblTab', 'detailLoan', 'reportYm',
+  'chqFilter', 'accFilter', 'txFilter', 'txRange', 'chqRange', 'loanRange', 'accRange',
+  'loanSettled', 'loanQuery', 'chqQuery', 'accQuery', 'txQuery', 'txSort', 'txDir',
+  'chqSort', 'chqDir', 'loanSort', 'loanDir', 'accSort', 'accDir'
+];
+
+function __navSnap() {
+  var o = {};
+
+  for (var i = 0; i < __NAV_KEYS.length; i++) {
+    var k = __NAV_KEYS[i];
+    if (typeof S[k] !== 'undefined') o[k] = S[k];
+  }
+
+  try {
+    o.__sel = JSON.stringify(S.sel || {});
+  } catch (e) { o.__sel = ''; }
+
+  try { o.__scroll = (document.getElementById('view') || {}).scrollTop || 0; } catch (e) { o.__scroll = 0; }
+
+  return o;
+}
+
+function __navKey(o) {
+  var parts = [];
+
+  for (var k in o) {
+    if (!o.hasOwnProperty(k)) continue;
+    if (k === '__scroll') continue;
+    parts.push(k + '=' + String(o[k]));
+  }
+
+  return parts.sort().join('|');
+}
+
+/* قبل از هر رندر: اگر state تغییر کرده، حالت قبلی را ذخیره کن */
+function __navTick() {
+  try {
+    var cur = __navSnap();
+    var curKey = __navKey(cur);
+
+    if (__mycNavLast && __mycNavLast.key !== curKey) {
+      __mycNavStack.push(__mycNavLast);
+      if (__mycNavStack.length > 40) __mycNavStack.shift();
+    }
+
+    __mycNavLast = { key: curKey, state: cur };
+  } catch (e) { }
+}
+
+/* اعمال یک حالت ذخیره‌شده */
+function __navApply(entry) {
+  if (!entry || !entry.state) return false;
+
+  var st = entry.state;
+
+  try {
+    for (var k in st) {
+      if (!st.hasOwnProperty(k)) continue;
+      if (k === '__scroll') continue;
+
+      if (k === '__sel') {
+        try { S.sel = JSON.parse(st[k]); } catch (e) { }
+        continue;
+      }
+
+      if (typeof S[k] !== 'undefined') S[k] = st[k];
+    }
+  } catch (e) { }
+
+  try { render(); } catch (e) { }
+
+  try {
+    var sc = st.__scroll || 0;
+    setTimeout(function () {
+      try {
+        var v = document.getElementById('view');
+        if (v) v.scrollTop = sc;
+      } catch (e) { }
+    }, 40);
+  } catch (e) { }
+
+  return true;
+}
+
+/* آیا دیالوگ بازی هست؟ */
+function __navOpenDialog() {
+  try {
+    var list = document.querySelectorAll('dialog[open]');
+    return list.length ? list[list.length - 1] : null;
+  } catch (e) { return null; }
+}
+
+/* هستهٔ بازگشت: خروجی true یعنی هندل شد */
+function __mycBack() {
+  if (__mycNavBusy) return true;
+
+  __mycNavBusy = 1;
+
+  try {
+    /* ۱) دیالوگ باز → ببند */
+    var dlg = __navOpenDialog();
+
+    if (dlg) {
+      try { dlg.close(); } catch (e) { }
+      __mycNavBusy = 0;
+      return true;
+    }
+
+    /* ۲) استک → یک مرحله عقب */
+    if (__mycNavStack.length) {
+      var entry = __mycNavStack.pop();
+
+      /* آخرین حالت هم باید عقب برود تا تکرار نشود */
+      __mycNavLast = entry;
+
+      __mycNavBusy = 0;
+      __applyNavAsync(entry);
+      return true;
+    }
+
+    /* ۳) تب غیر خانه → خانه */
+    if (S.tab !== 'home' || S.detailLoan) {
+      S.tab = 'home';
+      S.detailLoan = null;
+      __mycNavLast = null;
+
+      try { render(); } catch (e) { }
+
+      __mycNavBusy = 0;
+      return true;
+    }
+
+    __mycNavBusy = 0;
+    return false;
+  } catch (e) {
+    __mycNavBusy = 0;
+    return false;
+  }
+}
+
+/* اعمال حالت بدون قفل */
+function __applyNavAsync(entry) {
+  __mycNavBusy = 1;
+
+  try {
+    __navApply(entry);
+  } catch (e) { }
+
+  setTimeout(function () { __mycNavBusy = 0; }, 60);
+}
+
+/* دکمهٔ فیزیکی بازگشت اندروید */
+window.onAndroidBack = function () {
+  try {
+    if (__mycBack()) return;
+
+    try {
+      if (window.AndroidAqsat && typeof AndroidAqsat.exitApp === 'function') {
+        AndroidAqsat.exitApp();
+        return;
+      }
+    } catch (e) { }
+
+    try { window.close(); } catch (e) { }
+  } catch (e) { }
+};
+
+window.mycBack = __mycBack;
+
+/* ثبت snapshot قبل از هر رندر */
+(function () {
+  function hook() {
+    try {
+      if (typeof window.render === 'function' && !window.render.__navHooked) {
+        var orig = window.render;
+
+        var wrapped = function () {
+          try { __navTick(); } catch (e) { }
+          return orig.apply(this, arguments);
+        };
+
+        wrapped.__navHooked = true;
+        window.render = wrapped;
+
+        try { render = wrapped; } catch (e) { }
+
+        return true;
+      }
+    } catch (e) { }
+
+    return false;
+  }
+
+  hook();
+  setInterval(hook, 1500);
+})();
