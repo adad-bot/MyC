@@ -999,6 +999,7 @@ public class MainActivity extends Activity {
                 });
             } catch (Throwable t) { }
         }
+        @JavascriptInterface
         public boolean openFile(String fileName, String mime) {
             try {
                 String name = (fileName == null) ? "" : fileName.trim();
