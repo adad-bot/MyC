@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=173">
+<link rel="stylesheet" href="styles.css?v=175">
 <script>
 (function () {
   try {
@@ -594,6 +594,12 @@
       <div class="k" style="margin-bottom:6px">تم رنگی برنامه</div>
       <div id="paletteGrid" class="palette-grid"></div>
     </div>
+
+    <button type="button" class="wx-entry" id="weatherBtn">
+      <span class="wx-entry-ico">🍃</span>
+      <span class="wx-entry-tx"><b>طبیعت و فصل‌ها</b><i>گلبرگ بهار، تلألو تابستان، برگ و برف</i></span>
+      <span class="wx-entry-go">‹</span>
+    </button>
     <div>
       <div class="k" style="display:flex;justify-content:space-between">
         <span>اندازهٔ فونت</span>
@@ -608,10 +614,6 @@
         <button type="button" data-theme="light">روشن</button>
         <button type="button" data-theme="dark">تیره</button>
       </div>
-    </div>
-    <div>
-      <div class="k" style="margin-bottom:4px">افکت آب‌وهوا</div>
-      <button type="button" class="btn block" id="weatherBtn">برگ‌ریزان / برف — تنظیم سرعت</button>
     </div>
     <div class="grid2">
       <label>هشدار چک صادره (روز قبل)
@@ -926,7 +928,7 @@
 <script src="fx/reminder-core.js"></script>
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
-<script src="app.js?v=181"></script>
+<script src="app.js?v=184"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=2"></script>
 <script src="quickadd.js?v=12"></script>

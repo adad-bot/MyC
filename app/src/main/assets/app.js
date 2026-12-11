@@ -12252,7 +12252,7 @@ function drainQueue() {
     /* جمع‌آوری کنترل‌ها بر اساس شناسه */
     var map = {
       backup: ['backupStatus', 'exportBtn', 'importBtn', 'shareBackupBtn', 'autoFileBtn', 'autoRestoreBtn'],
-      appearance: ['seasonChk', 'fxChk', 'sharpChk', 'wordPath', 'scrollChk', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg', 'welcomeChk'],
+      appearance: ['weatherBtn', 'seasonChk', 'fxChk', 'sharpChk', 'wordPath', 'scrollChk', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg', 'welcomeChk'],
       security: ['changePinBtn', 'changeMasterBtn', 'bioRow', 'resetDataBtn', 'demoSeedBtn', 'chqDays', 'genDays', 'soundChk'],
       renew: ['renewFooter'],
       learn: ['demoTools'],
@@ -18498,20 +18498,39 @@ var __mycWeatherFX = null;
 function mycWeatherCfg() {
   try {
     if (!S.d.settings.weather) {
-      S.d.settings.weather = { enabled: true, type: 'leaf', speed: 40, density: 45 };
+      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 45 };
     }
 
     var w = S.d.settings.weather;
 
     if (typeof w.enabled === 'undefined') w.enabled = true;
-    if (!w.type) w.type = 'leaf';
+    if (!w.type) w.type = 'auto';
     if (typeof w.speed === 'undefined') w.speed = 40;
     if (typeof w.density === 'undefined') w.density = 45;
 
     return w;
   } catch (e) {
-    return { enabled: true, type: 'leaf', speed: 40, density: 45 };
+    return { enabled: true, type: 'auto', speed: 40, density: 45 };
   }
+}
+
+/* فصل جاری → نوع افکت */
+function mycWeatherSeason() {
+  try {
+    var m = todayJalali().jm;
+    if (m >= 1 && m <= 3) return 'petal';   /* بهار: گلبرگ */
+    if (m >= 4 && m <= 6) return 'sun';     /* تابستان: تلألو آفتاب */
+    if (m >= 7 && m <= 9) return 'leaf';    /* پاییز: برگریزان */
+    return 'snow';                          /* زمستان: برف */
+  } catch (e) {
+    return 'leaf';
+  }
+}
+
+function mycWeatherType() {
+  var c = mycWeatherCfg();
+  if (c.type === 'auto') return mycWeatherSeason();
+  return c.type;
 }
 
 function mycWeatherSave() {
@@ -18534,7 +18553,8 @@ function mycWeatherRefresh() {
 
     if (!c.enabled || c.type === 'none') return;
 
-    var type = c.type === 'snow' ? 'snow' : 'leaf';
+    var type = mycWeatherType();
+    if (!type || type === 'none') return;
 
     if (!card.style.position) card.style.position = 'relative';
 
@@ -18554,7 +18574,7 @@ function mycWeatherRefresh() {
   } catch (e) { }
 }
 
-/* پنل تنظیمات افکت */
+/* پنل «طبیعت و فصل‌ها» — داخل بخش تم */
 function mycWeatherSettings() {
   try {
     var c = mycWeatherCfg();
@@ -18563,34 +18583,82 @@ function mycWeatherSettings() {
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'wxSettingsDlg';
-      dlg.className = 'tag-edit-dlg';
+      dlg.className = 'wx-dlg';
       dlg.innerHTML =
         '<form method="dialog">' +
-        '<div class="te-hero"><div class="te-title">افکت آب‌وهوا</div><div class="te-sub">برگ‌ریزان یا برف روی کارت تاریخ</div></div>' +
-        '<div class="te-body">' +
-        '  <div class="te-group"><label class="te-check"><input id="wxEnabled" type="checkbox"> نمایش افکت</label></div>' +
-        '  <div class="te-group"><label>نوع</label>' +
-        '    <select id="wxType">' +
-        '      <option value="leaf">برگ‌ریزان 🍂</option>' +
-        '      <option value="snow">برف ❄</option>' +
-        '      <option value="none">بدون افکت</option>' +
-        '    </select>' +
-        '  </div>' +
-        '  <div class="te-group"><label>سرعت <b id="wxSpeedVal">۴۰</b></label><input id="wxSpeed" type="range" min="10" max="100" step="5"></div>' +
-        '  <div class="te-group"><label>تعداد <b id="wxDensVal">۴۵</b></label><input id="wxDens" type="range" min="10" max="100" step="5"></div>' +
+        '<div class="wx-head"><button type="button" class="wx-x" id="wxX">‹</button>' +
+        '  <div class="wx-t">طبیعت و فصل‌ها</div>' +
+        '  <button type="button" class="wx-done" id="wxClose">بستن</button></div>' +
+        '<div class="wx-scroll">' +
+        '  <div class="wx-sub">افکت هر فصل، همان حال‌وهوای خودش را دارد؛ انتخاب کن یا خودکار بگذار.</div>' +
+        '  <div class="wx-grid" id="wxGrid"></div>' +
+        '  <div class="wx-preview" id="wxPreview"></div>' +
+        '  <label class="wx-sw"><input id="wxEnabled" type="checkbox"><i></i><b>نمایش افکت فصل</b></label>' +
+        '  <div class="wx-range"><label>سرعت <b id="wxSpeedVal">40</b></label><input id="wxSpeed" type="range" min="10" max="100" step="5"></div>' +
+        '  <div class="wx-range"><label>تعداد <b id="wxDensVal">45</b></label><input id="wxDens" type="range" min="10" max="100" step="5"></div>' +
         '</div>' +
-        '<div class="te-foot"><button type="button" class="te-btn" id="wxClose">بستن</button></div>' +
         '</form>';
+
       document.body.appendChild(dlg);
+      dlg.querySelector('#wxX').onclick = function () { try { dlg.close(); } catch (e) { } };
+      dlg.querySelector('#wxClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+    }
+
+    var SEASONS = [
+      ['auto', 'خودکار', 'فصل جاری', '🍃'],
+      ['petal', 'بهار', 'گلبرگ محمدی', '🌸'],
+      ['sun', 'تابستان', 'تلألو آفتاب', '☀️'],
+      ['leaf', 'پاییز', 'برگریزان', '🍂'],
+      ['snow', 'زمستان', 'برف', '❄️']
+    ];
+
+    var grid = dlg.querySelector('#wxGrid');
+    grid.textContent = '';
+
+    SEASONS.forEach(function (s0) {
+      var b2 = document.createElement('button');
+      b2.type = 'button';
+      b2.className = 'wx-card' + ((c.type || 'auto') === s0[0] ? ' on' : '');
+      b2.dataset.k = s0[0];
+      b2.innerHTML = '<span class="wx-ico">' + s0[3] + '</span><b>' + s0[1] + '</b><i>' + s0[2] + '</i>';
+
+      b2.onclick = function () {
+        c.type = s0[0];
+        mycWeatherSave();
+        grid.querySelectorAll('.wx-card').forEach(function (x) { x.classList.remove('on'); });
+        b2.classList.add('on');
+        mycWeatherRefresh();
+        wxPreview();
+      };
+
+      grid.appendChild(b2);
+    });
+
+    function wxPreview() {
+      try {
+        var box = dlg.querySelector('#wxPreview');
+        box.textContent = '';
+
+        if (!window.HQWeatherFX) return;
+
+        var type = mycWeatherType();
+        if (!type || type === 'none') return;
+
+        var sp = (Number(c.speed) || 40) / 100;
+        var ds = Math.round(10 + ((Number(c.density) || 45) / 100) * 26);
+
+        HQWeatherFX.start(box, {
+          type: type,
+          density: ds,
+          speed: 0.12 + sp * 0.63,
+          size: 1
+        });
+      } catch (e) { }
     }
 
     var en = dlg.querySelector('#wxEnabled');
     en.checked = !!c.enabled;
     en.onchange = function () { c.enabled = en.checked; mycWeatherSave(); mycWeatherRefresh(); };
-
-    var ty = dlg.querySelector('#wxType');
-    ty.value = c.type || 'leaf';
-    ty.onchange = function () { c.type = ty.value; mycWeatherSave(); mycWeatherRefresh(); };
 
     var sp = dlg.querySelector('#wxSpeed');
     var spv = dlg.querySelector('#wxSpeedVal');
@@ -18604,8 +18672,7 @@ function mycWeatherSettings() {
     dnv.textContent = fa(dn.value);
     dn.oninput = function () { c.density = Number(dn.value); dnv.textContent = fa(dn.value); mycWeatherSave(); mycWeatherRefresh(); };
 
-    dlg.querySelector('#wxClose').onclick = function () { try { dlg.close(); } catch (e) { } };
-
+    wxPreview();
     if (!dlg.open) dlg.showModal();
   } catch (e) { }
 }

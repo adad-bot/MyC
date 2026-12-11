@@ -7661,3 +7661,108 @@ select option{text-align:center}
 .pr-snd-ic{width:15px;height:15px;flex:0 0 auto}
 .adh-play svg{width:20px;height:20px}
 .adh-play:active{transform:scale(.95)}
+
+/* =========================================================
+   «طبیعت و فصل‌ها» — ورودی داخل تم + صفحهٔ انتخاب فصل
+   ========================================================= */
+.wx-entry{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:12px;border-radius:15px;margin:8px 0;
+  border:1.4px solid color-mix(in srgb,var(--brand) 22%,var(--line));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 8%,var(--card)),var(--card));
+  font-family:inherit;text-align:right;cursor:pointer;
+}
+.wx-entry:active{transform:scale(.99)}
+.wx-entry-ico{
+  flex:0 0 38px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(140deg,#ECFDF5,#FEF3C7);font-size:19px;border:1px solid rgba(0,0,0,.05);
+}
+.wx-entry-tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.wx-entry-tx b{font-size:12.5px;font-weight:900;color:var(--ink)}
+.wx-entry-tx i{font-style:normal;font-size:10px;font-weight:800;color:var(--muted)}
+.wx-entry-go{flex:0 0 auto;font-size:16px;font-weight:900;color:var(--brand);opacity:.7}
+
+.wx-dlg{
+  border:0;padding:0;width:366px;max-width:calc(100vw - 18px);
+  max-height:calc(100vh - 20px);border-radius:24px;overflow:hidden;
+  background:var(--card);color:var(--ink);font-family:inherit;direction:rtl;
+  box-shadow:0 30px 70px rgba(8,10,20,.45);
+}
+.wx-dlg::backdrop{background:rgba(8,10,16,.64);backdrop-filter:blur(5px)}
+.wx-dlg form{display:flex;flex-direction:column;max-height:calc(100vh - 20px)}
+
+.wx-head{
+  display:flex;align-items:center;gap:8px;padding:12px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+}
+.wx-x,.wx-done{
+  border:1.4px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);
+  color:#fff;border-radius:11px;font-family:inherit;font-weight:900;cursor:pointer;
+}
+.wx-x{width:34px;height:34px;font-size:18px;line-height:1}
+.wx-done{padding:8px 12px;font-size:11px}
+.wx-t{flex:1;text-align:center;font-size:15px;font-weight:900}
+
+.wx-scroll{overflow-y:auto;padding:12px}
+.wx-sub{font-size:10.5px;font-weight:800;color:var(--muted);line-height:1.9;margin-bottom:10px;text-align:center}
+
+.wx-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.wx-card{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:12px 6px;border-radius:16px;
+  border:1.5px solid var(--line);background:var(--soft);
+  font-family:inherit;cursor:pointer;
+}
+.wx-card.on{
+  border-color:var(--brand);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--brand) 12%,var(--card)),color-mix(in srgb,var(--brand) 4%,var(--card)));
+  box-shadow:0 10px 22px color-mix(in srgb,var(--brand) 16%,transparent);
+}
+.wx-ico{font-size:22px;line-height:1}
+.wx-card b{font-size:11.5px;font-weight:900;color:var(--ink)}
+.wx-card i{font-style:normal;font-size:9px;font-weight:800;color:var(--muted)}
+.wx-card.on b{color:var(--brand)}
+
+.wx-preview{
+  position:relative;height:110px;border-radius:16px;margin-bottom:12px;
+  overflow:hidden;border:1px dashed color-mix(in srgb,var(--brand) 26%,transparent);
+  background:
+    radial-gradient(120px 60px at 50% 20%, rgba(255,236,170,.35), transparent 70%),
+    linear-gradient(180deg,#FFF7ED,#FEF3C7);
+}
+:root[data-theme="dark"] .wx-preview{
+  background:radial-gradient(120px 60px at 50% 20%, rgba(139,140,248,.18), transparent 70%), linear-gradient(180deg,#141a24,#1a2230);
+  border-color:#2c3a52;
+}
+
+.wx-sw{
+  display:flex !important;flex-direction:row !important;align-items:center !important;gap:9px;
+  padding:10px 11px;border-radius:13px;margin-bottom:8px;
+  background:var(--soft);border:1px solid var(--line);
+  font-size:11.5px;font-weight:800;color:var(--ink);cursor:pointer;
+}
+.wx-sw input{position:absolute;opacity:0;width:0;height:0}
+.wx-sw i{flex:0 0 auto;width:38px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .18s ease}
+.wx-sw i::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s ease}
+.wx-sw input:checked + i{background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.wx-sw input:checked + i::after{transform:translateX(-16px)}
+.wx-sw b{flex:1 1 auto;font-weight:900}
+
+.wx-range{margin-bottom:10px}
+.wx-range label{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px}
+.wx-range label b{color:var(--brand);font-weight:900}
+.wx-range input{width:100%;accent-color:var(--brand)}
+
+:root[data-theme="dark"] .wx-dlg{background:#141a24;color:#e7edf6}
+:root[data-theme="dark"] .wx-card{background:#1a2230;border-color:#2c3a52}
+:root[data-theme="dark"] .wx-card.on{background:#232c40;border-color:#8b8cf8}
+:root[data-theme="dark"] .wx-card b,:root[data-theme="dark"] .wx-entry-tx b{color:#e7edf6}
+:root[data-theme="dark"] .wx-sw{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .wx-entry{background:linear-gradient(135deg,#171f2c,#141a24);border-color:#2c3a52}
+:root[data-theme="dark"] .wx-entry-ico{background:linear-gradient(140deg,#1f2a1c,#2a2415)}
+
+/* کارت «خودکار» تمام‌عرض */
+.wx-card[data-k="auto"]{
+  grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;padding:10px;
+}
+.wx-card[data-k="auto"] .wx-ico{font-size:18px}
