@@ -3,6 +3,15 @@
     <cache-path name="share" path="share/" />
     <external-files-path name="pics" path="Pictures/" />
     <files-path name="files" path="." />
+
+    <!-- گالری عمومی -->
+    <external-path name="picsroot" path="Pictures/" />
+
+    <!-- اسناد عمومی -->
     <external-path name="docs" path="Documents/MyC/" />
     <external-path name="docsroot" path="Documents/" />
+
+    <!-- دانلود عمومی -->
+    <external-path name="dl" path="Download/" />
+    <external-path name="dlroot" path="Downloads/" />
 </paths>
