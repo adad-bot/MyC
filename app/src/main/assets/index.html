@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=140">
+<link rel="stylesheet" href="styles.css?v=141">
 <script>
 (function () {
   try {
@@ -259,6 +259,13 @@
     <label>نام طرف حساب<span class="req">*</span>
       <input id="cParty" type="text" maxlength="60" required placeholder="نام صاحب چک / در وجه">
     </label>
+    <div class="sayad-box" id="sayadRegBox">
+      <label class="chk sayad-chk">
+        <input type="checkbox" id="cSayadReg">
+        <span>در سامانهٔ صیاد از سوی صادرکننده ثبت شده است</span>
+      </label>
+      <div class="sayad-warn hidden" id="sayadRegWarn">⚠ در سامانهٔ صیاد ثبت نشده است</div>
+    </div>
     <label>شماره چک (اختیاری)
       <input id="cNumber" type="text" maxlength="20" inputmode="numeric">
     </label>
@@ -271,8 +278,6 @@
     <label>علت / بابت (اختیاری)
       <input id="cReason" type="text" maxlength="80">
     </label>
-    <label class="chk" style="margin:2px 0 8px">
-      <input type="checkbox" id="cConfirmed"> در سامانهٔ صیاد تأیید شده است
     </label>
 
     <label>وضعیت
@@ -299,6 +304,13 @@
     <label>توضیح (اختیاری)
       <input id="cNote" type="text" maxlength="100">
     </label>
+    <div class="sayad-box sayad-ok-box" id="sayadOkBox">
+      <label class="chk sayad-chk">
+        <input type="checkbox" id="cSayadOk">
+        <span>در سامانهٔ صیاد تأیید چک توسط گیرنده انجام شده است</span>
+      </label>
+      <div class="sayad-warn hidden" id="sayadOkWarn">⚠ تأیید گیرنده در سامانهٔ صیاد انجام نشده است</div>
+    </div>
     <div class="dact">
       <button type="submit" class="primary">ذخیره</button>
       <button type="button" id="chqCancel">انصراف</button>
@@ -893,7 +905,7 @@
 <script src="fx/reminder-core.js"></script>
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
-<script src="app.js?v=153"></script>
+<script src="app.js?v=154"></script>
 <script src="tags.js"></script>
 
 <div id="scrollNav" class="scrollnav hidden">

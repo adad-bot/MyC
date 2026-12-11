@@ -6986,7 +6986,11 @@ function openCheque(c) {
   $('cReason').value = c ? c.reason : '';
   $('cStatus').value = c ? c.status : 'open';
   $('cDepBank').value = c ? c.depBank : '';
-  $('cConfirmed').checked = c ? !!c.confirmed : false;
+  try {
+    if ($('cSayadReg')) $('cSayadReg').checked = c ? !!c.sayadReg : false;
+    if ($('cSayadOk')) $('cSayadOk').checked = c ? !!c.sayadOk : false;
+    syncSayad();
+  } catch (e) { }
   $('cNote').value = c ? c.note : '';
   $('cRaw').value = c ? (c.raw || '') : '';
   $('cIban').value = c ? (c.iban || '') : '';
@@ -7000,6 +7004,104 @@ $('cAmount').addEventListener('input', () => {
   const v = Math.round(Number($('cAmount').value));
   $('cAmountHint').textContent = v > 0 ? money(v) : '';
 });
+
+/* ================= سامانهٔ صیاد: ثبت و تأیید ================= */
+function syncSayad() {
+  try {
+    var kind = (typeof segValue === 'function' && $('chqKindSeg')) ? segValue($('chqKindSeg')) : 'in';
+    var reg = $('cSayadReg');
+    var ok = $('cSayadOk');
+    var regBox = $('sayadRegBox');
+    var okBox = $('sayadOkBox');
+    var regWarn = $('sayadRegWarn');
+    var okWarn = $('sayadOkWarn');
+
+    if (!reg || !ok) return;
+
+    var isIn = kind === 'in';
+
+    /* گزینهٔ تأیید گیرنده فقط برای چک دریافتی */
+    if (okBox) okBox.style.display = isIn ? '' : 'none';
+
+    /* اگر ثبت نشده، تأیید ممکن نیست */
+    if (!reg.checked) {
+      ok.checked = false;
+      ok.disabled = true;
+
+      try { ok.closest('.sayad-chk').classList.add('sayad-disabled'); } catch (e) { }
+    } else {
+      ok.disabled = false;
+      try { ok.closest('.sayad-chk').classList.remove('sayad-disabled'); } catch (e) { }
+    }
+
+    /* هشدارها */
+    if (regWarn) {
+      regWarn.classList.toggle('hidden', reg.checked);
+    }
+
+    if (okWarn) {
+      var showOkWarn = isIn && reg.checked && !ok.checked;
+      okWarn.classList.toggle('hidden', !showOkWarn);
+    }
+  } catch (e) { }
+}
+
+function sayadBlockedMessage() {
+  try {
+    mycConfirm(
+      'این چک از سوی صاحب چک در سامانهٔ صیاد ثبت نگردیده است؛ بنابراین امکان تأیید آن توسط گیرنده وجود ندارد.\n\nاول باید صادرکننده چک را در سامانهٔ صیاد ثبت کند، سپس شما تأیید کنید.',
+      null,
+      null,
+      {
+        title: 'امکان تأیید وجود ندارد',
+        icon: '⚠',
+        yes: 'متوجه شدم',
+        no: '',
+        danger: true
+      }
+    );
+  } catch (e) {
+    try { toast('ابتدا چک باید در سامانهٔ صیاد ثبت شود'); } catch (e2) { }
+  }
+}
+
+try {
+  if ($('cSayadReg')) {
+    $('cSayadReg').addEventListener('change', function () {
+      syncSayad();
+    });
+  }
+
+  if ($('cSayadOk')) {
+    $('cSayadOk').addEventListener('click', function (ev) {
+      var reg = $('cSayadReg');
+
+      if (!reg || !reg.checked) {
+        ev.preventDefault();
+        this.checked = false;
+        sayadBlockedMessage();
+      }
+    });
+
+    $('cSayadOk').addEventListener('change', function () {
+      var reg = $('cSayadReg');
+
+      if (this.checked && (!reg || !reg.checked)) {
+        this.checked = false;
+        sayadBlockedMessage();
+        return;
+      }
+
+      syncSayad();
+    });
+  }
+
+  if ($('chqKindSeg')) {
+    $('chqKindSeg').addEventListener('click', function () {
+      setTimeout(syncSayad, 30);
+    });
+  }
+} catch (e) { }
 
 $('chqFrm').addEventListener('submit', ev => {
   ev.preventDefault();
@@ -7028,7 +7130,9 @@ $('chqFrm').addEventListener('submit', ev => {
     reason: $('cReason').value.trim(),
     status: $('cStatus').value,
     depBank: $('cDepBank').value.trim(),
-    confirmed: $('cConfirmed').checked,
+    confirmed: false,
+    sayadReg: ($('cSayadReg') ? $('cSayadReg').checked : false),
+    sayadOk: ($('cSayadOk') ? $('cSayadOk').checked : false),
     iban: $('cIban').value.trim(),
     account: ($('cAccount') ? $('cAccount').value.trim() : ''),
     photo: chqPhotoData || '',

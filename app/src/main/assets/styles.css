@@ -5981,3 +5981,88 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
 :root[data-theme="dark"] .today-card .tc-ico{
   background:rgba(139,140,248,.14) !important;
 }
+
+/* ================= سامانهٔ صیاد در فرم چک ================= */
+.sayad-box{
+  margin:10px 0 12px;
+  padding:12px 13px;
+  border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--brand) 20%,transparent);
+  background:color-mix(in srgb,var(--brand) 5%,#fff);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.sayad-ok-box{
+  border-color:color-mix(in srgb,#16a34a 24%,transparent);
+  background:color-mix(in srgb,#16a34a 5%,#fff);
+}
+
+.sayad-chk{
+  display:flex !important;
+  align-items:flex-start !important;
+  gap:10px !important;
+  margin:0 !important;
+  padding:0 !important;
+  cursor:pointer;
+  font-size:14px !important;      /* یک درجه بزرگ‌تر */
+  font-weight:800 !important;
+  line-height:1.85 !important;
+  color:var(--ink) !important;
+}
+
+.sayad-chk input[type="checkbox"]{
+  width:22px !important;
+  height:22px !important;
+  min-width:22px;
+  margin:2px 0 0 !important;
+  accent-color:var(--brand);
+  cursor:pointer;
+}
+
+.sayad-chk span{
+  flex:1;
+  font-size:14px !important;
+  font-weight:800 !important;
+  color:var(--ink) !important;
+}
+
+.sayad-chk.sayad-disabled{
+  opacity:.45;
+  cursor:not-allowed;
+}
+.sayad-chk.sayad-disabled input{cursor:not-allowed}
+
+.sayad-warn{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 12px;
+  border-radius:11px;
+  font-size:12.5px;
+  font-weight:800;
+  background:rgba(234,179,8,.14);
+  border:1px solid rgba(234,179,8,.38);
+  color:#a16207;
+  line-height:1.8;
+}
+.sayad-warn.hidden{display:none !important}
+
+:root[data-theme="dark"] .sayad-box{
+  background:rgba(139,140,248,.10) !important;
+  border-color:rgba(139,140,248,.30) !important;
+}
+:root[data-theme="dark"] .sayad-ok-box{
+  background:rgba(74,222,128,.08) !important;
+  border-color:rgba(74,222,128,.22) !important;
+}
+:root[data-theme="dark"] .sayad-chk,
+:root[data-theme="dark"] .sayad-chk span{
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .sayad-warn{
+  background:rgba(234,179,8,.16) !important;
+  color:#fcd34d !important;
+  border-color:rgba(234,179,8,.34) !important;
+}
