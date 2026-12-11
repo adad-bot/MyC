@@ -3344,16 +3344,7 @@ function buildDateCard() {
   const row = buildDateHeader(jdn);
   card.appendChild(row);
 
-  const occs = allOcc(jdn).slice(0, 2);
-  if (occs.length) {
-    const wrap = el('div', 'dc-occ-wrap');
-    for (const o of occs) {
-      const chip = el('div', 'dc-occ' + (isRedOcc(o) ? ' hol' : '') + (occs.length === 1 ? ' big' : ''), o.t);
-      chip.addEventListener('click', ev => { ev.stopPropagation(); openOccDay(jdn); });
-      wrap.appendChild(chip);
-    }
-    card.appendChild(wrap);
-  }
+  // مناسبت‌ها به کارت «مناسبت امروز» بالای رویدادهای پیش رو منتقل شد
 
   // یادآور نزدیک (تا یک هفته) با رنگ فوریت
   const rems = (S.d.reminders || [])
@@ -3410,6 +3401,34 @@ function buildDateCard() {
   svcRow.appendChild(svcBtn);
   card.appendChild(svcRow);
   card.appendChild(act);
+
+  return card;
+}
+
+/* ---------- کارت «مناسبت امروز» (بالای رویدادهای پیش رو) ---------- */
+function buildTodayOccCard() {
+  const jdn = effToday();
+  let occs = [];
+  try { occs = allOcc(jdn).slice(0, 3); } catch (e) { occs = []; }
+  if (!occs.length) return null;
+
+  const card = el('div', 'card occ-today');
+
+  const head = el('div', 'oc-head');
+  const ico = el('span', 'oc-ico', '🕯');
+  const title = el('span', 'oc-title', 'مناسبت امروز');
+  const date = el('span', 'oc-date', dateLabel(d2j(jdn)));
+  head.append(ico, title, date);
+  card.appendChild(head);
+
+  occs.forEach(function (o) {
+    const row = el('div', 'oc-item' + (isRedOcc(o) ? ' hol' : ''), o.t || 'مناسبت');
+    row.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      try { openOccDay(jdn); } catch (e) { }
+    });
+    card.appendChild(row);
+  });
 
   return card;
 }
@@ -5125,6 +5144,9 @@ function renderHome() {
   view.appendChild(buildDateCard());
 
   view.appendChild(buildRings());
+
+  const occCard = buildTodayOccCard();
+  if (occCard) view.appendChild(occCard);
 
   view.appendChild(buildEventsMenu());
 

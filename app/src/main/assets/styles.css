@@ -6756,3 +6756,39 @@ label{
   background:var(--card);
 }
 :root[data-theme="dark"] .qa-edit .qa-foot{background:#141a24;border-top-color:#2c3a52}
+
+/* =========================================================
+   کارت «مناسبت امروز» — بالای رویدادهای پیش رو
+   ========================================================= */
+.card.occ-today{
+  padding:14px 14px 12px;
+  margin-bottom:12px;
+  border:1.5px solid color-mix(in srgb,var(--brand) 20%,var(--line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 7%,var(--card)),var(--card));
+  box-shadow:0 8px 20px color-mix(in srgb,var(--brand) 10%,transparent);
+}
+.occ-today .oc-head{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.occ-today .oc-ico{font-size:15px;line-height:1}
+.occ-today .oc-title{font-size:13px;font-weight:900;color:var(--brand)}
+.occ-today .oc-date{
+  margin-inline-start:auto;font-size:10.5px;font-weight:800;color:var(--muted);
+  background:var(--soft);padding:3px 9px;border-radius:999px;
+}
+.occ-today .oc-item{
+  padding:10px 12px;border-radius:13px;margin-top:6px;
+  background:var(--soft);border:1px solid var(--line);
+  font-size:12px;font-weight:800;line-height:1.95;color:var(--ink);text-align:right;
+  transition:transform .14s ease;
+}
+.occ-today .oc-item:active{transform:scale(.99)}
+.occ-today .oc-item.hol{
+  background:linear-gradient(180deg,#fef2f2,#fee2e2);
+  border-color:#fecaca;color:#b91c1c;
+}
+:root[data-theme="dark"] .card.occ-today{
+  background:linear-gradient(180deg,#171f2c,#141a24);
+  border-color:#2c3a52;
+}
+:root[data-theme="dark"] .occ-today .oc-item{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .occ-today .oc-item.hol{background:#2a1618;border-color:#5b2226;color:#fca5a5}
+:root[data-theme="dark"] .occ-today .oc-date{background:#1a2230;color:#93a2b8}
