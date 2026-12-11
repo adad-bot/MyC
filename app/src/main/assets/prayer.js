@@ -136,8 +136,13 @@
     var isha = angleTime(14, false);
     var midnight = fixHour((sunset + fajr + 24) / 2);
 
+    /* عصر: زمانی که سایهٔ هر جسم به اندازهٔ خودش می‌رسد (مبنای شیعه) */
+    var asrA = -atan2(1, 1 + tan(Math.abs(lat - decl)));
+    var asr = angleTime(asrA, false);
+
     return {
       fajr: fixHour(fajr), sunrise: fixHour(sunrise), dhuhr: fixHour(dhuhr),
+      asr: fixHour(asr),
       sunset: fixHour(sunset), maghrib: fixHour(maghrib), isha: fixHour(isha),
       midnight: fixHour(midnight),
       decl: decl
@@ -192,79 +197,165 @@
   }
 
   /* ---------------- کارت صفحهٔ اصلی ---------------- */
+  var ORDER = [
+    ['fajr', 'صبح'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['asr', 'عصر'],
+    ['sunset', 'غروب'], ['maghrib', 'مغرب'], ['isha', 'عشاء'], ['midnight', 'نیمه‌شب']
+  ];
+
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  /* ---------------- اذان ---------------- */
+  var adhanAudio = null;
+
+  function adhanFiles() {
+    return ['adhan-1.mp3', 'adhan-2.mp3', 'adhan-3.mp3'];
+  }
+
+  function adhanStop() {
+    try {
+      if (adhanAudio) { adhanAudio.pause(); adhanAudio.currentTime = 0; }
+    } catch (e) { }
+  }
+
+  function adhanPlay() {
+    var c = cfg();
+    var f = c.adhan || adhanFiles()[0];
+    try {
+      adhanStop();
+      adhanAudio = new Audio('audio/adhan/' + f);
+      var p = adhanAudio.play();
+      if (p && p.catch) p.catch(function () { try { toast('فایل اذان هنوز اضافه نشده'); } catch (e) { } });
+    } catch (e) {
+      try { toast('پخش اذان در این دستگاه ممکن نیست'); } catch (e2) { }
+    }
+  }
+
+  /* ---------------- ردیف زمان‌ها (۸ ستون) ---------------- */
+  function timesRow(t, np) {
+    var row = el('div', 'pr-bar');
+    ORDER.forEach(function (x) {
+      var cell = el('div', 'pr-b' + (np && x[0] === np.key ? ' on' : ''));
+      cell.append(el('span', null, x[1]), el('b', null, hm(t[x[0]])));
+      row.appendChild(cell);
+    });
+    return row;
+  }
+
+  /* ---------------- کارت صفحهٔ اصلی ---------------- */
   function card() {
     var c = cfg();
     if (!c.show) return null;
 
-    var el = document.createElement('div');
-    el.className = 'card prayer-card';
-    el.id = 'prayerCard';
+    var mode = (c.mode === 'bar' || c.mode === 'mini') ? c.mode : 'full';
+
+    var box = el('div', 'card prayer-card mode-' + mode);
+    box.id = 'prayerCard';
 
     var t = todayTimes();
-    var head = document.createElement('div');
-    head.className = 'pr-head';
+    var np = t ? nextPrayer(t) : null;
 
-    var ico = document.createElement('span');
-    ico.className = 'pr-ico';
-    ico.textContent = '🕌';
-
-    var title = document.createElement('span');
-    title.className = 'pr-title';
-    title.textContent = 'اوقات شرعی';
-
-    var city = document.createElement('span');
-    city.className = 'pr-city';
-    city.textContent = cityLabel();
-
-    head.append(ico, title, city);
-    el.appendChild(head);
-
-    if (!t) {
-      var hint = document.createElement('div');
-      hint.className = 'pr-hint';
-      hint.textContent = 'برای دیدن اوقات شرعی، شهر و افقت را انتخاب کن';
-      el.appendChild(hint);
-    } else {
-      var np = nextPrayer(t);
-      var row = document.createElement('div');
-      row.className = 'pr-next';
-
-      var nm = document.createElement('b');
-      nm.className = 'pr-next-name';
-      nm.textContent = np.name;
-
-      var tm = document.createElement('span');
-      tm.className = 'pr-next-time';
-      tm.textContent = hm(np.tomorrow ? np.at - 24 : np.at);
-
-      var cd = document.createElement('span');
-      cd.className = 'pr-next-cd';
-      cd.textContent = remaining(np.at) + ' مانده';
-
-      row.append(nm, tm, cd);
-      el.appendChild(row);
-
-      var grid = document.createElement('div');
-      grid.className = 'pr-grid';
-      [['fajr', 'فجر'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['maghrib', 'مغرب'], ['isha', 'عشاء']].forEach(function (x) {
-        var cell = document.createElement('div');
-        cell.className = 'pr-cell' + (x[0] === np.key ? ' on' : '');
-        var k = document.createElement('span');
-        k.textContent = x[1];
-        var v = document.createElement('b');
-        v.textContent = hm(t[x[0]]);
-        cell.append(k, v);
-        grid.appendChild(cell);
+    function soundBtn() {
+      var b = el('button', 'pr-snd' + (c.sound === false ? ' off' : ''), c.sound === false ? '🔇' : '🔊');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'پخش اذان');
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var q = cfg();
+        if (q.sound === false) {
+          q.sound = true;
+          saveCfg();
+          b.classList.remove('off');
+          b.textContent = '🔊';
+          return;
+        }
+        if (adhanAudio && !adhanAudio.paused) {
+          adhanStop();
+          b.textContent = '🔊';
+        } else {
+          adhanStop();
+          adhanPlay();
+          b.textContent = '🔊';
+        }
       });
-      el.appendChild(grid);
+      return b;
     }
 
-    el.addEventListener('click', function (ev) {
+    function modeBtn() {
+      var b = el('button', 'pr-mini-btn', mode === 'mini' ? '⌃' : '⌄');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'کوچک و بزرگ کردن');
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var q = cfg();
+        q.mode = q.mode === 'mini' ? 'full' : 'mini';
+        saveCfg();
+        try { render(); } catch (e) { }
+      });
+      return b;
+    }
+
+    /* حالت «فقط زمان‌ها» */
+    if (mode === 'mini' && t) {
+      box.appendChild(timesRow(t, np));
+      box.appendChild(modeBtn());
+      return box;
+    }
+
+    if (mode === 'bar' && t) {
+      var headBar = el('div', 'pr-head');
+      headBar.append(el('span', 'pr-ico', '🌅'), el('span', 'pr-title', 'اوقات شرعی'), el('span', 'pr-city', cityLabel()));
+      headBar.appendChild(modeBtn());
+      box.appendChild(headBar);
+      box.appendChild(timesRow(t, np));
+      var footBar = el('div', 'pr-bar-foot');
+      footBar.appendChild(soundBtn());
+      footBar.appendChild(el('span', 'pr-bar-note', 'برای انتخاب افق و اذان، روی کارت بزن'));
+      box.appendChild(footBar);
+    } else {
+      var head = el('div', 'pr-head');
+      head.append(el('span', 'pr-ico', '🕌'), el('span', 'pr-title', 'اوقات شرعی'), el('span', 'pr-city', cityLabel()));
+      box.appendChild(head);
+
+      if (!t) {
+        box.appendChild(el('div', 'pr-hint', 'برای دیدن اوقات شرعی، شهر و افقت را انتخاب کن'));
+      } else {
+        var row = el('div', 'pr-next');
+        row.append(
+          el('b', 'pr-next-name', np.name),
+          el('span', 'pr-next-time', hm(np.tomorrow ? np.at - 24 : np.at)),
+          el('span', 'pr-next-cd', remaining(np.at) + ' مانده')
+        );
+        box.appendChild(row);
+
+        var grid = el('div', 'pr-grid');
+        [['fajr', 'فجر'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['maghrib', 'مغرب'], ['isha', 'عشاء']].forEach(function (x) {
+          var cell = el('div', 'pr-cell' + (x[0] === np.key ? ' on' : ''));
+          cell.append(el('span', null, x[1]), el('b', null, hm(t[x[0]])));
+          grid.appendChild(cell);
+        });
+        box.appendChild(grid);
+
+        var foot = el('div', 'pr-bar-foot');
+        foot.appendChild(soundBtn());
+        foot.appendChild(el('span', 'pr-bar-note', 'صدا و نمایش را از همین‌جا تنظیم کن'));
+        var mbtn = modeBtn();
+        mbtn.textContent = '⌄';
+        foot.appendChild(mbtn);
+        box.appendChild(foot);
+      }
+    }
+
+    box.addEventListener('click', function (ev) {
       ev.stopPropagation();
       open();
     });
 
-    return el;
+    return box;
   }
 
   /* ---------------- پنجرهٔ کامل ---------------- */
@@ -382,6 +473,16 @@
           '    <label>شهر</label><select id="prCity"></select>' +
           '  </div>' +
           '  <div class="pr-note">مبنای محاسبه: فجر ۱۷٫۷°، مغرب ۴٫۵° (شیعه)</div>' +
+          '  <div class="pr-f"><label>نمایش کارت</label>' +
+          '    <div class="pr-modes" id="prModes">' +
+          '      <button type="button" data-mode="full">کامل</button>' +
+          '      <button type="button" data-mode="bar">فشرده</button>' +
+          '      <button type="button" data-mode="mini">فقط زمان‌ها</button>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="pr-f"><label>اذان</label>' +
+          '    <div class="pr-adhan" id="prAdhan"></div>' +
+          '  </div>' +
           '  <div class="pr-arcbox" id="prArcBox"></div>' +
           '  <div class="pr-times" id="prTimes"></div>' +
           '  <div class="pr-tools">' +
@@ -487,6 +588,16 @@
           if (tutOpen) paintTutorial();
         };
 
+        dlg.querySelector('#prModes').addEventListener('click', function (ev) {
+          var b = ev.target.closest('button[data-mode]');
+          if (!b) return;
+          var c = cfg();
+          c.mode = b.getAttribute('data-mode');
+          saveCfg();
+          paint();
+          try { render(); } catch (e) { }
+        });
+
         fillProvinces();
         fillCities();
       }
@@ -537,7 +648,8 @@
         times.appendChild(e);
       } else {
         var np = nextPrayer(t);
-        [['fajr', 'فجر'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['sunset', 'غروب'], ['maghrib', 'مغرب'], ['isha', 'عشاء']].forEach(function (x) {
+        [['fajr', 'صبح'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['asr', 'عصر'],
+         ['sunset', 'غروب'], ['maghrib', 'مغرب'], ['isha', 'عشاء'], ['midnight', 'نیمه‌شب']].forEach(function (x) {
           var cell = document.createElement('div');
           cell.className = 'pr-t' + (x[0] === np.key ? ' on' : '');
           var k = document.createElement('span');
@@ -547,12 +659,66 @@
           cell.append(k, v);
           times.appendChild(cell);
         });
-
-        var mt = document.createElement('div');
-        mt.className = 'pr-midnight';
-        mt.innerHTML = '<span>نیمه‌شب شرعی</span><b>' + hm(t.midnight) + '</b>';
-        times.appendChild(mt);
       }
+
+      /* کنترل نمایش کارت */
+      try {
+        dlg.querySelectorAll('#prModes button').forEach(function (b) {
+          b.classList.toggle('on', b.getAttribute('data-mode') === (c.mode || 'full'));
+        });
+      } catch (e) { }
+
+      /* بخش اذان */
+      try {
+        var ad = dlg.querySelector('#prAdhan');
+        if (ad) {
+          ad.textContent = '';
+
+          var snd = document.createElement('button');
+          snd.type = 'button';
+          snd.className = 'pr-snd-lg' + (c.sound === false ? ' off' : '');
+          snd.textContent = c.sound === false ? '🔇 صدا خاموش' : '🔊 صدا روشن';
+          snd.onclick = function () {
+            var q2 = cfg();
+            q2.sound = q2.sound === false;
+            saveCfg();
+            paint();
+            try { render(); } catch (e) { }
+          };
+          ad.appendChild(snd);
+
+          var chipRow = document.createElement('div');
+          chipRow.className = 'pr-adhan-row';
+
+          adhanFiles().forEach(function (f, i) {
+            var chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'pr-adhan-chip' + ((c.adhan || adhanFiles()[0]) === f ? ' on' : '');
+            chip.textContent = 'اذان ' + fa(i + 1);
+            chip.onclick = function () {
+              var q3 = cfg();
+              q3.adhan = f;
+              saveCfg();
+              paint();
+            };
+            chipRow.appendChild(chip);
+          });
+
+          var play = document.createElement('button');
+          play.type = 'button';
+          play.className = 'pr-adhan-play';
+          play.textContent = '▶ پخش نمونه';
+          play.onclick = function () { adhanPlay(); };
+          chipRow.appendChild(play);
+
+          ad.appendChild(chipRow);
+
+          var hint = document.createElement('div');
+          hint.className = 'pr-adhan-hint';
+          hint.textContent = 'فایلهای اذان در پوشهٔ audio/adhan قرار میگیرند؛ بعد از افزودن، همینجا انتخاب و پخش میشوند.';
+          ad.appendChild(hint);
+        }
+      } catch (e) { }
 
       dlg.querySelector('#prHideTxt').textContent = c.show ? 'روی صفحهٔ اصلی دیده می‌شود' : 'روی صفحهٔ اصلی دیده نمی‌شود';
       dlg.querySelector('#prHide').classList.toggle('on', !c.show);

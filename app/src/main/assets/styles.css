@@ -7267,3 +7267,85 @@ select option{text-align:center}
     linear-gradient(135deg,#5b21b6 0%,#4338ca 58%,#3730a3 100%);
   box-shadow:0 9px 22px rgba(15,23,42,.55), inset 0 1px 0 rgba(255,255,255,.18);
 }
+
+/* =========================================================
+   اوقات شرعی — سه حالت نمایش + ردیف هشت‌ستونه + اذان
+   ========================================================= */
+.prayer-card.mode-mini{padding:8px 10px 6px}
+.prayer-card.mode-bar{padding:10px 12px 8px}
+
+.pr-bar{
+  display:flex;align-items:stretch;gap:0;margin-top:6px;
+  border-radius:12px;background:var(--soft);overflow:hidden;
+}
+.pr-b{
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 1px;position:relative;
+}
+.pr-b + .pr-b::before{
+  content:'';position:absolute;inset-inline-start:0;top:18%;bottom:18%;
+  width:1px;background:var(--line);
+}
+.pr-b span{font-size:8.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.pr-b b{font-size:10.5px;font-weight:900;color:var(--ink);direction:ltr;white-space:nowrap}
+.pr-b.on{background:color-mix(in srgb,var(--brand) 12%,transparent)}
+.pr-b.on span,.pr-b.on b{color:var(--brand)}
+
+.pr-bar-foot{display:flex;align-items:center;gap:7px;margin-top:8px}
+.pr-bar-note{flex:1 1 auto;font-size:9px;font-weight:800;color:var(--muted);line-height:1.6}
+.pr-snd,.pr-mini-btn{
+  flex:0 0 auto;width:30px;height:30px;border-radius:10px;
+  border:1.4px solid var(--line);background:var(--card);
+  font-size:14px;line-height:1;display:grid;place-items:center;cursor:pointer;color:var(--ink);
+}
+.pr-snd.off{color:#94a3b8}
+.pr-mini-btn{position:absolute;inset-inline-end:10px;bottom:6px;width:26px;height:26px;font-size:12px;opacity:.85}
+.prayer-card.mode-mini{position:relative;padding-bottom:14px}
+
+.pr-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pr-modes button{
+  padding:10px 4px;border-radius:12px;border:1.4px solid var(--line);
+  background:var(--soft);color:var(--muted);font-family:inherit;font-size:11px;font-weight:900;
+}
+.pr-modes button.on{
+  background:linear-gradient(140deg,var(--brand),var(--brand2));color:#fff;border-color:transparent;
+}
+
+.pr-adhan{display:flex;flex-direction:column;gap:7px}
+.pr-snd-lg{
+  width:100%;padding:11px;border-radius:12px;border:1.4px solid var(--line);
+  background:var(--soft);color:var(--ink);font-family:inherit;font-size:11.5px;font-weight:900;
+}
+.pr-snd-lg.off{color:#94a3b8}
+.pr-adhan-row{display:flex;flex-wrap:wrap;gap:6px}
+.pr-adhan-chip{
+  padding:8px 12px;border-radius:10px;border:1.4px solid var(--line);
+  background:var(--card);color:var(--ink);font-family:inherit;font-size:10.5px;font-weight:900;
+}
+.pr-adhan-chip.on{border-color:var(--brand);color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
+.pr-adhan-play{
+  padding:8px 12px;border-radius:10px;border:0;
+  background:linear-gradient(140deg,var(--brand),var(--brand2));color:#fff;
+  font-family:inherit;font-size:10.5px;font-weight:900;
+}
+.pr-adhan-hint{font-size:9px;font-weight:800;color:var(--muted);line-height:1.85}
+
+:root[data-theme="dark"] .pr-bar{background:#1a2230}
+:root[data-theme="dark"] .pr-b b{color:#e7edf6}
+:root[data-theme="dark"] .pr-b + .pr-b::before{background:#2c3a52}
+:root[data-theme="dark"] .pr-snd,:root[data-theme="dark"] .pr-mini-btn{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .pr-modes button{background:#1a2230;border-color:#2c3a52;color:#93a2b8}
+:root[data-theme="dark"] .pr-snd-lg{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .pr-adhan-chip{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .pr-adhan-chip.on{background:#232c40;border-color:#8b8cf8;color:#a5b4fc}
+
+/* ---------- جای درست دکمهٔ کوچک/بزرگ ---------- */
+.prayer-card.mode-bar .pr-mini-btn{
+  position:static;margin-inline-start:4px;width:26px;height:26px;opacity:.9;
+}
+.prayer-card.mode-mini .pr-mini-btn{
+  left:50%;right:auto;transform:translateX(-50%);
+  bottom:0;width:34px;height:15px;border:0;background:transparent;
+  font-size:11px;opacity:.55;color:var(--brand);
+}
+.prayer-card.mode-mini{padding-bottom:15px}
