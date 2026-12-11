@@ -102,7 +102,7 @@
 
   function defaultPos(c) {
     var d = dims(c);
-    return { x: 16, y: 150 };
+    return { x: 16, y: 145 };
   }
 
   function clampPos(c, p) {
@@ -111,7 +111,7 @@
     var maxY = Math.max(100, window.innerHeight - d.h - 60);
 
     var x = (p && p.x != null && isFinite(Number(p.x))) ? Number(p.x) : 16;
-    var y = (p && p.y != null && isFinite(Number(p.y))) ? Number(p.y) : 150;
+    var y = (p && p.y != null && isFinite(Number(p.y))) ? Number(p.y) : 145;
 
     return {
       x: Math.round(Math.max(4, Math.min(maxX, x))),
