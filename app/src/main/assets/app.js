@@ -18672,8 +18672,10 @@ function mycWeatherSettings() {
     dnv.textContent = fa(dn.value);
     dn.oninput = function () { c.density = Number(dn.value); dnv.textContent = fa(dn.value); mycWeatherSave(); mycWeatherRefresh(); };
 
-    wxPreview();
     if (!dlg.open) dlg.showModal();
+    /* پیش‌نمایش باید بعد از باز شدن ساخته شود تا اندازه داشته باشد */
+    setTimeout(wxPreview, 120);
+    setTimeout(wxPreview, 420);
   } catch (e) { }
 }
 
