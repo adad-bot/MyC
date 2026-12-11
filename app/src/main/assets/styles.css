@@ -7379,3 +7379,135 @@ select option{text-align:center}
   text-align:right;
 }
 .pr-adh-check input{flex:0 0 auto}
+
+/* =========================================================
+   صفحهٔ «پخش اذان» و نوار هشدار (adhanDlg)
+   ========================================================= */
+.adh-dlg{
+  border:0;padding:0;width:372px;max-width:calc(100vw - 14px);
+  max-height:calc(100vh - 16px);border-radius:24px;overflow:hidden;
+  background:var(--card);color:var(--ink);font-family:inherit;direction:rtl;
+  box-shadow:0 30px 70px rgba(8,10,20,.45);
+}
+.adh-dlg::backdrop{background:rgba(8,10,16,.64);backdrop-filter:blur(5px)}
+.adh-dlg form{display:flex;flex-direction:column;max-height:calc(100vh - 16px)}
+
+.adh-head{
+  display:flex;align-items:center;gap:8px;
+  padding:12px 12px 10px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+}
+.adh-x,.adh-ok{
+  flex:0 0 auto;border:1.4px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);
+  color:#fff;font-family:inherit;font-weight:900;border-radius:11px;cursor:pointer;
+}
+.adh-x{width:34px;height:34px;font-size:18px;line-height:1}
+.adh-ok{padding:8px 12px;font-size:11px}
+.adh-ht{flex:1;text-align:center;font-size:15px;font-weight:900}
+
+.adh-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-bottom:1px solid var(--line)}
+.adh-tabs button{
+  padding:12px 6px;border:0;background:transparent;color:var(--muted);
+  font-family:inherit;font-size:12px;font-weight:900;position:relative;
+}
+.adh-tabs button.on{color:var(--brand)}
+.adh-tabs button.on::after{
+  content:'';position:absolute;left:12%;right:12%;bottom:0;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,var(--brand),var(--brand2));
+}
+
+.adh-scroll{overflow-y:auto;padding:12px;flex:1 1 auto;overscroll-behavior:contain}
+.adh-tab.hidden{display:none}
+
+.adh-card{
+  padding:12px;border-radius:16px;margin-bottom:10px;
+  background:var(--soft);border:1px solid var(--line);
+}
+.adh-ct{font-size:12px;font-weight:900;color:var(--ink);margin-bottom:9px}
+
+.adh-sw{
+  display:flex !important;flex-direction:row !important;align-items:center !important;gap:9px;
+  padding:9px 10px;border-radius:12px;margin-bottom:6px;
+  background:var(--card);border:1px solid var(--line);
+  font-size:11.5px;font-weight:800;color:var(--ink);cursor:pointer;
+}
+.adh-sw input{position:absolute;opacity:0;width:0;height:0}
+.adh-sw i{
+  flex:0 0 auto;width:38px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;
+  transition:background .18s ease;
+}
+.adh-sw i::after{
+  content:'';position:absolute;top:2px;inset-inline-start:2px;width:18px;height:18px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s ease;
+}
+.adh-sw input:checked + i{background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.adh-sw input:checked + i::after{transform:translateX(-16px)}
+.adh-sw b{flex:1 1 auto;font-weight:900}
+.adh-sw em{font-style:normal;font-size:11px;font-weight:900;color:var(--brand);direction:ltr}
+
+.adh-now{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.adh-play{
+  flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;
+  background:linear-gradient(140deg,var(--brand),var(--brand2));color:#fff;
+  font-size:17px;font-weight:900;display:grid;place-items:center;
+  box-shadow:0 10px 22px color-mix(in srgb,var(--brand) 30%,transparent);
+}
+.adh-now-tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.adh-now-tx b{font-size:12.5px;font-weight:900;color:var(--ink)}
+.adh-now-tx span{font-size:10.5px;font-weight:800;color:var(--muted);direction:ltr}
+
+.adh-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px}
+
+.adh-vol{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.adh-vol input{flex:1 1 auto;accent-color:var(--brand)}
+.adh-vol span{font-size:13px;opacity:.75}
+
+.adh-min{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.adh-minb{
+  padding:8px 11px;border-radius:10px;border:1.4px solid var(--line);
+  background:var(--card);color:var(--ink);font-family:inherit;font-size:10.5px;font-weight:900;
+}
+.adh-minb.on{border-color:var(--brand);color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
+
+.adh-hint{font-size:9.5px;font-weight:800;color:var(--muted);line-height:1.9;margin-top:8px}
+
+.adh-status{display:flex;flex-direction:column;gap:5px}
+.adh-strow{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 10px;border-radius:11px;background:var(--card);border:1px solid var(--line);
+  font-size:11px;font-weight:800;
+}
+.adh-strow span{flex:1 1 auto;color:var(--ink)}
+.adh-strow b{color:var(--ink);direction:ltr;font-weight:900}
+.adh-strow em{font-style:normal;font-size:9.5px;font-weight:900;padding:2px 8px;border-radius:999px}
+.adh-strow em.on{color:#15803d;background:#dcfce7}
+.adh-strow em.off{color:#b91c1c;background:#fee2e2}
+.adh-strow.on{border-color:color-mix(in srgb,var(--brand) 45%,transparent);background:color-mix(in srgb,var(--brand) 7%,var(--card))}
+
+/* نوار هشدار اذان */
+.adh-banner{
+  position:fixed;left:10px;right:10px;top:10px;z-index:90;
+  display:flex;align-items:center;gap:9px;
+  padding:11px 12px;border-radius:16px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  box-shadow:0 16px 34px rgba(8,10,20,.4);
+  transform:translateY(-140%);opacity:0;transition:transform .28s ease,opacity .28s ease;
+  font-size:11.5px;font-weight:800;
+}
+.adh-banner.on{transform:translateY(0);opacity:1}
+.adh-banner-ico{font-size:17px;line-height:1}
+.adh-banner-tx{flex:1 1 auto;line-height:1.7}
+.adh-banner-go{
+  flex:0 0 auto;padding:8px 11px;border-radius:10px;border:0;
+  background:rgba(255,255,255,.95);color:var(--brand);font-family:inherit;font-size:11px;font-weight:900;
+}
+
+/* تم شب */
+:root[data-theme="dark"] .adh-dlg{background:#141a24;color:#e7edf6}
+:root[data-theme="dark"] .adh-tabs{background:#1a2230;border-bottom-color:#2c3a52}
+:root[data-theme="dark"] .adh-card{background:#1a2230;border-color:#2c3a52}
+:root[data-theme="dark"] .adh-ct{color:#e7edf6}
+:root[data-theme="dark"] .adh-sw{background:#141a24;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .adh-now-tx b{color:#e7edf6}
+:root[data-theme="dark"] .adh-minb{background:#141a24;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .adh-strow{background:#141a24;border-color:#2c3a52}
+:root[data-theme="dark"] .adh-strow span,:root[data-theme="dark"] .adh-strow b{color:#e7edf6}

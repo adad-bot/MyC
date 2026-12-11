@@ -18,6 +18,11 @@
     auto: true,
     rabbana: false,
     adhan: 'adhan-1.mp3',
+    vol: 100,
+    vibrate: false,
+    alarm: true,
+    alarmMin: 5,
+    pray: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
     fajrAngle: 17.7,
     maghribAngle: 4.5
   };
@@ -241,6 +246,7 @@
     stopAudio();
     try {
       audioEl = new Audio('audio/azan/' + file);
+      try { audioEl.volume = Math.max(0.05, Math.min(1, (Number(cfg().vol) || 100) / 100)); } catch (e) { }
       var pr = audioEl.play();
       if (pr && pr.catch) pr.catch(function () { try { toast('پخش فایل صوتی ممکن نشد'); } catch (e) { } });
     } catch (e) {
@@ -268,6 +274,39 @@
   }
 
   /* خودکار: ربنا دقیقاً به اندازهٔ طول خودش قبل از اذان، و اذان رأس وقت */
+  var alarmFired = {};
+
+  function bannerFor(text, key) {
+    try {
+      if (alarmFired[key]) return;
+      alarmFired[key] = 1;
+
+      var b = document.getElementById('adhanBanner');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'adhanBanner';
+        b.className = 'adh-banner';
+        b.innerHTML = '<span class="adh-banner-ico">🕌</span><span class="adh-banner-tx" id="adhBannerTx"></span><button type="button" class="adh-banner-go" id="adhBannerGo">مشاهده</button>';
+        document.body.appendChild(b);
+
+        b.querySelector('#adhBannerGo').addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          b.classList.remove('on');
+          try { openAdhanDlg(); } catch (e) { }
+        });
+      }
+
+      b.querySelector('#adhBannerTx').textContent = text;
+      b.classList.add('on');
+
+      setTimeout(function () { try { b.classList.remove('on'); } catch (e) { } }, 12000);
+
+      if (cfg().vibrate && window.AndroidAqsat && typeof AndroidAqsat.vibrate === 'function') {
+        try { AndroidAqsat.vibrate(500); } catch (e) { }
+      }
+    } catch (e) { }
+  }
+
   function checkAuto() {
     var c = cfg();
     if (!c.auto) return;
@@ -278,13 +317,14 @@
     var now = new Date();
     var cur = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
     var k0 = dayKey();
+    var pray = c.pray || {};
 
     ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
       var at = t[k] * 3600;
       if (!isFinite(at)) return;
 
       var kA = k0 + '|a|' + k;
-      if (cur >= at && cur < at + 40 && !lastFired[kA]) {
+      if (pray[k] !== false && cur >= at && cur < at + 40 && !lastFired[kA]) {
         lastFired[kA] = 1;
         playAdhan();
       }
@@ -292,9 +332,19 @@
       if (c.rabbana) {
         var st = at - RABBANA.d;
         var kR = k0 + '|r|' + k;
-        if (cur >= st && cur < st + 40 && !lastFired[kR]) {
+        if (pray[k] !== false && cur >= st && cur < st + 40 && !lastFired[kR]) {
           lastFired[kR] = 1;
           playRabbana();
+        }
+      }
+
+      if (c.alarm && Number(c.alarmMin) > 0) {
+        var mn = Math.max(1, Math.min(60, Number(c.alarmMin)));
+        var ba = at - mn * 60;
+        var kB = k0 + '|b|' + k;
+        if (pray[k] !== false && cur >= ba && cur < ba + 40) {
+          var prNames = { fajr: 'صبح', dhuhr: 'ظهر', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء' };
+          bannerFor('اذان ' + prNames[k] + ' تا ' + fa(mn) + ' دقیقهٔ دیگر', kB);
         }
       }
     });
@@ -333,10 +383,7 @@
       b.setAttribute('aria-label', 'پخش اذان');
       b.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        try {
-          if (audioEl && !audioEl.paused) { stopAudio(); b.textContent = '🔊'; }
-          else { playAdhan(); b.textContent = '⏸'; }
-        } catch (e) { }
+        openAdhanDlg();
       });
       return b;
     }
@@ -851,12 +898,219 @@
   }
 
   /* ---------------- راه‌اندازی ---------------- */
+  /* ---------------- پنجرهٔ «پخش اذان» ---------------- */
+  var ADH_NAMES = { fajr: 'صبح', dhuhr: 'ظهر', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء' };
+
+  function openAdhanDlg() {
+    try {
+      var dlg = document.getElementById('adhanDlg');
+
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'adhanDlg';
+        dlg.className = 'adh-dlg';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '<div class="adh-head">' +
+          '  <button type="button" class="adh-x" id="adhX" aria-label="بستن">‹</button>' +
+          '  <div class="adh-ht">پخش اذان</div>' +
+          '  <button type="button" class="adh-ok" id="adhOk">بستن</button>' +
+          '</div>' +
+          '<div class="adh-tabs" id="adhTabs">' +
+          '  <button type="button" data-tab="play" class="on">پخش اذان</button>' +
+          '  <button type="button" data-tab="alarm">هشدار اذان</button>' +
+          '</div>' +
+          '<div class="adh-scroll">' +
+          '  <div class="adh-tab" data-pane="play">' +
+          '    <div class="adh-card">' +
+          '      <div class="adh-ct">کدام اذان‌ها پخش شود؟</div>' +
+          '      <div id="adhRows"></div>' +
+          '    </div>' +
+          '    <div class="adh-card">' +
+          '      <div class="adh-ct">تنظیمات صوت</div>' +
+          '      <div class="adh-now" id="adhNow"></div>' +
+          '      <div class="adh-chips" id="adhChips"></div>' +
+          '      <div class="adh-vol">' +
+          '        <span>🔈</span><input id="adhVol" type="range" min="10" max="100" step="5"><span>🔊</span>' +
+          '      </div>' +
+          '      <label class="adh-sw"><input id="adhRab" type="checkbox"><i></i><b>ربنا قبل از اذان (استاد شجریان)</b></label>' +
+          '      <label class="adh-sw"><input id="adhVib" type="checkbox"><i></i><b>لرزش گوشی هنگام اذان</b></label>' +
+          '      <label class="adh-sw"><input id="adhAuto" type="checkbox"><i></i><b>پخش خودکار اذان</b></label>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="adh-tab hidden" data-pane="alarm">' +
+          '    <div class="adh-card">' +
+          '      <div class="adh-ct">یادآوری قبل از اذان</div>' +
+          '      <label class="adh-sw"><input id="adhAlarm" type="checkbox"><i></i><b>نمایش هشدار قبل از اذان</b></label>' +
+          '      <div class="adh-min" id="adhMin"></div>' +
+          '      <div class="adh-hint">هنگام باز بودن برنامه، چند دقیقه قبل از هر اذان یک نوار آرام بالای صفحه می‌آید و اگر لرزش روشن باشد گوشی یک بار می‌لرزد.</div>' +
+          '    </div>' +
+          '    <div class="adh-card">' +
+          '      <div class="adh-ct">وضعیت اذان‌های امروز</div>' +
+          '      <div class="adh-status" id="adhStatus"></div>' +
+          '    </div>' +
+          '  </div>' +
+          '</div>' +
+          '</form>';
+
+        document.body.appendChild(dlg);
+
+        dlg.querySelector('#adhX').onclick = function () { try { dlg.close(); } catch (e) { } };
+        dlg.querySelector('#adhOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+        dlg.querySelector('#adhTabs').addEventListener('click', function (ev) {
+          var b = ev.target.closest('button[data-tab]');
+          if (!b) return;
+          var tab = b.getAttribute('data-tab');
+          dlg.querySelectorAll('#adhTabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+          dlg.querySelectorAll('.adh-tab').forEach(function (p) {
+            p.classList.toggle('hidden', p.getAttribute('data-pane') !== tab);
+          });
+        });
+
+        dlg.querySelector('#adhVol').oninput = function () {
+          var c2 = cfg();
+          c2.vol = Number(this.value);
+          saveCfg();
+          try { if (audioEl) audioEl.volume = Math.max(0.05, c2.vol / 100); } catch (e) { }
+        };
+
+        dlg.querySelector('#adhRab').onchange = function () { var q = cfg(); q.rabbana = this.checked; saveCfg(); };
+        dlg.querySelector('#adhVib').onchange = function () {
+          var q = cfg(); q.vibrate = this.checked; saveCfg();
+          if (q.vibrate) { try { AndroidAqsat.vibrate(200); } catch (e) { } }
+        };
+        dlg.querySelector('#adhAuto').onchange = function () { var q = cfg(); q.auto = this.checked; saveCfg(); };
+        dlg.querySelector('#adhAlarm').onchange = function () { var q = cfg(); q.alarm = this.checked; saveCfg(); adhPaint(); };
+      }
+
+      adhPaint();
+      if (!dlg.open) dlg.showModal();
+    } catch (e) { }
+  }
+
+  function adhPaint() {
+    try {
+      var dlg = document.getElementById('adhanDlg');
+      if (!dlg) return;
+
+      var c = cfg();
+      var t = todayTimes();
+
+      /* ردیف‌های اذان */
+      var rows = dlg.querySelector('#adhRows');
+      rows.textContent = '';
+      ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
+        var lb = document.createElement('label');
+        lb.className = 'adh-sw';
+
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !(c.pray && c.pray[k] === false);
+        cb.onchange = function () {
+          var q = cfg();
+          if (!q.pray) q.pray = {};
+          q.pray[k] = cb.checked;
+          saveCfg();
+        };
+
+        var ui = document.createElement('i');
+        var b = document.createElement('b');
+        b.textContent = 'پخش اذان ' + ADH_NAMES[k];
+
+        var tm = document.createElement('em');
+        tm.textContent = t ? hm(t[k]) : '—';
+
+        lb.append(cb, ui, b, tm);
+        rows.appendChild(lb);
+      });
+
+      /* انتخاب موذن */
+      var now = dlg.querySelector('#adhNow');
+      now.textContent = '';
+
+      var pbtn = document.createElement('button');
+      pbtn.type = 'button';
+      pbtn.className = 'adh-play';
+      pbtn.textContent = (audioEl && !audioEl.paused) ? '⏸' : '▶';
+      pbtn.onclick = function () {
+        if (audioEl && !audioEl.paused) { stopAudio(); } else { playAdhan(); }
+        setTimeout(adhPaint, 300);
+      };
+      now.appendChild(pbtn);
+
+      var info = document.createElement('div');
+      info.className = 'adh-now-tx';
+      var cur = ADHAN.filter(function (x) { return x.f === (c.adhan || ADHAN[0].f); })[0] || ADHAN[0];
+      info.innerHTML = '<b>' + cur.t + '</b><span>' + fa(Math.floor(cur.d / 60)) + ':' + fa(String(Math.round(cur.d % 60)).padStart(2, '0')) + '</span>';
+      now.appendChild(info);
+
+      var chips = dlg.querySelector('#adhChips');
+      chips.textContent = '';
+      ADHAN.forEach(function (x) {
+        var ch = document.createElement('button');
+        ch.type = 'button';
+        ch.className = 'pr-adhan-chip' + (cur.f === x.f ? ' on' : '');
+        ch.textContent = x.t;
+        ch.onclick = function () {
+          var q = cfg(); q.adhan = x.f; saveCfg(); adhPaint();
+          try { toast('اذان ' + x.t + ' انتخاب شد'); } catch (e) { }
+        };
+        chips.appendChild(ch);
+      });
+
+      dlg.querySelector('#adhVol').value = Number(c.vol) || 100;
+      dlg.querySelector('#adhRab').checked = !!c.rabbana;
+      dlg.querySelector('#adhVib').checked = !!c.vibrate;
+      dlg.querySelector('#adhAuto').checked = c.auto !== false;
+      dlg.querySelector('#adhAlarm').checked = c.alarm !== false;
+
+      /* دقایق هشدار */
+      var mins = dlg.querySelector('#adhMin');
+      mins.textContent = '';
+      [5, 10, 15, 20, 30].forEach(function (m) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'adh-minb' + (Number(c.alarmMin) === m ? ' on' : '');
+        b.textContent = fa(m) + ' دقیقه';
+        b.onclick = function () { var q = cfg(); q.alarmMin = m; saveCfg(); adhPaint(); };
+        mins.appendChild(b);
+      });
+
+      /* وضعیت امروز */
+      var st = dlg.querySelector('#adhStatus');
+      st.textContent = '';
+      var np = t ? nextPrayer(t) : null;
+
+      ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].forEach(function (k) {
+        var row = document.createElement('div');
+        row.className = 'adh-strow' + (np && np.key === k ? ' on' : '');
+
+        var nm = document.createElement('span');
+        nm.textContent = ADH_NAMES[k];
+
+        var tm = document.createElement('b');
+        tm.textContent = t ? hm(t[k]) : '—';
+
+        var flag = document.createElement('em');
+        var on = !(c.pray && c.pray[k] === false);
+        flag.textContent = on ? 'روشن' : 'خاموش';
+        flag.className = on ? 'on' : 'off';
+
+        row.append(nm, tm, flag);
+        st.appendChild(row);
+      });
+    } catch (e) { }
+  }
+
   window.MYC_PRAYER = {
     card: card,
     open: open,
     config: cfg,
     refresh: function () { try { render(); } catch (e) { } },
     times: function () { return todayTimes(); },
+    openAdhan: openAdhanDlg,
+    banner: bannerFor,
     playAdhan: playAdhan,
     playRabbana: playRabbana,
     stop: stopAudio,

@@ -305,6 +305,19 @@ public class MainActivity extends Activity {
 
     /** آیا اجازهٔ اعلان داده شده است؟ */
     @JavascriptInterface
+    public void vibrate(int ms) {
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(android.os.VibrationEffect.createOneShot(ms > 0 ? ms : 400, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                v.vibrate(ms > 0 ? ms : 400);
+            }
+        } catch (Exception e) { }
+    }
+
+    @JavascriptInterface
     public boolean hasNotifPermission() {
         try {
             if (Build.VERSION.SDK_INT >= 33) {
