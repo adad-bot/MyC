@@ -52,6 +52,8 @@
         if (typeof q[k] === 'undefined') q[k] = DEFAULTS[k];
       }
 
+      if (q.v !== 2) { q.v = 2; q.x = null; q.y = null; }
+
       return q;
     } catch (e) {
       return JSON.parse(JSON.stringify(DEFAULTS));
@@ -100,25 +102,21 @@
 
   function defaultPos(c) {
     var d = dims(c);
-    var W = viewW();
-    var H = viewH();
-    return { x: Math.round(viewW() - d.w - 16), y: Math.round(viewH() - d.h - 96) };
+    return { x: 16, y: 150 };
   }
 
   function clampPos(c, p) {
     var d = dims(c);
-    var W = viewW();
-    var H = viewH();
+    var maxX = Math.max(4, window.innerWidth - d.w - 4);
+    var maxY = Math.max(100, window.innerHeight - d.h - 60);
 
-    if (!p || p.x == null || p.y == null) return defaultPos(c);
+    var x = (p && p.x != null && isFinite(Number(p.x))) ? Number(p.x) : 16;
+    var y = (p && p.y != null && isFinite(Number(p.y))) ? Number(p.y) : 150;
 
-    var x = Number(p.x), y = Number(p.y);
-    if (!isFinite(x) || !isFinite(y)) return defaultPos(c);
-
-    x = Math.max(4, Math.min(W - d.w - 4, x));
-    y = Math.max(70, Math.min(H - d.h - 96, y));
-
-    return { x: Math.round(x), y: Math.round(y) };
+    return {
+      x: Math.round(Math.max(4, Math.min(maxX, x))),
+      y: Math.round(Math.max(100, Math.min(maxY, y)))
+    };
   }
 
   /* ---------------- ساخت و ظاهر ---------------- */
@@ -171,7 +169,11 @@
   function place() {
     var c = cfg();
     var p = clampPos(c, { x: c.x, y: c.y });
-    setXY(p.x, p.y);
+    if (!btn) return;
+    btn.style.left = 'auto';
+    btn.style.top = 'auto';
+    btn.style.right = p.x + 'px';
+    btn.style.bottom = p.y + 'px';
   }
 
   /* ---------------- نمایش/پنهان ---------------- */
@@ -239,19 +241,22 @@
 
   /* ---------------- درگ و لمس ---------------- */
   function bindDrag() {
-    var startX = 0, startY = 0, ox = 0, oy = 0;
+    var startX = 0, startY = 0, or = 0, ob = 0;
 
     btn.addEventListener('pointerdown', function (ev) {
       if (ev.button !== undefined && ev.button !== 0) return;
 
       try { btn.setPointerCapture(ev.pointerId); } catch (e) { }
 
-      var vp = getXY();
+      var cs = getComputedStyle(btn);
       startX = ev.clientX;
       startY = ev.clientY;
-      ox = vp.x;
-      oy = vp.y;
-      drag = { moved: false, id: ev.pointerId, vx: Math.round(ox), vy: Math.round(oy) };
+      or = parseFloat(cs.right);
+      ob = parseFloat(cs.bottom);
+      if (!isFinite(or)) or = 16;
+      if (!isFinite(ob)) ob = 150;
+
+      drag = { moved: false, id: ev.pointerId, r: Math.round(or), b: Math.round(ob) };
 
       btn.classList.add('dragging');
       btn.style.transition = 'none';
@@ -268,15 +273,19 @@
 
       var c = cfg();
       var d = dims(c);
-      var W = viewW();
-      var H = viewH();
+      var maxX = Math.max(4, window.innerWidth - d.w - 4);
+      var maxY = Math.max(100, window.innerHeight - d.h - 60);
 
-      var x = Math.max(4, Math.min(W - d.w - 4, ox + dx));
-      var y = Math.max(70, Math.min(H - d.h - 96, oy + dy));
+      var r = Math.max(4, Math.min(maxX, or - dx));
+      var b = Math.max(100, Math.min(maxY, ob - dy));
 
-      drag.vx = Math.round(x);
-      drag.vy = Math.round(y);
-      setXY(drag.vx, drag.vy);
+      drag.r = Math.round(r);
+      drag.b = Math.round(b);
+
+      btn.style.left = 'auto';
+      btn.style.top = 'auto';
+      btn.style.right = drag.r + 'px';
+      btn.style.bottom = drag.b + 'px';
 
       ev.preventDefault();
     });
@@ -289,10 +298,10 @@
       btn.classList.remove('dragging');
       btn.style.transition = '';
 
-      if (drag.moved && Math.abs(drag.vx - ox) + Math.abs(drag.vy - oy) > 1) {
+      if (drag.moved && (Math.abs(drag.r - or) + Math.abs(drag.b - ob) > 1)) {
         var c = cfg();
-        c.x = drag.vx;
-        c.y = drag.vy;
+        c.x = drag.r;
+        c.y = drag.b;
         saveCfg();
         btn.dataset.moved = '1';
         setTimeout(function () { btn.dataset.moved = ''; }, 80);
