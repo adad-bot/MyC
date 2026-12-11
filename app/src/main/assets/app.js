@@ -9845,7 +9845,7 @@ function licDialog(title, bodyHtml, buttons) {
     acts.appendChild(btn);
   });
 
-  dlg.showModal();
+  if (!dlg.open) dlg.showModal();
   return dlg;
 }
 
@@ -15228,7 +15228,7 @@ window.onAndroidBack = function () {
 
       Array.from(view.querySelectorAll('button')).forEach(function (b) {
         var t = (b.textContent || '').trim();
-        if (t.indexOf('خروجی') >= 0 || t.indexOf('ورد') >= 0) {
+        if (t.indexOf('خروجی') >= 0 || t.indexOf('ورد') >= 0 || t.indexOf('صادر') >= 0) {
           b.textContent = 'فایل / صادر کردن';
           b.classList.add('exp-open');
           if (!b.dataset.exp) {
