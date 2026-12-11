@@ -12712,8 +12712,16 @@ try {
     }
   }, true);
 
-  /* ---------- ۲) انتقال کارت اعتبار به زیر نوار بالا ---------- */
+  /* ---------- ۲) تنها نوار اعتبار: licBar (فقط صفحهٔ اصلی) ---------- */
   function placeLicenseBanner() {
+    /* بنر سراسری حذف شد: پیام اعتبار فقط از licBar و فقط در صفحهٔ اصلی می‌آید */
+    try {
+      var stale = document.getElementById('homeLicBanner');
+      if (stale) stale.remove();
+    } catch (e) { }
+    return;
+
+    /* eslint-disable no-unreachable */
     if (window.__ONE_BANNER) return;
     var app = document.getElementById('app');
     var bar = document.querySelector('.topbar');
@@ -13202,7 +13210,7 @@ function openTodaySheet() {
 
   var _r = window.render;
   if (typeof _r === 'function') {
-    window.render = function () { _r.apply(null, arguments); weekBanner(); };
+    window.render = function () { _r.apply(null, arguments); };
   }
 })();
 
@@ -13276,7 +13284,6 @@ function openSettings() {
   if (typeof _render === 'function') {
     window.render = function () {
       _render.apply(null, arguments);
-      dayBanner();
     };
   }
 
@@ -13403,7 +13410,12 @@ function openSettings() {
   window.mycRefreshSettings = cleanSettings;
   window.mycAfterPane = cleanSettings;
   window.__showMaker = showMaker;
-  window.mycDayBanner = dayBanner;
+  window.mycDayBanner = function () {
+    try {
+      var w = document.getElementById('weekBanner'); if (w) w.remove();
+      var h = document.getElementById('homeLicBanner'); if (h) h.remove();
+    } catch (e) { }
+  };
 })();
 
 /* ================= اتصال مطمئن تنظیمات ================= */
@@ -13592,11 +13604,13 @@ function fillRemTime() {
       try { inf = licInfo(); } catch (e) { return; }
 
       var sdlg = document.getElementById('settingsDlg');
-      var show = (inf.expired || inf.daysLeft <= 14) && !(sdlg && sdlg.open);
+      /* پیام اعتبار فقط در صفحهٔ اصلی، بالای محتوا */
+      var show = (inf.expired || inf.daysLeft <= 14) && !(sdlg && sdlg.open) && S.tab === 'home';
 
       if (!show) {
         if (bar.style.display !== 'none') bar.style.display = 'none';
         bar.innerHTML = '';
+        bar.dataset.txt = '';
         return;
       }
 
@@ -13606,7 +13620,7 @@ function fillRemTime() {
 
       var html = '<span class="lic-dot"></span><span class="lic-txt">' + txt + '</span><span class="lic-go">تمدید</span>';
 
-      if (bar.dataset.txt !== txt) {
+      if (bar.dataset.txt !== txt || !bar.firstChild) {
         bar.innerHTML = html;
         bar.dataset.txt = txt;
       }
@@ -14043,9 +14057,13 @@ function nukeSettingsExtras() {
       try { x.remove(); } catch (e) { }
     });
 
-    /* بنر بالای صفحه را هم داخل تنظیمات پنهان کن */
-    var bar = document.getElementById('licBar');
-    if (bar) bar.style.display = 'none';
+    /* بنر بالای صفحه فقط وقتی تنظیمات باز است پنهان می‌شود؛
+       در بقیهٔ حالت‌ها مالک نمایش آن licBarEnsure است */
+    try {
+      var sdlg = document.getElementById('settingsDlg');
+      var bar = document.getElementById('licBar');
+      if (bar && sdlg && sdlg.open) bar.style.display = 'none';
+    } catch (e) { }
   } catch (e) { }
 }
 
@@ -14059,7 +14077,9 @@ window.mycNukeSettingsExtras = nukeSettingsExtras;
   var obs = new MutationObserver(function () { nukeSettingsExtras(); });
   obs.observe(dlg, { childList: true, subtree: true });
 
-  dlg.addEventListener('close', function () { /* بنر بعد از بستن دوباره ارزیابی می‌شود */ });
+  dlg.addEventListener('close', function () {
+    try { if (typeof window.licBarEnsure === 'function') window.licBarEnsure(); } catch (e) { }
+  });
 })();
 
 setTimeout(nukeSettingsExtras, 1500);

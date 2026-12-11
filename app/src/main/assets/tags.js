@@ -547,6 +547,11 @@
           '  </div>' +
           '  <div class="te-group"><label>شفافیت <b id="tsOpVal">۹۲٪</b></label><input id="tsOpacity" type="range" min="30" max="100" step="2"></div>' +
           '  <div class="te-group"><label>اندازه <b id="tsSizeVal">۷۶</b></label><input id="tsSize" type="range" min="52" max="120" step="2"></div>' +
+          '  <div class="te-group">' +
+          '    <label>دکمهٔ «ثبت یادآوری»</label>' +
+          '    <label class="te-check"><input id="tsQaOn" type="checkbox"> نمایش دکمهٔ + روی صفحه</label>' +
+          '    <button type="button" class="te-btn" id="tsQaEdit" style="margin-top:8px;width:100%">ویرایش دکمه (اندازه، شکل، رنگ، شفافیت)</button>' +
+          '  </div>' +
           '</div>' +
           '<div class="te-foot">' +
           '  <button type="button" class="te-btn" id="tsReset">بازنشانی موقعیت‌ها</button>' +
@@ -609,6 +614,34 @@
       };
 
       dlg.querySelector('#tsClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+      /* دکمهٔ + (quickadd.js) */
+      var qaOn = dlg.querySelector('#tsQaOn');
+      var qaEdit = dlg.querySelector('#tsQaEdit');
+
+      if (qaOn) {
+        try {
+          qaOn.checked = !(S.d.settings.quickAdd && S.d.settings.quickAdd.on === false);
+        } catch (e) { qaOn.checked = true; }
+
+        qaOn.onchange = function () {
+          try {
+            if (!S.d.settings.quickAdd) S.d.settings.quickAdd = {};
+            S.d.settings.quickAdd.on = qaOn.checked;
+            saveCfg();
+            if (window.MYC_QUICKADD) window.MYC_QUICKADD.refresh();
+          } catch (e) { }
+        };
+      }
+
+      if (qaEdit) {
+        qaEdit.onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          setTimeout(function () {
+            try { if (window.MYC_QUICKADD) window.MYC_QUICKADD.edit(); } catch (e) { }
+          }, 140);
+        };
+      }
 
       if (!dlg.open) dlg.showModal();
     } catch (e) { }
