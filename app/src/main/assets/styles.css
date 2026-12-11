@@ -7028,3 +7028,19 @@ label{
 :root[data-theme="dark"] .lk-sub{color:#93a2b8}
 :root[data-theme="dark"] .lk-note{background:#1a2230;border-color:#2c3a52;color:#a5b4fc}
 :root[data-theme="dark"] .lk-badge{background:radial-gradient(circle at 50% 40%, rgba(139,140,248,.16), transparent 70%), #1a2230;border-color:#2c3a52}
+
+/* =========================================================
+   یکسان‌سازی همهٔ منوهای کشویی (select)
+   متن در وسط، فلش در حاشیه و بدون تداخل با متن
+   ========================================================= */
+select,
+.ap-sel,
+.st-pane select,
+.pr-f select,
+.drow select{
+  text-align:center !important;
+  text-align-last:center !important;
+  padding-inline:20px !important;
+}
+.drow select{padding-inline:14px !important}
+select option{text-align:center}
