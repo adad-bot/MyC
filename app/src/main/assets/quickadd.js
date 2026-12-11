@@ -220,7 +220,7 @@
         lastShow = show;
       }
 
-      if (show) place();
+      if (show && !drag) place();
 
       /* شمارندهٔ یادآورهای امروز روی خود دکمه */
       var n = 0;
@@ -246,14 +246,15 @@
 
       try { btn.setPointerCapture(ev.pointerId); } catch (e) { }
 
-      var r = btn.getBoundingClientRect();
+      var vp = getXY();
       startX = ev.clientX;
       startY = ev.clientY;
-      ox = r.left;
-      oy = r.top;
-      drag = { moved: false, id: ev.pointerId };
+      ox = vp.x;
+      oy = vp.y;
+      drag = { moved: false, id: ev.pointerId, vx: Math.round(ox), vy: Math.round(oy) };
 
       btn.classList.add('dragging');
+      btn.style.transition = 'none';
       ev.preventDefault();
     });
 
@@ -263,18 +264,20 @@
       var dx = ev.clientX - startX;
       var dy = ev.clientY - startY;
 
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) drag.moved = true;
 
       var c = cfg();
       var d = dims(c);
       var W = viewW();
-    var H = viewH();
+      var H = viewH();
 
       var x = Math.max(4, Math.min(W - d.w - 4, ox + dx));
       var y = Math.max(70, Math.min(H - d.h - 96, oy + dy));
 
-      btn.style.left = Math.round(x) + 'px';
-      btn.style.top = Math.round(y) + 'px';
+      drag.vx = Math.round(x);
+      drag.vy = Math.round(y);
+      setXY(drag.vx, drag.vy);
+
       ev.preventDefault();
     });
 
@@ -284,14 +287,15 @@
       try { btn.releasePointerCapture(ev.pointerId); } catch (e) { }
 
       btn.classList.remove('dragging');
+      btn.style.transition = '';
 
-      if (drag.moved && drag.vx != null && drag.vy != null && (Math.abs(drag.vx - ox) + Math.abs(drag.vy - oy) > 8)) {
+      if (drag.moved && Math.abs(drag.vx - ox) + Math.abs(drag.vy - oy) > 1) {
         var c = cfg();
-        c.x = (drag && typeof drag.vx === 'number') ? drag.vx : Math.round(getXY().x);
-        c.y = (drag && typeof drag.vy === 'number') ? drag.vy : Math.round(getXY().y);
+        c.x = drag.vx;
+        c.y = drag.vy;
         saveCfg();
         btn.dataset.moved = '1';
-        setTimeout(function () { btn.dataset.moved = ''; }, 60);
+        setTimeout(function () { btn.dataset.moved = ''; }, 80);
       }
 
       drag = null;

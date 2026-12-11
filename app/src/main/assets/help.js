@@ -243,7 +243,7 @@
         btn.style.display = show ? 'grid' : 'none';
         lastShow = show;
       }
-      if (show) place();
+      if (show && !drag) place();
 
       var g = btn.querySelector('.help-glyph');
       if (g && g.textContent !== iconText()) g.textContent = iconText();
@@ -267,7 +267,7 @@
     btn.addEventListener('pointermove', function (ev) {
       if (!drag || drag.id !== ev.pointerId) return;
       var dx = ev.clientX - sx, dy = ev.clientY - sy;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) drag.moved = true;
       var c = cfg(), d = dims(c);
       var x = Math.max(4, Math.min(viewW() - d.w - 4, ox + dx));
       var y = Math.max(70, Math.min(viewH() - d.h - 96, oy + dy));
@@ -281,7 +281,7 @@
       if (!drag || drag.id !== ev.pointerId) return;
       try { btn.releasePointerCapture(ev.pointerId); } catch (e) { }
       btn.classList.remove('dragging');
-      if (drag.moved && drag.vx != null && drag.vy != null && (Math.abs(drag.vx - ox) + Math.abs(drag.vy - oy) > 8)) {
+      if (drag.moved && drag.vx != null && drag.vy != null && (Math.abs(drag.vx - ox) + Math.abs(drag.vy - oy) > 1)) {
         var c = cfg();
         c.x = (drag && typeof drag.vx === 'number') ? drag.vx : Math.round(getXY().x);
         c.y = (drag && typeof drag.vy === 'number') ? drag.vy : Math.round(getXY().y);
