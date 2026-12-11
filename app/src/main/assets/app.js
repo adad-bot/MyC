@@ -5143,6 +5143,14 @@ function renderHome() {
 
   view.appendChild(buildDateCard());
 
+  /* کارت اوقات شرعی — بالای دایره‌ها و زیر دکمه‌های فال/قرآن */
+  try {
+    if (window.MYC_PRAYER && typeof window.MYC_PRAYER.card === 'function') {
+      var prCard = window.MYC_PRAYER.card();
+      if (prCard) view.appendChild(prCard);
+    }
+  } catch (e) { }
+
   view.appendChild(buildRings());
 
   const occCard = buildTodayOccCard();

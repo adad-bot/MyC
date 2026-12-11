@@ -1,0 +1,611 @@
+/* ============================================================
+   MyC — اوقات شرعی
+   محاسبهٔ آفلاین اوقات شرعی (روش شیعه: فجر ۱۷٫۷°، مغرب ۴٫۵°)،
+   انتخاب استان/شهر، کارت صفحهٔ اصلی، پنجرهٔ کامل با نمودار خورشید،
+   آموزش تصویری و قبله‌نما. هماهنگ با تم برنامه.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var DEFAULTS = {
+    prov: '',
+    city: '',
+    lat: null,
+    lon: null,
+    show: true,
+    fajrAngle: 17.7,
+    maghribAngle: 4.5
+  };
+
+  /* استان → شهرها (نام، عرض، طول) */
+  var PROVINCES = {
+    'تهران': [['تهران', 35.6892, 51.3890], ['شهریار', 35.6590, 51.0580], ['ورامین', 35.3240, 51.6460], ['اسلامشهر', 35.5600, 51.2350], ['رباط‌کریم', 35.4650, 51.0780], ['پاکدشت', 35.4690, 51.6800], ['دماوند', 35.7170, 52.0650]],
+    'البرز': [['کرج', 35.8355, 50.9915], ['فردیس', 35.7200, 50.9600], ['نظرآباد', 35.9520, 50.6070], ['هشتگرد', 35.9620, 50.6870]],
+    'اصفهان': [['اصفهان', 32.6546, 51.6680], ['کاشان', 33.9831, 51.4364], ['نجف‌آباد', 32.6333, 51.3667], ['خمینی‌شهر', 32.6960, 51.5260], ['شاهین‌شهر', 32.6500, 51.2000], ['شهرضا', 32.0100, 51.8600]],
+    'فارس': [['شیراز', 29.5918, 52.5837], ['مرودشت', 29.8750, 52.8020], ['کازرون', 29.6190, 51.6540], ['جهرم', 28.5000, 53.5600], ['فسا', 28.9380, 53.6480], ['لار', 27.6830, 54.3400]],
+    'خراسان رضوی': [['مشهد', 36.2605, 59.6168], ['نیشابور', 36.2130, 58.7960], ['سبزوار', 36.2120, 57.6810], ['تربت حیدریه', 35.2740, 59.2190], ['قوچان', 37.1060, 58.5100], ['کاشمر', 35.2380, 58.4650]],
+    'آذربایجان شرقی': [['تبریز', 38.0962, 46.2738], ['مراغه', 37.3890, 46.2390], ['مرند', 38.4320, 45.7740], ['اهر', 38.4750, 47.0700], ['بناب', 37.3400, 46.0560]],
+    'آذربایجان غربی': [['ارومیه', 37.5527, 45.0761], ['خوی', 38.5500, 44.9520], ['میاندوآب', 36.9700, 46.1030], ['مهاباد', 36.7630, 45.7220], ['بوکان', 36.5210, 46.2090]],
+    'خوزستان': [['اهواز', 31.3183, 48.6706], ['آبادان', 30.3390, 48.3040], ['دزفول', 32.3830, 48.4060], ['ماهشهر', 30.5580, 49.1980], ['بهبهان', 30.5960, 50.2420], ['شوشتر', 32.0450, 48.8560]],
+    'قم': [['قم', 34.6416, 50.8746]],
+    'کرمانشاه': [['کرمانشاه', 34.3142, 47.0650], ['اسلام‌آباد غرب', 34.1110, 46.5270], ['سنقر', 34.7800, 47.6000]],
+    'گیلان': [['رشت', 37.2808, 49.5832], ['لاهیجان', 37.2010, 50.0040], ['انزلی', 37.4720, 49.4620], ['آستارا', 38.4220, 48.8720], ['تالش', 37.8000, 48.9000]],
+    'سیستان و بلوچستان': [['زاهدان', 29.4963, 60.8629], ['چابهار', 25.2910, 60.6430], ['زابل', 31.0280, 61.4950], ['ایرانشهر', 27.2020, 60.6840]],
+    'همدان': [['همدان', 34.7983, 48.5148], ['ملایر', 34.2960, 48.8230], ['نهاوند', 34.1880, 48.3760]],
+    'کرمان': [['کرمان', 30.2839, 57.0834], ['رفسنجان', 30.4070, 55.9940], ['سیرجان', 29.4500, 55.6800], ['بم', 29.1060, 58.3570]],
+    'یزد': [['یزد', 31.8974, 54.3569], ['میبد', 32.2500, 54.0160], ['اردکان', 32.3100, 54.0170]],
+    'اردبیل': [['اردبیل', 38.2498, 48.2933], ['پارس‌آباد', 39.6480, 47.9170], ['خلخال', 37.6190, 48.5250]],
+    'هرمزگان': [['بندرعباس', 27.1832, 56.2666], ['قشم', 26.9580, 56.2710], ['میناب', 27.1310, 57.0880], ['بندر لنگه', 26.5580, 54.8810]],
+    'مرکزی': [['اراک', 34.0917, 49.6892], ['ساوه', 35.0210, 50.3560], ['خمین', 33.6430, 50.0800]],
+    'قزوین': [['قزوین', 36.2797, 50.0049], ['تاکستان', 36.0700, 49.6960], ['آبیک', 36.0400, 50.5300]],
+    'کردستان': [['سنندج', 35.3219, 46.9862], ['سقز', 36.2460, 46.2730], ['مریوان', 35.5220, 46.1760]],
+    'زنجان': [['زنجان', 36.6736, 48.4787], ['ابهر', 36.1460, 49.2180], ['خرمدره', 36.2030, 49.1930]],
+    'گلستان': [['گرگان', 36.8456, 54.4393], ['گنبد کاووس', 37.2500, 55.1670], ['بندر ترکمن', 36.9000, 54.0700], ['علی‌آباد', 36.9100, 54.8700]],
+    'مازندران': [['ساری', 36.5633, 53.0601], ['بابل', 36.5511, 52.6789], ['آمل', 36.4696, 52.3500], ['قائم‌شهر', 36.4630, 52.8600], ['بهشهر', 36.6949, 53.5526], ['نکا', 36.6500, 53.3000], ['چالوس', 36.6550, 51.4200], ['نوشهر', 36.6485, 51.4960], ['رامسر', 36.9292, 50.6570], ['بابلسر', 36.7030, 52.6500]],
+    'خراسان شمالی': [['بجنورد', 37.4747, 57.3290], ['شیروان', 37.4000, 57.9300], ['اسفراین', 37.0760, 57.5100]],
+    'خراسان جنوبی': [['بیرجند', 32.8663, 59.2211], ['قائن', 33.7260, 59.1840], ['فردوس', 34.0190, 58.1730]],
+    'بوشهر': [['بوشهر', 28.9234, 50.8203], ['برازجان', 29.2700, 51.2170], ['گناوه', 29.5800, 50.5200]],
+    'لرستان': [['خرم‌آباد', 33.4878, 48.3558], ['بروجرد', 33.8970, 48.7520], ['دورود', 33.4940, 49.0700]],
+    'ایلام': [['ایلام', 33.6374, 46.4227], ['دهلران', 32.6950, 47.2640]],
+    'چهارمحال و بختیاری': [['شهرکرد', 32.3256, 50.8644], ['بروجن', 31.9660, 51.2900]],
+    'کهگیلویه و بویراحمد': [['یاسوج', 30.6682, 51.5879], ['دوگنبدان', 30.3600, 50.8000]],
+    'سمنان': [['سمنان', 35.5769, 53.3920], ['شاهرود', 36.4160, 54.9800], ['گرمسار', 35.2200, 52.3400]]
+  };
+
+  var NAMES = ['فجر', 'طلوع', 'ظهر', 'غروب', 'مغرب', 'عشاء', 'نیمه‌شب'];
+
+  /* ---------------- ابزار ---------------- */
+  function fa(n) {
+    try { return window.fa ? window.fa(n) : String(n); } catch (e) { return String(n); }
+  }
+
+  var rad = Math.PI / 180;
+  function sin(d) { return Math.sin(d * rad); }
+  function cos(d) { return Math.cos(d * rad); }
+  function tan(d) { return Math.tan(d * rad); }
+  function asin(x) { return Math.asin(x) / rad; }
+  function acos(x) { return Math.acos(x) / rad; }
+  function atan2(y, x) { return Math.atan2(y, x) / rad; }
+  function fix(a, b) { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; }
+  function fixAngle(a) { return fix(a, 360); }
+  function fixHour(a) { return fix(a, 24); }
+
+  function cfg() {
+    try {
+      if (!S.d.settings.prayer) S.d.settings.prayer = {};
+      var p = S.d.settings.prayer;
+      for (var k in DEFAULTS) {
+        if (!DEFAULTS.hasOwnProperty(k)) continue;
+        if (typeof p[k] === 'undefined') p[k] = DEFAULTS[k];
+      }
+      return p;
+    } catch (e) { return JSON.parse(JSON.stringify(DEFAULTS)); }
+  }
+
+  function saveCfg() { try { save(); } catch (e) { } }
+
+  function tzHours() {
+    try { return -new Date().getTimezoneOffset() / 60; } catch (e) { return 3.5; }
+  }
+
+  /* ---------------- محاسبهٔ خورشید ---------------- */
+  function sunPos(jd) {
+    var D = jd - 2451545.0;
+    var g = fixAngle(357.529 + 0.98560028 * D);
+    var q = fixAngle(280.459 + 0.98564736 * D);
+    var L = fixAngle(q + 1.915 * sin(g) + 0.020 * sin(2 * g));
+    var e = 23.439 - 0.00000036 * D;
+    var RA = fixHour(atan2(cos(e) * sin(L), cos(L)) / 15);
+    var decl = asin(sin(e) * sin(L));
+    var eqt = q / 15 - RA;
+    if (eqt > 12) eqt -= 24;
+    if (eqt < -12) eqt += 24;
+    return { decl: decl, eqt: eqt };
+  }
+
+  function julian(y, m, d) {
+    if (m <= 2) { y -= 1; m += 12; }
+    var A = Math.floor(y / 100);
+    var B = 2 - A + Math.floor(A / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+  }
+
+  function computeTimes(date, lat, lng) {
+    var tz = tzHours();
+    var jd = julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / (15 * 24);
+    var sp = sunPos(jd);
+    var decl = sp.decl;
+
+    var dhuhr = fixHour(12 + tz - lng / 15 - sp.eqt);
+
+    function angleTime(angle, before) {
+      var c = (-sin(angle) - sin(decl) * sin(lat)) / (cos(decl) * cos(lat));
+      if (c < -1 || c > 1) return NaN;
+      var t = acos(c) / 15;
+      return before ? dhuhr - t : dhuhr + t;
+    }
+
+    var p = cfg();
+    var fajrA = Math.max(10, Math.min(22, Number(p.fajrAngle) || 17.7));
+    var maghA = Math.max(2, Math.min(8, Number(p.maghribAngle) || 4.5));
+
+    var fajr = angleTime(fajrA, true);
+    var sunrise = angleTime(0.833, true);
+    var sunset = angleTime(0.833, false);
+    var maghrib = angleTime(maghA, false);
+    var isha = angleTime(14, false);
+    var midnight = fixHour((sunset + fajr + 24) / 2);
+
+    return {
+      fajr: fixHour(fajr), sunrise: fixHour(sunrise), dhuhr: fixHour(dhuhr),
+      sunset: fixHour(sunset), maghrib: fixHour(maghrib), isha: fixHour(isha),
+      midnight: fixHour(midnight),
+      decl: decl
+    };
+  }
+
+  function hm(t) {
+    if (!isFinite(t)) return '—';
+    var h = Math.floor(t);
+    var m = Math.round((t - h) * 60);
+    if (m === 60) { m = 0; h = (h + 1) % 24; }
+    return fa(String(h).padStart(2, '0')) + ':' + fa(String(m).padStart(2, '0'));
+  }
+
+  function todayTimes() {
+    var c = cfg();
+    if (c.lat == null || c.lon == null) return null;
+    var now = new Date();
+    return computeTimes(now, Number(c.lat), Number(c.lon));
+  }
+
+  function nextPrayer(t) {
+    if (!t) return null;
+    var now = new Date();
+    var cur = now.getHours() + now.getMinutes() / 60;
+    var list = [
+      ['fajr', 'فجر'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'],
+      ['sunset', 'غروب'], ['maghrib', 'مغرب'], ['isha', 'عشاء']
+    ];
+    for (var i = 0; i < list.length; i++) {
+      if (t[list[i][0]] > cur + 0.003) return { key: list[i][0], name: list[i][1], at: t[list[i][0]] };
+    }
+    return { key: 'fajr', name: 'فجر فردا', at: t.fajr + 24, tomorrow: true };
+  }
+
+  function remaining(at) {
+    var now = new Date();
+    var cur = now.getHours() + now.getMinutes() / 60;
+    var d = at - cur;
+    if (d < 0) d += 24;
+    var h = Math.floor(d);
+    var m = Math.round((d - h) * 60);
+    if (m === 60) { m = 0; h += 1; }
+    if (h === 0) return fa(m) + ' دقیقه';
+    return fa(h) + ' ساعت' + (m ? ' و ' + fa(m) + ' دقیقه' : '');
+  }
+
+  function cityLabel() {
+    var c = cfg();
+    if (!c.city) return 'انتخاب شهر و افق';
+    return c.city + (c.prov ? ' — ' + c.prov : '');
+  }
+
+  /* ---------------- کارت صفحهٔ اصلی ---------------- */
+  function card() {
+    var c = cfg();
+    if (!c.show) return null;
+
+    var el = document.createElement('div');
+    el.className = 'card prayer-card';
+    el.id = 'prayerCard';
+
+    var t = todayTimes();
+    var head = document.createElement('div');
+    head.className = 'pr-head';
+
+    var ico = document.createElement('span');
+    ico.className = 'pr-ico';
+    ico.textContent = '🕌';
+
+    var title = document.createElement('span');
+    title.className = 'pr-title';
+    title.textContent = 'اوقات شرعی';
+
+    var city = document.createElement('span');
+    city.className = 'pr-city';
+    city.textContent = cityLabel();
+
+    head.append(ico, title, city);
+    el.appendChild(head);
+
+    if (!t) {
+      var hint = document.createElement('div');
+      hint.className = 'pr-hint';
+      hint.textContent = 'برای دیدن اوقات شرعی، شهر و افقت را انتخاب کن';
+      el.appendChild(hint);
+    } else {
+      var np = nextPrayer(t);
+      var row = document.createElement('div');
+      row.className = 'pr-next';
+
+      var nm = document.createElement('b');
+      nm.className = 'pr-next-name';
+      nm.textContent = np.name;
+
+      var tm = document.createElement('span');
+      tm.className = 'pr-next-time';
+      tm.textContent = hm(np.tomorrow ? np.at - 24 : np.at);
+
+      var cd = document.createElement('span');
+      cd.className = 'pr-next-cd';
+      cd.textContent = remaining(np.at) + ' مانده';
+
+      row.append(nm, tm, cd);
+      el.appendChild(row);
+
+      var grid = document.createElement('div');
+      grid.className = 'pr-grid';
+      [['fajr', 'فجر'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['maghrib', 'مغرب'], ['isha', 'عشاء']].forEach(function (x) {
+        var cell = document.createElement('div');
+        cell.className = 'pr-cell' + (x[0] === np.key ? ' on' : '');
+        var k = document.createElement('span');
+        k.textContent = x[1];
+        var v = document.createElement('b');
+        v.textContent = hm(t[x[0]]);
+        cell.append(k, v);
+        grid.appendChild(cell);
+      });
+      el.appendChild(grid);
+    }
+
+    el.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      open();
+    });
+
+    return el;
+  }
+
+  /* ---------------- پنجرهٔ کامل ---------------- */
+  function arcSvg(t) {
+    var W = 340, H = 150, padX = 18, base = 118;
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('class', 'pr-arc');
+
+    function pt(fr) {
+      var a = Math.PI * fr;
+      return { x: padX + (W - 2 * padX) * fr, y: base - Math.sin(a) * (base - 26) };
+    }
+
+    var d = '';
+    for (var i = 0; i <= 60; i++) {
+      var p = pt(i / 60);
+      d += (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ' ';
+    }
+
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'var(--brand)');
+    path.setAttribute('stroke-opacity', '.35');
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-dasharray', '4 4');
+    svg.appendChild(path);
+
+    var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', padX); line.setAttribute('x2', W - padX);
+    line.setAttribute('y1', base); line.setAttribute('y2', base);
+    line.setAttribute('stroke', 'currentColor');
+    line.setAttribute('stroke-opacity', '.25');
+    svg.appendChild(line);
+
+    /* نشانه‌ها: طلوع/ظهر/غروب */
+    var marks = [
+      [t.sunrise, 'طلوع'],
+      [t.dhuhr, 'ظهر'],
+      [t.sunset, 'غروب']
+    ];
+    var span = t.sunset - t.sunrise || 1;
+
+    marks.forEach(function (m) {
+      var fr = Math.max(0, Math.min(1, (m[0] - t.sunrise) / span));
+      var q = pt(fr);
+      var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', q.x); c.setAttribute('cy', q.y);
+      c.setAttribute('r', '3.5');
+      c.setAttribute('fill', 'var(--brand)');
+      svg.appendChild(c);
+
+      var tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      tx.setAttribute('x', q.x);
+      tx.setAttribute('y', base + 14);
+      tx.setAttribute('text-anchor', 'middle');
+      tx.setAttribute('font-size', '8');
+      tx.setAttribute('fill', 'currentColor');
+      tx.setAttribute('opacity', '.7');
+      tx.textContent = m[1];
+      svg.appendChild(tx);
+    });
+
+    /* نشانگر لحظهٔ حال: خورشید در روز، ماه در شب */
+    var now = new Date();
+    var cur = now.getHours() + now.getMinutes() / 60;
+    var dayNow = cur >= t.sunrise && cur <= t.sunset;
+
+    if (dayNow) {
+      var fr2 = (cur - t.sunrise) / span;
+      var q2 = pt(fr2);
+      var sun = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      sun.setAttribute('cx', q2.x); sun.setAttribute('cy', q2.y);
+      sun.setAttribute('r', '6');
+      sun.setAttribute('fill', '#f59e0b');
+      sun.setAttribute('stroke', '#fff');
+      sun.setAttribute('stroke-width', '1.5');
+      svg.appendChild(sun);
+    } else {
+      var beforeDawn = cur < t.sunrise;
+      var mx = beforeDawn ? padX : (W - padX);
+      var moon = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      moon.setAttribute('cx', mx); moon.setAttribute('cy', base - 4);
+      moon.setAttribute('r', '5');
+      moon.setAttribute('fill', '#94a3b8');
+      moon.setAttribute('opacity', '.85');
+      svg.appendChild(moon);
+    }
+
+    return svg;
+  }
+
+  function open() {
+    try {
+      var dlg = document.getElementById('prayerDlg');
+
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'prayerDlg';
+        dlg.className = 'pr-dlg';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '<button type="button" class="pr-x" id="prX" aria-label="بستن">✕</button>' +
+          '<div class="pr-scroll">' +
+          '  <div class="pr-hero">' +
+          '    <div class="pr-hico">🕌</div>' +
+          '    <div class="pr-htitle">اوقات شرعی</div>' +
+          '    <div class="pr-hsub" id="prHorizon">انتخاب شهر و افق</div>' +
+          '  </div>' +
+          '  <div class="pr-f">' +
+          '    <label>استان</label><select id="prProv"></select>' +
+          '  </div>' +
+          '  <div class="pr-f">' +
+          '    <label>شهر</label><select id="prCity"></select>' +
+          '  </div>' +
+          '  <div class="pr-note">مبنای محاسبه: فجر ۱۷٫۷°، مغرب ۴٫۵° (شیعه)</div>' +
+          '  <div class="pr-arcbox" id="prArcBox"></div>' +
+          '  <div class="pr-times" id="prTimes"></div>' +
+          '  <div class="pr-tools">' +
+          '    <button type="button" class="pr-tool" id="prQibla"><b>🧭 قبله‌نما</b><i id="prQiblaTxt">جهت قبله</i></button>' +
+          '    <button type="button" class="pr-tool" id="prHide"><b>👁 نمایش کارت</b><i id="prHideTxt">روی صفحهٔ اصلی</i></button>' +
+          '  </div>' +
+          '  <div class="pr-tut">' +
+          '    <button type="button" class="pr-tuthead" id="prTutBtn"><span>آموزش تصویری اوقات شرعی</span><i>▾</i></button>' +
+          '    <div class="pr-tutbody" id="prTutBody"></div>' +
+          '  </div>' +
+          '</div>' +
+          '<div class="pr-foot"><button type="button" class="pr-ok" id="prOk">بستن</button></div>' +
+          '</form>';
+
+        document.body.appendChild(dlg);
+
+        var prov = dlg.querySelector('#prProv');
+        var city = dlg.querySelector('#prCity');
+
+        var fillProvinces = function () {
+          var c = cfg();
+          prov.textContent = '';
+          var o0 = document.createElement('option');
+          o0.value = ''; o0.textContent = 'انتخاب استان';
+          prov.appendChild(o0);
+
+          Object.keys(PROVINCES).forEach(function (name) {
+            var o = document.createElement('option');
+            o.value = name; o.textContent = name;
+            prov.appendChild(o);
+          });
+
+          prov.value = c.prov || '';
+        };
+
+        var fillCities = function () {
+          var c = cfg();
+          city.textContent = '';
+          var o0 = document.createElement('option');
+          o0.value = ''; o0.textContent = 'انتخاب شهر';
+          city.appendChild(o0);
+
+          (PROVINCES[prov.value] || []).forEach(function (x) {
+            var o = document.createElement('option');
+            o.value = x[0]; o.textContent = x[0];
+            city.appendChild(o);
+          });
+
+          city.value = c.city || '';
+        };
+
+        prov.onchange = function () {
+          var c = cfg();
+          c.prov = prov.value;
+          c.city = '';
+          c.lat = null;
+          c.lon = null;
+          saveCfg();
+          fillCities();
+          paint();
+        };
+
+        city.onchange = function () {
+          var c = cfg();
+          c.prov = prov.value;
+          c.city = city.value;
+          var list = PROVINCES[prov.value] || [];
+          var hit = list.filter(function (x) { return x[0] === city.value; })[0];
+          if (hit) { c.lat = hit[1]; c.lon = hit[2]; }
+          saveCfg();
+          paint();
+          try { render(); } catch (e) { }
+        };
+
+        dlg.querySelector('#prX').onclick = function () { try { dlg.close(); } catch (e) { } };
+        dlg.querySelector('#prOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+        dlg.querySelector('#prHide').onclick = function () {
+          var c = cfg();
+          c.show = !c.show;
+          saveCfg();
+          paint();
+          try { render(); } catch (e) { }
+          try { toast(c.show ? 'کارت اوقات شرعی نمایش داده می‌شود' : 'کارت اوقات شرعی پنهان شد'); } catch (e) { }
+        };
+
+        dlg.querySelector('#prQibla').onclick = function () {
+          var c = cfg();
+          if (c.lat == null) { try { toast('اول شهر را انتخاب کن'); } catch (e) { } return; }
+          var b = qibla(Number(c.lat), Number(c.lon));
+          var el = dlg.querySelector('#prQiblaTxt');
+          if (el) el.textContent = fa(Math.round(b)) + '° از شمال';
+          var box = dlg.querySelector('#prQibla');
+          if (box) box.classList.add('on');
+        };
+
+        var tutOpen = false;
+        dlg.querySelector('#prTutBtn').onclick = function () {
+          tutOpen = !tutOpen;
+          var body = dlg.querySelector('#prTutBody');
+          body.style.display = tutOpen ? 'block' : 'none';
+          dlg.querySelector('#prTutBtn i').textContent = tutOpen ? '▴' : '▾';
+          if (tutOpen) paintTutorial();
+        };
+
+        fillProvinces();
+        fillCities();
+      }
+
+      var dlg2 = dlg;
+      var pv = dlg2.querySelector('#prProv');
+      var ct = dlg2.querySelector('#prCity');
+      var c0 = cfg();
+
+      pv.value = c0.prov || '';
+      ct.textContent = '';
+      var oo = document.createElement('option');
+      oo.value = ''; oo.textContent = 'انتخاب شهر';
+      ct.appendChild(oo);
+      (PROVINCES[pv.value] || []).forEach(function (x) {
+        var o = document.createElement('option');
+        o.value = x[0]; o.textContent = x[0];
+        ct.appendChild(o);
+      });
+      ct.value = c0.city || '';
+
+      paint();
+      if (!dlg2.open) dlg2.showModal();
+    } catch (e) { }
+  }
+
+  function paint() {
+    try {
+      var dlg = document.getElementById('prayerDlg');
+      if (!dlg) return;
+
+      var c = cfg();
+      var t = todayTimes();
+
+      dlg.querySelector('#prHorizon').textContent = c.city ? (c.city + ' — ' + c.prov) : 'انتخاب شهر و افق';
+
+      var box = dlg.querySelector('#prArcBox');
+      box.textContent = '';
+      if (t) box.appendChild(arcSvg(t));
+
+      var times = dlg.querySelector('#prTimes');
+      times.textContent = '';
+
+      if (!t) {
+        var e = document.createElement('div');
+        e.className = 'pr-empty';
+        e.textContent = 'ابتدا استان و شهر را انتخاب کن';
+        times.appendChild(e);
+      } else {
+        var np = nextPrayer(t);
+        [['fajr', 'فجر'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['sunset', 'غروب'], ['maghrib', 'مغرب'], ['isha', 'عشاء']].forEach(function (x) {
+          var cell = document.createElement('div');
+          cell.className = 'pr-t' + (x[0] === np.key ? ' on' : '');
+          var k = document.createElement('span');
+          k.textContent = x[1];
+          var v = document.createElement('b');
+          v.textContent = hm(t[x[0]]);
+          cell.append(k, v);
+          times.appendChild(cell);
+        });
+
+        var mt = document.createElement('div');
+        mt.className = 'pr-midnight';
+        mt.innerHTML = '<span>نیمه‌شب شرعی</span><b>' + hm(t.midnight) + '</b>';
+        times.appendChild(mt);
+      }
+
+      dlg.querySelector('#prHideTxt').textContent = c.show ? 'روی صفحهٔ اصلی دیده می‌شود' : 'روی صفحهٔ اصلی دیده نمی‌شود';
+      dlg.querySelector('#prHide').classList.toggle('on', !c.show);
+
+      var qb = dlg.querySelector('#prQibla');
+      if (c.lat != null) {
+        var b = qibla(Number(c.lat), Number(c.lon));
+        dlg.querySelector('#prQiblaTxt').textContent = fa(Math.round(b)) + '° از شمال';
+        qb.classList.add('on');
+      }
+    } catch (e) { }
+  }
+
+  function paintTutorial() {
+    try {
+      var body = document.getElementById('prTutBody');
+      if (!body || body.dataset.done) return;
+
+      body.dataset.done = '1';
+      body.innerHTML =
+        '<div class="pr-step">' +
+        '  <div class="pr-step-ico">🌅</div>' +
+        '  <b>طلوع</b>' +
+        '  <p>لبهٔ بالای خورشید از افق شرقی پیدا می‌شود؛ وقت نماز صبح تا این لحظه است.</p>' +
+        '</div>' +
+        '<div class="pr-step">' +
+        '  <div class="pr-step-ico">☀️</div>' +
+        '  <b>ظهر شرعی</b>' +
+        '  <p>خورشید به بالاترین نقطهٔ آسمان می‌رسد و سایه کوتاه‌ترین حالت را دارد؛ وقت نماز ظهر شروع می‌شود.</p>' +
+        '</div>' +
+        '<div class="pr-step">' +
+        '  <div class="pr-step-ico">🌇</div>' +
+        '  <b>غروب و مغرب</b>' +
+        '  <p>با پنهان‌شدن قرص خورشید، وقت فضیلت مغرب نزدیک می‌شود؛ مغرب شرعی وقتی است که سرخی سمت مشرق از بین برود (حدود ۱۵ دقیقه بعد).</p>' +
+        '</div>';
+    } catch (e) { }
+  }
+
+  function qibla(lat, lon) {
+    var kLat = 21.4225, kLon = 39.8262;
+    var dL = (kLon - lon) * rad;
+    var y = Math.sin(dL);
+    var x = Math.cos(lat * rad) * Math.tan(kLat * rad) - Math.sin(lat * rad) * Math.cos(dL);
+    var b = atan2(y, x);
+    return (b + 360) % 360;
+  }
+
+  /* ---------------- راه‌اندازی ---------------- */
+  window.MYC_PRAYER = {
+    card: card,
+    open: open,
+    config: cfg,
+    refresh: function () { try { render(); } catch (e) { } },
+    times: function () { return todayTimes(); }
+  };
+})();

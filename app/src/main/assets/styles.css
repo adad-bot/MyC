@@ -6792,3 +6792,183 @@ label{
 :root[data-theme="dark"] .occ-today .oc-item{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
 :root[data-theme="dark"] .occ-today .oc-item.hol{background:#2a1618;border-color:#5b2226;color:#fca5a5}
 :root[data-theme="dark"] .occ-today .oc-date{background:#1a2230;color:#93a2b8}
+
+/* =========================================================
+   اوقات شرعی — کارت صفحهٔ اصلی و پنجرهٔ کامل (prayer.js)
+   ========================================================= */
+.card.prayer-card{
+  padding:13px 14px 12px;margin-bottom:12px;cursor:pointer;
+  border:1.5px solid color-mix(in srgb,var(--brand) 18%,var(--line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 6%,var(--card)),var(--card));
+  box-shadow:0 8px 20px color-mix(in srgb,var(--brand) 9%,transparent);
+}
+.prayer-card .pr-head{display:flex;align-items:center;gap:7px}
+.prayer-card .pr-ico{font-size:15px;line-height:1}
+.prayer-card .pr-title{font-size:13px;font-weight:900;color:var(--brand)}
+.prayer-card .pr-city{
+  margin-inline-start:auto;font-size:10.5px;font-weight:800;color:var(--muted);
+  background:var(--soft);padding:3px 9px;border-radius:999px;max-width:52%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.prayer-card .pr-hint{
+  margin-top:9px;padding:10px 12px;border-radius:12px;
+  background:var(--soft);border:1px dashed color-mix(in srgb,var(--brand) 26%,transparent);
+  font-size:11px;font-weight:800;color:var(--muted);text-align:center;line-height:1.9;
+}
+.prayer-card .pr-next{
+  display:flex;align-items:baseline;gap:8px;margin-top:9px;
+  padding:9px 11px;border-radius:12px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 12%,var(--card)),color-mix(in srgb,var(--brand) 4%,var(--card)));
+}
+.prayer-card .pr-next-name{font-size:12.5px;font-weight:900;color:var(--brand)}
+.prayer-card .pr-next-time{font-size:16px;font-weight:900;color:var(--ink);direction:ltr}
+.prayer-card .pr-next-cd{margin-inline-start:auto;font-size:10px;font-weight:800;color:var(--muted)}
+.prayer-card .pr-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px}
+.prayer-card .pr-cell{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:7px 2px;border-radius:10px;background:var(--soft);
+}
+.prayer-card .pr-cell span{font-size:9px;font-weight:800;color:var(--muted)}
+.prayer-card .pr-cell b{font-size:11.5px;font-weight:900;color:var(--ink);direction:ltr}
+.prayer-card .pr-cell.on{background:color-mix(in srgb,var(--brand) 14%,var(--card))}
+.prayer-card .pr-cell.on b{color:var(--brand)}
+
+/* ---------- پنجرهٔ اوقات شرعی ---------- */
+.pr-dlg{
+  position:relative;overflow:hidden;border:0;padding:0;
+  width:366px;max-width:calc(100vw - 18px);max-height:calc(100vh - 18px);
+  border-radius:24px;background:var(--card);color:var(--ink);
+  box-shadow:0 30px 70px rgba(8,10,20,.42);font-family:inherit;direction:rtl;
+}
+.pr-dlg::backdrop{background:rgba(8,10,16,.64);backdrop-filter:blur(5px)}
+.pr-dlg form{display:flex;flex-direction:column;max-height:calc(100vh - 18px);padding:0}
+.pr-x{
+  position:absolute;top:12px;inset-inline-start:12px;z-index:3;
+  width:34px;height:34px;border-radius:50%;
+  border:1.5px solid color-mix(in srgb,var(--brand) 22%,transparent);
+  background:color-mix(in srgb,var(--brand) 6%,var(--card));
+  color:var(--brand);font-size:15px;font-weight:900;display:grid;place-items:center;
+}
+.pr-scroll{overflow-y:auto;padding:0 14px 8px;flex:1 1 auto;overscroll-behavior:contain}
+
+.pr-hero{text-align:center;padding:18px 0 10px}
+.pr-hico{font-size:26px;line-height:1}
+.pr-htitle{font-size:16.5px;font-weight:900;color:var(--brand);margin-top:4px}
+.pr-hsub{font-size:11px;font-weight:800;color:var(--muted);margin-top:3px}
+
+.pr-f{margin-bottom:9px}
+.pr-f > label{display:flex;font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:6px}
+.pr-f select{
+  width:100%;padding:11px 12px;border-radius:13px;border:1.4px solid var(--line);
+  background:var(--soft);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:800;
+}
+.pr-note{
+  margin:4px 0 10px;padding:8px 10px;border-radius:11px;
+  background:color-mix(in srgb,var(--brand) 7%,var(--card));
+  border:1px dashed color-mix(in srgb,var(--brand) 24%,transparent);
+  font-size:10px;font-weight:800;color:var(--brand);text-align:center;
+}
+.pr-arcbox{color:var(--ink);margin-bottom:10px}
+.pr-arc{width:100%;height:auto;display:block}
+.pr-times{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.pr-t{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 3px;border-radius:12px;background:var(--soft)}
+.pr-t span{font-size:9.5px;font-weight:800;color:var(--muted)}
+.pr-t b{font-size:12px;font-weight:900;color:var(--ink);direction:ltr}
+.pr-t.on{background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.pr-t.on span,.pr-t.on b{color:#fff}
+.pr-empty{padding:14px;text-align:center;font-size:11.5px;font-weight:800;color:var(--muted);grid-column:1/-1}
+
+.pr-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.pr-tool{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:11px 6px;border-radius:14px;border:1.4px solid var(--line);
+  background:var(--soft);color:var(--ink);font-family:inherit;
+}
+.pr-tool b{font-size:11px;font-weight:900}
+.pr-tool i{font-style:normal;font-size:9px;font-weight:800;color:var(--muted)}
+.pr-tool.on{border-color:color-mix(in srgb,var(--brand) 45%,transparent);background:color-mix(in srgb,var(--brand) 8%,var(--card))}
+.pr-tool.on i{color:var(--brand)}
+
+.pr-tut{border-top:1px dashed var(--line);padding-top:10px;margin-bottom:4px}
+.pr-tuthead{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 13px;border-radius:14px;border:1.4px solid var(--line);
+  background:var(--soft);color:var(--brand);font-family:inherit;font-size:12px;font-weight:900;
+}
+.pr-tuthead i{font-style:normal;font-size:12px}
+.pr-tutbody{display:none;margin-top:8px}
+.pr-step{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:12px;border-radius:14px;margin-bottom:8px;text-align:center;
+  background:var(--soft);border:1px solid var(--line);
+}
+.pr-step-ico{font-size:22px;line-height:1}
+.pr-step b{font-size:12.5px;font-weight:900;color:var(--ink)}
+.pr-step p{margin:0;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.95}
+
+.pr-foot{
+  flex:0 0 auto;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:var(--card);
+}
+.pr-ok{
+  width:100%;padding:13px;border-radius:14px;border:0;
+  background:linear-gradient(140deg,var(--brand),var(--brand2));color:#fff;
+  font-family:inherit;font-size:13px;font-weight:900;
+  box-shadow:0 10px 22px color-mix(in srgb,var(--brand) 30%,transparent);
+}
+
+/* ---------- تم شب ---------- */
+:root[data-theme="dark"] .card.prayer-card{background:linear-gradient(180deg,#171f2c,#141a24);border-color:#2c3a52}
+:root[data-theme="dark"] .prayer-card .pr-city{background:#1a2230;color:#93a2b8}
+:root[data-theme="dark"] .prayer-card .pr-hint{background:#1a2230;color:#93a2b8}
+:root[data-theme="dark"] .prayer-card .pr-next{background:linear-gradient(135deg,#1d2638,#1a2230)}
+:root[data-theme="dark"] .prayer-card .pr-next-time{color:#e7edf6}
+:root[data-theme="dark"] .prayer-card .pr-cell{background:#1a2230}
+:root[data-theme="dark"] .prayer-card .pr-cell b{color:#e7edf6}
+:root[data-theme="dark"] .prayer-card .pr-cell.on{background:#232c40}
+:root[data-theme="dark"] .pr-dlg{background:#141a24;color:#e7edf6}
+:root[data-theme="dark"] .pr-f select{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .pr-note{background:#1a2230;border-color:#2c3a52;color:#a5b4fc}
+:root[data-theme="dark"] .pr-t{background:#1a2230}
+:root[data-theme="dark"] .pr-t b{color:#e7edf6}
+:root[data-theme="dark"] .pr-tool{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .pr-tool.on{background:#20293a;border-color:#8b8cf8}
+:root[data-theme="dark"] .pr-tuthead{background:#1a2230;border-color:#2c3a52;color:#a5b4fc}
+:root[data-theme="dark"] .pr-step{background:#1a2230;border-color:#2c3a52}
+:root[data-theme="dark"] .pr-step b{color:#e7edf6}
+:root[data-theme="dark"] .pr-foot{background:#141a24;border-top-color:#2c3a52}
+
+/* ---------- اصلاحات پنجرهٔ اوقات شرعی ---------- */
+.pr-times{grid-template-columns:repeat(3,1fr)}
+.pr-midnight{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
+  margin-top:2px;padding:8px 12px;border-radius:11px;
+  background:var(--soft);border:1px dashed color-mix(in srgb,var(--brand) 22%,transparent);
+  font-size:10.5px;font-weight:800;color:var(--muted);
+}
+.pr-midnight b{color:var(--brand);font-size:12px;direction:ltr}
+
+.pr-f select{
+  appearance:none;-webkit-appearance:none;
+  padding-inline-start:34px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='3' stroke-linecap='round'><path d='M4 9l8 8 8-8'/></svg>");
+  background-repeat:no-repeat;
+  background-position:left 14px center;
+  background-size:12px;
+}
+:root[data-theme="dark"] .pr-f select{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a5b4fc' stroke-width='3' stroke-linecap='round'><path d='M4 9l8 8 8-8'/></svg>");
+}
+:root[data-theme="dark"] .pr-midnight{background:#1a2230;border-color:#2c3a52;color:#93a2b8}
+
+/* ---------- اصلاح نهایی: فلش بومی سلکت، فاصلهٔ بالای پنجره ---------- */
+.pr-f select{
+  appearance:auto;-webkit-appearance:auto;
+  padding-inline-start:12px;
+  background-image:none;
+}
+:root[data-theme="dark"] .pr-f select{background-image:none}
+.pr-dlg{max-height:calc(100vh - 24px)}
+.pr-dlg form{max-height:calc(100vh - 24px)}
+.pr-hero{padding:24px 0 10px}
+.pr-hico{font-size:24px}
