@@ -1,0 +1,666 @@
+/* ============================================================
+   MyC — تگ‌های شناور یادآور
+   تگ روی صفحه، قابل جابه‌جایی، رنگ/شکل/شفافیت/متن قابل تنظیم،
+   شمارندهٔ معکوس، ویرایش و حذف با کلیک.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var DEFAULTS = {
+    enabled: true,
+    showOn: 'all',
+    opacity: 0.92,
+    shape: 'circle',
+    textMode: 'title',
+    size: 76,
+    fontSize: 11,
+    defaultColor: '#4f46e5',
+    positions: {},
+    hidden: {},
+    colors: {},
+    shapes: {},
+    textModes: {},
+    customTexts: {},
+    sizes: {}
+  };
+
+  var SHAPES = ['circle', 'square', 'ellipse', 'pill', 'hexagon', 'blob'];
+
+  var PALETTE = [
+    '#4f46e5', '#7c3aed', '#dc2626', '#ea580c', '#16a34a',
+    '#0891b2', '#db2777', '#ca8a04', '#0f766e', '#475569'
+  ];
+
+  function cfg() {
+    try {
+      if (!S.d.settings.tags) S.d.settings.tags = {};
+      var t = S.d.settings.tags;
+
+      for (var k in DEFAULTS) {
+        if (!DEFAULTS.hasOwnProperty(k)) continue;
+        if (typeof t[k] === 'undefined') t[k] = JSON.parse(JSON.stringify(DEFAULTS[k]));
+      }
+
+      return t;
+    } catch (e) {
+      return JSON.parse(JSON.stringify(DEFAULTS));
+    }
+  }
+
+  function saveCfg() {
+    try { save(); } catch (e) { }
+  }
+
+  function fa(n) {
+    try { return window.fa ? window.fa(n) : String(n); } catch (e) { return String(n); }
+  }
+
+  function uid() {
+    try { return window.uid ? window.uid() : ('t' + Date.now() + Math.floor(Math.random() * 999)); }
+    catch (e) { return 't' + Date.now(); }
+  }
+
+  /* ---------------- محاسبهٔ شمارنده ---------------- */
+  function countdown(rem) {
+    try {
+      var jdn = window.jdnOf(rem);
+      var today = window.effToday ? window.effToday() : window.todayJdn();
+      var days = jdn - today;
+
+      var hh = 9, mm = 0;
+      try {
+        if (typeof rem.hour === 'number') hh = rem.hour;
+        if (typeof rem.minute === 'number') mm = rem.minute;
+      } catch (e) { }
+
+      if (days > 1) return fa(days) + ' روز مانده';
+      if (days === 1) return 'فردا';
+      if (days === 0) {
+        var now = new Date();
+        var target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+        var diffH = Math.round((target.getTime() - now.getTime()) / 3600000);
+
+        if (diffH > 0) return fa(diffH) + ' ساعت مانده';
+        if (diffH === 0) return 'همین حالا';
+        return 'گذشته';
+      }
+
+      if (days === -1) return 'دیروز';
+      return fa(Math.abs(days)) + ' روز گذشته';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /* ---------------- متن تگ ---------------- */
+  function tagText(rem, c) {
+    var mode = c.textModes[rem.id] || c.textMode || 'title';
+
+    if (mode === 'custom') {
+      var ct = c.customTexts[rem.id];
+      if (ct && ct.trim()) return ct.trim().slice(0, 24);
+    }
+
+    if (mode === 'summary') {
+      var s = (rem.note || '').trim();
+      if (s) return s.slice(0, 22);
+      return (rem.title || '').slice(0, 22);
+    }
+
+    return (rem.title || 'یادآور').slice(0, 22);
+  }
+
+  /* ---------------- رنگ و شکل ---------------- */
+  function tagColor(rem, c, idx) {
+    return c.colors[rem.id] || PALETTE[idx % PALETTE.length] || c.defaultColor;
+  }
+
+  function tagShape(rem, c) {
+    var sh = c.shapes[rem.id] || c.shape || 'circle';
+    return SHAPES.indexOf(sh) >= 0 ? sh : 'circle';
+  }
+
+  function shapeCss(shape, size) {
+    var s = size || 76;
+
+    switch (shape) {
+      case 'square': return 'width:' + s + 'px;height:' + s + 'px;border-radius:16px';
+      case 'ellipse': return 'width:' + Math.round(s * 1.35) + 'px;height:' + Math.round(s * 0.78) + 'px;border-radius:50%';
+      case 'pill': return 'width:' + Math.round(s * 1.5) + 'px;height:' + Math.round(s * 0.62) + 'px;border-radius:99px';
+      case 'hexagon': return 'width:' + s + 'px;height:' + s + 'px;border-radius:22px;transform:rotate(45deg)';
+      case 'blob': return 'width:' + s + 'px;height:' + s + 'px;border-radius:60% 40% 55% 45% / 45% 55% 45% 55%';
+      default: return 'width:' + s + 'px;height:' + s + 'px;border-radius:50%';
+    }
+  }
+
+  /* ---------------- یادآورهای فعال ---------------- */
+  function activeReminders() {
+    try {
+      var list = (S.d.reminders || []).slice();
+
+      list.sort(function (a, b) {
+        try { return window.jdnOf(a) - window.jdnOf(b); } catch (e) { return 0; }
+      });
+
+      return list.slice(0, 10);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /* ---------------- باید نمایش داده شود؟ ---------------- */
+  function shouldShow() {
+    var c = cfg();
+
+    if (!c.enabled) return false;
+    if (c.showOn === 'none') return false;
+    if (c.showOn === 'home' && S.tab !== 'home') return false;
+    if (c.showOn === 'calendar') {
+      var cal = document.getElementById('dateDlg');
+      if (!cal || !cal.open) return false;
+    }
+
+    return true;
+  }
+
+  /* ---------------- لایه ---------------- */
+  function layer() {
+    var el = document.getElementById('mycTagLayer');
+
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'mycTagLayer';
+      el.className = 'tag-layer';
+      document.body.appendChild(el);
+    }
+
+    return el;
+  }
+
+  /* ---------------- رندر ---------------- */
+  function render() {
+    try {
+      var el = layer();
+      var c = cfg();
+
+      el.textContent = '';
+
+      if (!shouldShow()) {
+        el.style.display = 'none';
+        return;
+      }
+
+      el.style.display = 'block';
+
+      var rems = activeReminders();
+      var W = window.innerWidth;
+      var H = window.innerHeight;
+
+      rems.forEach(function (rem, idx) {
+        if (c.hidden[rem.id]) return;
+
+        var size = c.sizes[rem.id] || c.size || 76;
+        var pos = c.positions[rem.id];
+
+        if (!pos) {
+          var col = idx % 2;
+          var row = Math.floor(idx / 2);
+          pos = { x: W - 20 - size - col * (size + 14), y: 150 + row * (size + 16) };
+        }
+
+        var tag = document.createElement('div');
+        tag.className = 'myc-tag shape-' + tagShape(rem, c);
+        tag.dataset.id = rem.id;
+
+        var color = tagColor(rem, c, idx);
+
+        tag.style.cssText =
+          'position:fixed;left:' + pos.x + 'px;top:' + pos.y + 'px;' +
+          shapeCss(tagShape(rem, c), size) + ';' +
+          'background:' + color + ';opacity:' + (c.opacity || 0.92) + ';' +
+          'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+          'gap:2px;padding:6px;cursor:grab;touch-action:none;z-index:60;' +
+          'box-shadow:0 8px 22px rgba(15,23,42,.28), inset 0 0 0 1px rgba(255,255,255,.18);' +
+          'color:#fff;font-family:inherit;text-align:center;overflow:hidden;' +
+          'user-select:none;-webkit-user-select:none';
+
+        var titleEl = document.createElement('div');
+        titleEl.className = 'tag-title';
+        titleEl.textContent = tagText(rem, c);
+        titleEl.style.cssText = 'font-size:' + (c.fontSize || 11) + 'px;font-weight:900;line-height:1.35;max-width:100%;word-break:break-word';
+
+        var cdEl = document.createElement('div');
+        cdEl.className = 'tag-cd';
+        cdEl.textContent = countdown(rem);
+        cdEl.style.cssText = 'font-size:' + Math.max(8, (c.fontSize || 11) - 2) + 'px;font-weight:700;opacity:.9;line-height:1.3';
+
+        if (tagShape(rem, c) === 'hexagon') {
+          titleEl.style.transform = 'rotate(-45deg)';
+          cdEl.style.transform = 'rotate(-45deg)';
+        }
+
+        tag.append(titleEl, cdEl);
+
+        bindDrag(tag, rem.id);
+        bindTap(tag, rem.id);
+
+        el.appendChild(tag);
+      });
+    } catch (e) { }
+  }
+
+  /* ---------------- درگ ---------------- */
+  function bindDrag(tag, id) {
+    var startX = 0, startY = 0, origX = 0, origY = 0, moved = false;
+
+    tag.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      try { tag.setPointerCapture(ev.pointerId); } catch (e) { }
+
+      var r = tag.getBoundingClientRect();
+      startX = ev.clientX;
+      startY = ev.clientY;
+      origX = r.left;
+      origY = r.top;
+      moved = false;
+
+      tag.style.cursor = 'grabbing';
+      tag.style.transition = 'none';
+    });
+
+    tag.addEventListener('pointermove', function (ev) {
+      if (!tag.hasPointerCapture || !tag.hasPointerCapture(ev.pointerId)) return;
+
+      var dx = ev.clientX - startX;
+      var dy = ev.clientY - startY;
+
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+
+      var W = window.innerWidth;
+      var H = window.innerHeight;
+      var w = tag.offsetWidth;
+      var h = tag.offsetHeight;
+
+      var nx = Math.max(2, Math.min(W - w - 2, origX + dx));
+      var ny = Math.max(2, Math.min(H - h - 2, origY + dy));
+
+      tag.style.left = nx + 'px';
+      tag.style.top = ny + 'px';
+    });
+
+    tag.addEventListener('pointerup', function (ev) {
+      try { tag.releasePointerCapture(ev.pointerId); } catch (e) { }
+
+      tag.style.cursor = 'grab';
+
+      if (moved) {
+        var c = cfg();
+        c.positions[id] = {
+          x: Math.round(parseFloat(tag.style.left) || 0),
+          y: Math.round(parseFloat(tag.style.top) || 0)
+        };
+        saveCfg();
+      }
+
+      tag.dataset.moved = moved ? '1' : '0';
+    });
+
+    tag.addEventListener('pointercancel', function () {
+      tag.style.cursor = 'grab';
+    });
+  }
+
+  /* ---------------- کلیک ---------------- */
+  function bindTap(tag, id) {
+    tag.addEventListener('click', function (ev) {
+      if (tag.dataset.moved === '1') {
+        tag.dataset.moved = '0';
+        return;
+      }
+
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      openEditor(id);
+    });
+  }
+
+  /* ---------------- پنل ویرایش تگ ---------------- */
+  function openEditor(id) {
+    try {
+      var rem = (S.d.reminders || []).find(function (x) { return x.id === id; });
+      if (!rem) return;
+
+      var c = cfg();
+      var dlg = document.getElementById('tagEditDlg');
+
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'tagEditDlg';
+        dlg.className = 'tag-edit-dlg';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '<div class="te-hero">' +
+          '  <div class="te-title" id="teTitle">ویرایش تگ</div>' +
+          '  <div class="te-sub" id="teCountdown"></div>' +
+          '</div>' +
+          '<div class="te-body">' +
+          '  <div class="te-group"><label>رنگ</label><div class="te-colors" id="teColors"></div></div>' +
+          '  <div class="te-group"><label>شکل</label><div class="te-shapes" id="teShapes"></div></div>' +
+          '  <div class="te-group"><label>متن</label>' +
+          '    <select id="teTextMode">' +
+          '      <option value="title">عنوان یادآور</option>' +
+          '      <option value="summary">خلاصهٔ یادآور</option>' +
+          '      <option value="custom">متن دلخواه</option>' +
+          '    </select>' +
+          '    <input id="teCustom" type="text" maxlength="24" placeholder="متن دلخواه">' +
+          '  </div>' +
+          '  <div class="te-group"><label>شفافیت <b id="teOpVal">۹۲٪</b></label>' +
+          '    <input id="teOpacity" type="range" min="30" max="100" step="2">' +
+          '  </div>' +
+          '  <div class="te-group"><label>اندازه <b id="teSizeVal">۷۶</b></label>' +
+          '    <input id="teSize" type="range" min="52" max="120" step="2">' +
+          '  </div>' +
+          '  <div class="te-group"><label class="te-check"><input id="teHide" type="checkbox"> نمایش نده</label></div>' +
+          '</div>' +
+          '<div class="te-foot">' +
+          '  <button type="button" class="te-btn danger" id="teDelete">حذف یادآور</button>' +
+          '  <button type="button" class="te-btn" id="teClose">بستن</button>' +
+          '</div>' +
+          '</form>';
+
+        document.body.appendChild(dlg);
+      }
+
+      var colorsBox = dlg.querySelector('#teColors');
+      colorsBox.textContent = '';
+
+      PALETTE.forEach(function (col) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'te-color';
+        b.style.background = col;
+        b.dataset.color = col;
+
+        if ((c.colors[id] || '') === col) b.classList.add('on');
+
+        b.onclick = function () {
+          c.colors[id] = col;
+          saveCfg();
+          colorsBox.querySelectorAll('.te-color').forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+          render();
+        };
+
+        colorsBox.appendChild(b);
+      });
+
+      var shapesBox = dlg.querySelector('#teShapes');
+      shapesBox.textContent = '';
+
+      SHAPES.forEach(function (sh) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'te-shape';
+        b.dataset.shape = sh;
+        b.innerHTML = '<span class="shp shp-' + sh + '"></span>';
+
+        var cur = c.shapes[id] || c.shape || 'circle';
+        if (cur === sh) b.classList.add('on');
+
+        b.onclick = function () {
+          c.shapes[id] = sh;
+          saveCfg();
+          shapesBox.querySelectorAll('.te-shape').forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+          render();
+        };
+
+        shapesBox.appendChild(b);
+      });
+
+      var modeSel = dlg.querySelector('#teTextMode');
+      modeSel.value = c.textModes[id] || c.textMode || 'title';
+
+      var customInput = dlg.querySelector('#teCustom');
+      customInput.value = c.customTexts[id] || '';
+      customInput.style.display = modeSel.value === 'custom' ? 'block' : 'none';
+
+      modeSel.onchange = function () {
+        c.textModes[id] = modeSel.value;
+        saveCfg();
+        customInput.style.display = modeSel.value === 'custom' ? 'block' : 'none';
+        render();
+      };
+
+      customInput.oninput = function () {
+        c.customTexts[id] = customInput.value;
+        saveCfg();
+        render();
+      };
+
+      var op = dlg.querySelector('#teOpacity');
+      var opVal = dlg.querySelector('#teOpVal');
+      op.value = Math.round((c.opacity || 0.92) * 100);
+      opVal.textContent = fa(op.value) + '٪';
+
+      op.oninput = function () {
+        c.opacity = Number(op.value) / 100;
+        opVal.textContent = fa(op.value) + '٪';
+        saveCfg();
+        render();
+      };
+
+      var sz = dlg.querySelector('#teSize');
+      var szVal = dlg.querySelector('#teSizeVal');
+      sz.value = c.sizes[id] || c.size || 76;
+      szVal.textContent = fa(sz.value);
+
+      sz.oninput = function () {
+        c.sizes[id] = Number(sz.value);
+        szVal.textContent = fa(sz.value);
+        saveCfg();
+        render();
+      };
+
+      var hide = dlg.querySelector('#teHide');
+      hide.checked = !!c.hidden[id];
+
+      hide.onchange = function () {
+        if (hide.checked) c.hidden[id] = true;
+        else delete c.hidden[id];
+
+        saveCfg();
+        render();
+      };
+
+      dlg.querySelector('#teTitle').textContent = rem.title || 'یادآور';
+      dlg.querySelector('#teCountdown').textContent = countdown(rem) + ' · ' + (window.dateLabel ? window.dateLabel(rem) : '');
+
+      dlg.querySelector('#teClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+      dlg.querySelector('#teDelete').onclick = function () {
+        mycConfirm('این یادآور حذف شود؟', function () {
+          try {
+            var i = S.d.reminders.findIndex(function (x) { return x.id === id; });
+            if (i >= 0) S.d.reminders.splice(i, 1);
+
+            delete c.positions[id];
+            delete c.hidden[id];
+            delete c.colors[id];
+            delete c.shapes[id];
+            delete c.textModes[id];
+            delete c.customTexts[id];
+            delete c.sizes[id];
+
+            saveCfg();
+            try { scheduleNotifications(); } catch (e) { }
+            try { dlg.close(); } catch (e) { }
+
+            render();
+            try { renderCal(); } catch (e) { }
+            try { renderDayRem(); } catch (e) { }
+
+            toast('یادآور حذف شد');
+          } catch (e) { }
+        }, null, { danger: true, title: 'حذف یادآور', yes: 'حذف کن' });
+      };
+
+      if (!dlg.open) dlg.showModal();
+    } catch (e) { }
+  }
+
+  /* ---------------- تنظیمات کلی ---------------- */
+  function openSettings() {
+    try {
+      var c = cfg();
+      var dlg = document.getElementById('tagSettingsDlg');
+
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'tagSettingsDlg';
+        dlg.className = 'tag-edit-dlg';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '<div class="te-hero"><div class="te-title">تنظیمات تگ‌ها</div><div class="te-sub">نمایش و ظاهر تگ‌های یادآور</div></div>' +
+          '<div class="te-body">' +
+          '  <div class="te-group"><label class="te-check"><input id="tsEnabled" type="checkbox"> نمایش تگ‌ها</label></div>' +
+          '  <div class="te-group"><label>نمایش در</label>' +
+          '    <select id="tsShowOn">' +
+          '      <option value="all">همهٔ صفحه‌ها</option>' +
+          '      <option value="home">فقط صفحهٔ اصلی</option>' +
+          '      <option value="calendar">فقط تقویم</option>' +
+          '      <option value="none">هیچ‌کجا</option>' +
+          '    </select>' +
+          '  </div>' +
+          '  <div class="te-group"><label>شکل پیش‌فرض</label><div class="te-shapes" id="tsShapes"></div></div>' +
+          '  <div class="te-group"><label>متن پیش‌فرض</label>' +
+          '    <select id="tsTextMode">' +
+          '      <option value="title">عنوان</option>' +
+          '      <option value="summary">خلاصه</option>' +
+          '      <option value="custom">متن دلخواه</option>' +
+          '    </select>' +
+          '  </div>' +
+          '  <div class="te-group"><label>شفافیت <b id="tsOpVal">۹۲٪</b></label><input id="tsOpacity" type="range" min="30" max="100" step="2"></div>' +
+          '  <div class="te-group"><label>اندازه <b id="tsSizeVal">۷۶</b></label><input id="tsSize" type="range" min="52" max="120" step="2"></div>' +
+          '</div>' +
+          '<div class="te-foot">' +
+          '  <button type="button" class="te-btn" id="tsReset">بازنشانی موقعیت‌ها</button>' +
+          '  <button type="button" class="te-btn" id="tsClose">بستن</button>' +
+          '</div>' +
+          '</form>';
+        document.body.appendChild(dlg);
+      }
+
+      var en = dlg.querySelector('#tsEnabled');
+      en.checked = !!c.enabled;
+      en.onchange = function () { c.enabled = en.checked; saveCfg(); render(); };
+
+      var so = dlg.querySelector('#tsShowOn');
+      so.value = c.showOn || 'all';
+      so.onchange = function () { c.showOn = so.value; saveCfg(); render(); };
+
+      var shapesBox = dlg.querySelector('#tsShapes');
+      shapesBox.textContent = '';
+
+      SHAPES.forEach(function (sh) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'te-shape';
+        b.innerHTML = '<span class="shp shp-' + sh + '"></span>';
+        if ((c.shape || 'circle') === sh) b.classList.add('on');
+
+        b.onclick = function () {
+          c.shape = sh;
+          saveCfg();
+          shapesBox.querySelectorAll('.te-shape').forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+          render();
+        };
+
+        shapesBox.appendChild(b);
+      });
+
+      var tm = dlg.querySelector('#tsTextMode');
+      tm.value = c.textMode || 'title';
+      tm.onchange = function () { c.textMode = tm.value; saveCfg(); render(); };
+
+      var op = dlg.querySelector('#tsOpacity');
+      var opVal = dlg.querySelector('#tsOpVal');
+      op.value = Math.round((c.opacity || 0.92) * 100);
+      opVal.textContent = fa(op.value) + '٪';
+      op.oninput = function () { c.opacity = Number(op.value) / 100; opVal.textContent = fa(op.value) + '٪'; saveCfg(); render(); };
+
+      var sz = dlg.querySelector('#tsSize');
+      var szVal = dlg.querySelector('#tsSizeVal');
+      sz.value = c.size || 76;
+      szVal.textContent = fa(sz.value);
+      sz.oninput = function () { c.size = Number(sz.value); szVal.textContent = fa(sz.value); saveCfg(); render(); };
+
+      dlg.querySelector('#tsReset').onclick = function () {
+        c.positions = {};
+        saveCfg();
+        render();
+        toast('موقعیت تگ‌ها بازنشانی شد');
+      };
+
+      dlg.querySelector('#tsClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+      if (!dlg.open) dlg.showModal();
+    } catch (e) { }
+  }
+
+  /* ---------------- هوک رندر ---------------- */
+  var t = null;
+
+  function schedule() {
+    if (t) clearTimeout(t);
+    t = setTimeout(render, 120);
+  }
+
+  function hook() {
+    try {
+      if (typeof window.render === 'function' && !window.render.__tagsHooked) {
+        var orig = window.render;
+
+        var wrapped = function () {
+          var out = orig.apply(this, arguments);
+          schedule();
+          return out;
+        };
+
+        wrapped.__tagsHooked = true;
+        window.render = wrapped;
+        try { render = wrapped; } catch (e) { }
+
+        return true;
+      }
+    } catch (e) { }
+
+    return false;
+  }
+
+  window.MYC_TAGS = {
+    render: render,
+    refresh: render,
+    settings: openSettings,
+    editor: openEditor,
+    config: cfg
+  };
+
+  hook();
+  setInterval(function () { hook(); schedule(); }, 2000);
+
+  setTimeout(function () { hook(); render(); }, 1200);
+
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', schedule);
+
+  try {
+    document.addEventListener('click', function () { setTimeout(render, 60); }, true);
+  } catch (e) { }
+})();

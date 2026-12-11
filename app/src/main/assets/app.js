@@ -18185,3 +18185,31 @@ window.mycBack = __mycBack;
   hook();
   setInterval(hook, 1500);
 })();
+
+/* ================= صادر کردن توابع پایه برای ماژول‌های بیرونی ================= */
+(function () {
+  window.__mycGlobalsExported = true;
+
+  var names = ['fa', 'jdnOf', 'effToday', 'todayJdn', 'todayJalali', 'd2j', 'd2g',
+               'dateLabel', 'uid', 'toast', 'mycConfirm', 'licDialog', 'renderCal',
+               'renderDayRem', 'scheduleNotifications', 'save', 'MONTHS', 'save'];
+
+  names.forEach(function (n) {
+    try {
+      if (typeof window[n] === 'undefined' && typeof eval('typeof ' + n) !== 'undefined') {
+        window[n] = eval(n);
+      }
+    } catch (e) { }
+  });
+
+  /* تابع‌های خاص */
+  try { if (typeof window.fa === 'undefined') window.fa = fa; } catch (e) { }
+  try { if (typeof window.jdnOf === 'undefined') window.jdnOf = jdnOf; } catch (e) { }
+  try { if (typeof window.effToday === 'undefined') window.effToday = effToday; } catch (e) { }
+  try { if (typeof window.dateLabel === 'undefined') window.dateLabel = dateLabel; } catch (e) { }
+  try { if (typeof window.uid === 'undefined') window.uid = uid; } catch (e) { }
+  try { if (typeof window.toast === 'undefined') window.toast = toast; } catch (e) { }
+  try { if (typeof window.renderCal === 'undefined') window.renderCal = renderCal; } catch (e) { }
+  try { if (typeof window.renderDayRem === 'undefined') window.renderDayRem = renderDayRem; } catch (e) { }
+  try { if (typeof window.scheduleNotifications === 'undefined') window.scheduleNotifications = scheduleNotifications; } catch (e) { }
+})();
