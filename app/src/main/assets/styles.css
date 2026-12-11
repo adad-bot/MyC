@@ -7895,3 +7895,27 @@ select option{text-align:center}
   background-size:64px 50px;background-color:#F8FAFC;
 }
 :root[data-theme="dark"] .sty-pat i{filter:invert(.85) hue-rotate(180deg)}
+
+/* ---------- حالت جابجایی دکمهٔ یادآوری ---------- */
+.qa-fab.move-mode{
+  animation:qaPulse 1.6s ease-in-out infinite;
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--brand) 22%,transparent), 0 12px 28px rgba(8,10,20,.35) !important;
+}
+@keyframes qaPulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.06)}
+}
+.qa-move-bar{
+  position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));
+  z-index:95;display:none;align-items:center;gap:8px;
+  padding:10px 12px;border-radius:16px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  box-shadow:0 14px 32px rgba(8,10,20,.4);
+  font-size:10.5px;font-weight:800;line-height:1.7;
+}
+.qa-move-bar span{flex:1}
+.qa-move-bar button{
+  flex:0 0 auto;padding:9px 13px;border-radius:12px;border:0;
+  background:rgba(255,255,255,.95);color:var(--brand);
+  font-family:inherit;font-size:11px;font-weight:900;
+}

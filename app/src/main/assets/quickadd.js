@@ -318,7 +318,52 @@
     if (btn && btn.dataset.moved === '1') { ev.preventDefault(); return; }
     ev.preventDefault();
     ev.stopPropagation();
+
+    if (moveMode) { stopMoveMode(); return; }
+
     openMenu();
+  }
+
+  /* ---------------- حالت جابجایی ---------------- */
+  var moveMode = false;
+
+  function startMoveMode() {
+    if (moveMode) return;
+    moveMode = true;
+
+    try {
+      btn.classList.add('move-mode');
+
+      var bar = document.getElementById('qaMoveBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'qaMoveBar';
+        bar.className = 'qa-move-bar';
+        bar.innerHTML = '<span>دکمه را با انگشت بکش؛ هرجا رها کنی همان‌جا می‌ماند.</span>' +
+          '<button type="button" id="qaMoveEnd">پایان</button>';
+        document.body.appendChild(bar);
+
+        bar.querySelector('#qaMoveEnd').addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          stopMoveMode();
+        });
+      }
+      bar.style.display = 'flex';
+
+      try { toast('حالت جابجایی روشن شد'); } catch (e) { }
+    } catch (e) { }
+  }
+
+  function stopMoveMode() {
+    if (!moveMode) return;
+    moveMode = false;
+
+    try {
+      btn.classList.remove('move-mode');
+      var bar = document.getElementById('qaMoveBar');
+      if (bar) bar.style.display = 'none';
+      try { toast('مکان دکمه ذخیره شد'); } catch (e) { }
+    } catch (e) { }
   }
 
   /* ---------------- پنجرهٔ «ثبت یادآوری» ---------------- */
@@ -341,6 +386,7 @@
           '<div class="qa-rows">' +
           '  <button type="button" class="qa-row primary" id="qaNew">+ یادآوری جدید</button>' +
           '  <button type="button" class="qa-row" id="qaEditBtn">ویرایش دکمه</button>' +
+          '  <button type="button" class="qa-row" id="qaMoveBtn">جابجایی دکمه</button>' +
           '  <button type="button" class="qa-row ghost" id="qaCloseBtn">بستن</button>' +
           '</div>' +
           '</form>';
@@ -349,6 +395,10 @@
 
         dlg.querySelector('#qaMenuX').onclick = function () { try { dlg.close(); } catch (e) { } };
         dlg.querySelector('#qaCloseBtn').onclick = function () { try { dlg.close(); } catch (e) { } };
+        dlg.querySelector('#qaMoveBtn').onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          setTimeout(startMoveMode, 140);
+        };
         dlg.querySelector('#qaEditBtn').onclick = function () {
           try { dlg.close(); } catch (e) { }
           setTimeout(openEditor, 120);
