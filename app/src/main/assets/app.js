@@ -3523,6 +3523,14 @@ try {
 
 
 function renderCal() {
+  try {
+    if (!calY || !calM) {
+      var __j0 = d2j(effToday());
+      calY = __j0.jy;
+      calM = __j0.jm;
+    }
+  } catch (e) { }
+
   $('calTitle').textContent = MONTHS[calM - 1] + ' ' + fa(calY);
 
   /* نام ماه قبل و بعد در دو باکس کناری */
