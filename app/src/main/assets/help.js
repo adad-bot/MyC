@@ -56,7 +56,7 @@
 
   function defaultPos(c) {
     var d = dims(c);
-    return { x: Math.round(window.innerWidth - d.w - 16), y: Math.round(window.innerHeight - d.h - 300) };
+    return { x: Math.round(window.innerWidth - d.w - 16), y: Math.round(window.innerHeight - d.h - 162) };
   }
 
   function clampPos(c, p) {
