@@ -623,24 +623,9 @@
   }
 
   function hook() {
-    try {
-      if (typeof window.render === 'function' && !window.render.__tagsHooked) {
-        var orig = window.render;
-
-        var wrapped = function () {
-          var out = orig.apply(this, arguments);
-          schedule();
-          return out;
-        };
-
-        wrapped.__tagsHooked = true;
-        window.render = wrapped;
-        try { render = wrapped; } catch (e) { }
-
-        return true;
-      }
-    } catch (e) { }
-
+    /* عمداً رندر اپ را دور نمی‌زنیم؛ وگرنه هر رندر اپ یک رندر تازه
+       برنامه‌ریزی می‌کند و صفحه در حلقهٔ بی‌پایان می‌افتد.
+       تگ‌ها با تایمر سبک پایین به‌روز می‌شوند. */
     return false;
   }
 

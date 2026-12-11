@@ -53,6 +53,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        /* رنگ پیش‌فرض نوارهای سیستم پیش از آماده شدن صفحه */
+        try {
+            getWindow().setNavigationBarColor(android.graphics.Color.parseColor("#4f46e5"));
+            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#4f46e5"));
+            getWindow().setNavigationBarDividerColor(android.graphics.Color.parseColor("#4f46e5"));
+        } catch (Throwable t) { }
+
         try { android.webkit.WebView.setWebContentsDebuggingEnabled(true); } catch (Throwable t) { }
 
         web = new WebView(this);
@@ -545,19 +552,40 @@ public class MainActivity extends Activity {
                 try {
                     int c = android.graphics.Color.parseColor(color);
 
+                    /* نوار پایین و بالا هم‌رنگ برنامه */
                     getWindow().setNavigationBarColor(c);
                     getWindow().setStatusBarColor(c);
+
+                    try {
+                        getWindow().setNavigationBarDividerColor(c);
+                    } catch (Throwable t) { }
+
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= 29) {
+                            getWindow().setNavigationBarContrastEnforced(false);
+                            getWindow().setStatusBarContrastEnforced(false);
+                        }
+                    } catch (Throwable t) { }
+
+                    /* اندروید ۳۰+ : کنترل مستقیم روشنایی آیکن‌ها */
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= 30) {
+                            android.view.WindowInsetsController ctrl = getWindow().getInsetsController();
+
+                            if (ctrl != null) {
+                                int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+
+                                ctrl.setSystemBarsAppearance(lightIcons ? mask : 0, mask);
+                            }
+                        }
+                    } catch (Throwable t) { }
 
                     android.view.View decor = getWindow().getDecorView();
                     int flags = decor.getSystemUiVisibility();
 
-                    if (lightIcons) {
-                        flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                        flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    } else {
-                        flags &= ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                        flags &= ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    }
+                    if (lightIcons) { flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; flags |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR; }
+                    else { flags &= ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; flags &= ~android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR; }
 
                     decor.setSystemUiVisibility(flags);
                 } catch (Throwable ignored) { }
@@ -1252,6 +1280,29 @@ public class MainActivity extends Activity {
             }
         }
         /** باز کردن پوشهٔ Documents/MyC در فایل‌منیجر سیستم */
+        @JavascriptInterface
+        public boolean openFolder(String rel) {
+            try {
+                String p = (rel == null || rel.trim().isEmpty()) ? "Documents/MyC" : rel.trim();
+                while (p.startsWith("/")) p = p.substring(1);
+                while (p.endsWith("/")) p = p.substring(0, p.length() - 1);
+                if (p.isEmpty()) p = "Documents/MyC";
+
+                String enc = p.replace("/", "%2F");
+                Uri uri = Uri.parse("content://com.android.externalstorage.documents/document/primary%3A" + enc);
+
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(uri, "vnd.android.document/directory");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                startActivity(i);
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public boolean openDocsFolder() {
             try {

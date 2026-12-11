@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=141">
+<link rel="stylesheet" href="styles.css?v=151">
 <script>
 (function () {
   try {
@@ -68,14 +68,28 @@
   </header>
 
   <div id="searchBar" class="searchbar hidden">
-    <span class="search-ico">🔍</span>
-    <select id="searchField" aria-label="نوع جستجو"></select>
-    <input id="searchInput" type="search" placeholder="اینجا تایپ کن…" autocomplete="off">
-    <button type="button" id="searchClear" aria-label="پاک کردن">✕</button>
+    <div class="sb-row">
+      <span class="search-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="M15.8 15.8 20.5 20.5"/></svg>
+      </span>
+      <select id="searchField" aria-label="نوع جستجو"></select>
+      <input id="searchInput" type="search" placeholder="جستجو…" autocomplete="off" aria-label="عبارت جستجو">
+      <button type="button" id="searchClear" class="search-clear" aria-label="پاک کردن جستجو" title="پاک کردن جستجو">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg>
+        <span>پاک</span>
+      </button>
+    </div>
     <div id="dateSearch" class="date-search hidden">
-      <select id="dsY"></select>
-      <select id="dsM"></select>
-      <select id="dsD"></select>
+      <button type="button" id="dsOpen" class="ds-chip" aria-label="انتخاب تاریخ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="5" width="17.2" height="15.6" rx="3"/><path d="M8 3v4M16 3v4M3.4 10.2h17.2"/></svg>
+        <span id="dsLbl">انتخاب تاریخ</span>
+      </button>
+      <div id="dsPanel" class="ds-panel hidden">
+        <select id="dsY" aria-label="سال"></select>
+        <select id="dsM" aria-label="ماه"></select>
+        <select id="dsD" aria-label="روز"></select>
+        <button type="button" id="dsToday" class="ds-mini">امروز</button>
+      </div>
     </div>
   </div>
 
@@ -120,7 +134,7 @@
       <button type="button" data-kind="income">درآمد</button>
     </div>
     <label>مبلغ (تومان)<span class="req">*</span>
-      <input id="txAmount" type="number" inputmode="numeric" min="0" step="1000" required>
+      <input id="txAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
       <span class="hint" id="txAmountHint"></span>
     </label>
     <label>دستهٔ <span id="catLbl">هزینه</span>
@@ -163,7 +177,7 @@
       <input id="lTitle" type="text" maxlength="60" placeholder="مثلاً وام مسکن یا قسط خرید یخچال" required>
     </label>
     <label>مبلغ هر قسط (تومان)<span class="req">*</span>
-      <input id="lAmount" type="number" inputmode="numeric" min="1000" step="1000" required>
+      <input id="lAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
       <span class="hint" id="lAmountHint"></span>
     </label>
     <label>تعداد اقساط<span class="req">*</span>
@@ -175,7 +189,7 @@
       <span class="hint">اگر قسط/وام قبلاً شروع شده، تعداد اقساط پرداخت‌شده را بنویس تا از قسط بعدی ادامه دهد.</span>
     </label>
     <label>توضیح (اختیاری)
-      <input id="lNote" type="text" maxlength="100" placeholder="مثلاً بانک ملت">
+      <input id="lNote" type="text" maxlength="100" placeholder="مثلاً بانک ملت یا فروشگاه لوازم خانگی">
     </label>
     <label class="chk hidden" id="lApplyWrap">
       <input type="checkbox" id="lApplyAll">
@@ -192,8 +206,7 @@
   <form id="instFrm" novalidate>
     <h2>ویرایش قسط</h2>
     <label>مبلغ (تومان)<span class="req">*</span>
-      <input id="iAmount" type="number" inputmode="numeric" min="0" step="1000" required>
-      <span class="hint" id="iAmountHint"></span>
+      <input id="iAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
     </label>
     <fieldset><legend>تاریخ سررسید</legend><div class="drow" id="dpInst"></div></fieldset>
     <label class="chk"><input type="checkbox" id="iPaid"> پرداخت شده است</label>
@@ -213,8 +226,7 @@
       <button type="button" data-kind="out">صادره</button>
     </div>
     <label>مبلغ (تومان)<span class="req">*</span>
-      <input id="cAmount" type="number" inputmode="numeric" min="0" step="1000" required>
-      <span class="hint" id="cAmountHint"></span>
+      <input id="cAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
     </label>
     <fieldset><legend>تاریخ سررسید چک<span class="req">*</span></legend><div class="drow" id="dpChq"></div></fieldset>
     <button type="button" class="scan-btn" id="qrLive" aria-label="اسکنر QR">
@@ -330,7 +342,7 @@
       <input id="aName" type="text" maxlength="60" required>
     </label>
     <label>مبلغ (تومان)<span class="req">*</span>
-      <input id="aAmount" type="number" inputmode="numeric" min="0" step="1000" required>
+      <input id="aAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
       <span class="hint" id="aAmountHint"></span>
     </label>
     <fieldset><legend>تاریخ ثبت</legend><div class="drow" id="dpAcc"></div></fieldset>
@@ -596,6 +608,10 @@
         <button type="button" data-theme="light">روشن</button>
         <button type="button" data-theme="dark">تیره</button>
       </div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">افکت آب‌وهوا</div>
+      <button type="button" class="btn block" id="weatherBtn">برگ‌ریزان / برف — تنظیم سرعت</button>
     </div>
     <div class="grid2">
       <label>هشدار چک صادره (روز قبل)
@@ -905,8 +921,9 @@
 <script src="fx/reminder-core.js"></script>
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
-<script src="app.js?v=154"></script>
-<script src="tags.js"></script>
+<script src="app.js?v=170"></script>
+<script src="tags.js?v=3"></script>
+<script src="money.js?v=2"></script>
 
 <div id="scrollNav" class="scrollnav hidden">
   <button type="button" id="scrollUp" aria-label="بالا">↑</button>

@@ -642,6 +642,24 @@ $('fpBtn').addEventListener('click', () => {
   try { AndroidAqsat.askBiometric(); } catch (e) { lockErr.textContent = 'اثر انگشت باز نشد'; }
 });
 
+/* ---------- قفل فوری با دکمهٔ بالای صفحه ---------- */
+(function () {
+  var b = document.getElementById('lockBtn');
+  if (!b) return;
+
+  b.addEventListener('click', function (ev) {
+    try { ev.preventDefault(); } catch (e) { }
+
+    if (!(S.d && S.d.settings && S.d.settings.pinHash)) {
+      toast('اول در تنظیمات یک رمز ۶ رقمی بگذار');
+      return;
+    }
+
+    try { bioAutoDone = false; } catch (e) { }
+    try { startLock('unlock'); } catch (e) { }
+  });
+})();
+
 window.onBiometricOk = function () {
   if (lockMode !== 'unlock') return;
   buf = '';
@@ -1721,7 +1739,7 @@ function applyQrText(txt) {
     const amt = obj.amount || obj.value || obj.مبلغ;
     if (amt) {
       const n = Number(String(amt).replace(/[^\d]/g, ''));
-      if (n > 0) { $('cAmount').value = String(n); $('cAmountHint').textContent = money(n); }
+      if (n > 0) { try { window.mycMoneySet('cAmount', n); } catch (e) { $('cAmount').value = String(n); } }
     }
     toast('اطلاعات چک از QR خوانده شد');
     return;
@@ -4192,6 +4210,60 @@ function onTap(el, fn) {
 
 /* ---------- جستجوی پایدار (کیبورد و فوکوس حفظ می‌شود) ---------- */
 var SEARCH_CTX = null;
+var DATE_PANEL_OPEN = false;
+
+/* متن پرس‌وجوی تاریخ از سه گزینش‌گر: ۱۴۰۴/۵/۱۲ */
+function dateQueryText() {
+  const y = $('dsY'), m = $('dsM'), d = $('dsD');
+  if (!y || !y.value) return '';
+
+  const parts = [String(y.value)];
+  if (m && m.value) parts.push(String(Number(m.value)));
+  if (m && m.value && d && d.value) parts.push(String(Number(d.value)));
+
+  return parts.join('/');
+}
+
+/* برچسب چیپ تاریخ + وضعیت رنگی آن */
+function updateDateChip(fallback) {
+  const lbl = $('dsLbl');
+  const chip = $('dsOpen');
+  if (!lbl) return;
+
+  const q = dateQueryText() || String(fallback || '');
+
+  if (q) {
+    lbl.textContent = fa(q);
+    if (chip) chip.classList.add('on');
+  } else {
+    lbl.textContent = 'انتخاب تاریخ';
+    if (chip) chip.classList.remove('on');
+  }
+}
+
+function openDatePanel(open) {
+  DATE_PANEL_OPEN = !!open;
+  const p = $('dsPanel');
+  if (p) p.classList.toggle('hidden', !DATE_PANEL_OPEN);
+}
+
+function resetDateSelects() {
+  ['dsY', 'dsM', 'dsD'].forEach(id => {
+    const s = $(id);
+    if (s) s.selectedIndex = 0;
+  });
+  updateDateChip();
+}
+
+/* دکمهٔ «پاک» فقط وقتی چیزی برای پاک کردن هست دیده می‌شود */
+function syncSearchClear() {
+  const inp = $('searchInput');
+  const clr = $('searchClear');
+  if (!inp || !clr) return;
+
+  const has = String(inp.value || '').trim().length > 0;
+  clr.classList.toggle('on', has);
+}
 
 function useSearch(key, placeholder, onChange, fields) {
   const bar = $('searchBar');
@@ -4203,14 +4275,20 @@ function useSearch(key, placeholder, onChange, fields) {
   SEARCH_CTX = { key: key, onChange: onChange, fields: fields || [] };
 
   bar.classList.remove('hidden');
-  inp.placeholder = placeholder || 'جستجو…';
 
+  const isDate = (S.sel[key] || 'all') === 'date';
   const ds = $('dateSearch');
-  const inp0 = $('searchInput');
-  if (ds && inp0) {
-    const isDate = (S.sel[key] || 'all') === 'date';
-    ds.classList.toggle('hidden', !isDate);
-    inp0.classList.toggle('hidden', isDate);
+  const panel = $('dsPanel');
+
+  if (ds) ds.classList.toggle('hidden', !isDate);
+
+  inp.readOnly = isDate;
+  inp.placeholder = isDate ? 'تاریخی انتخاب نشده' : (placeholder || 'جستجو…');
+
+  if (isDate) {
+    if (panel) panel.classList.toggle('hidden', !DATE_PANEL_OPEN);
+  } else {
+    if (panel) panel.classList.add('hidden');
   }
 
   if (sel) {
@@ -4232,10 +4310,14 @@ function useSearch(key, placeholder, onChange, fields) {
   }
 
   const cur = {
-    chq: S.chqQuery, tx: S.txQuery, acc: S.accQuery, loan: S.loanQuery
+    chq: S.chqQuery, tx: S.txQuery, acc: S.accQuery, loan: S.loanQuery, rems: S.remQuery
   }[key] || '';
 
-  if (inp.value !== cur) inp.value = cur;
+  const disp = isDate ? fa(cur) : cur;
+  if (inp.value !== disp) inp.value = disp;
+
+  if (isDate) updateDateChip(cur);
+  syncSearchClear();
 }
 
 /* انتخاب فیلد → اعمال دوبارهٔ جستجو */
@@ -4246,20 +4328,37 @@ function initSearchField() {
   sel.addEventListener('change', () => {
     if (!SEARCH_CTX) return;
 
+    const prev = S.sel[SEARCH_CTX.key] || 'all';
+    const isDate = sel.value === 'date';
+    const wasDate = prev === 'date';
+
     S.sel[SEARCH_CTX.key] = sel.value;
 
     const ds = $('dateSearch');
     const inp = $('searchInput');
-    const isDate = sel.value === 'date';
 
     if (ds) ds.classList.toggle('hidden', !isDate);
-    if (inp) inp.classList.toggle('hidden', isDate);
+    if (inp) inp.readOnly = isDate;
 
     if (isDate) {
-      $('searchInput').value = '';
+      if (inp) inp.value = '';
+      openDatePanel(false);
+      updateDateChip('');
+      syncSearchClear();
+      SEARCH_CTX.onChange('');
+      return;
+    }
+
+    openDatePanel(false);
+
+    if (wasDate) {
+      if (inp) inp.value = '';
+      resetDateSelects();
+      syncSearchClear();
       SEARCH_CTX.onChange('');
     } else {
-      SEARCH_CTX.onChange($('searchInput').value);
+      syncSearchClear();
+      SEARCH_CTX.onChange(inp ? inp.value : '');
     }
   });
 }
@@ -4278,6 +4377,7 @@ function initSearchBar() {
   if (!inp) return;
 
   inp.addEventListener('input', () => {
+    syncSearchClear();
     if (!SEARCH_CTX) return;
     SEARCH_CTX.onChange(inp.value);
   });
@@ -4285,10 +4385,21 @@ function initSearchBar() {
   if (clr) {
     clr.addEventListener('click', () => {
       inp.value = '';
+      resetDateSelects();
+      openDatePanel(false);
+      updateDateChip('');
+      syncSearchClear();
       if (SEARCH_CTX) SEARCH_CTX.onChange('');
       inp.focus();
     });
   }
+
+  const dsOpen = $('dsOpen');
+  if (dsOpen) {
+    dsOpen.addEventListener('click', () => openDatePanel(!DATE_PANEL_OPEN));
+  }
+
+  syncSearchClear();
 }
 
 initSearchBar();
@@ -4637,40 +4748,66 @@ function buildDateSearch() {
   y.onchange = () => { fill(); applyDateSearch(); };
   m.onchange = () => { fill(); applyDateSearch(); };
   d.onchange = applyDateSearch;
+
+  const today = $('dsToday');
+  if (today) {
+    today.onclick = () => {
+      const j = todayJalali();
+      y.value = String(j.jy);
+      fill();
+      m.value = String(j.jm);
+      fill();
+      d.value = String(j.jd);
+      applyDateSearch();
+    };
+  }
 }
 
 function applyDateSearch() {
   if (!SEARCH_CTX) return;
 
-  const y = $('dsY').value;
-  const m = $('dsM').value;
-  const d = $('dsD').value;
+  const q = dateQueryText();
+  const inp = $('searchInput');
 
-  const parts = [];
-  if (y) parts.push(y);
-  if (m) parts.push(String(Number(m)));
-  if (d) parts.push(String(Number(d)));
+  if (inp) inp.value = q ? fa(q) : '';
 
-  const q = parts.join('/');
-  $('searchInput').value = q;
+  updateDateChip('');
+  syncSearchClear();
+
   SEARCH_CTX.onChange(q);
+
+  /* تاریخ کامل شد؟ پنل را ببند تا جای بیشتری باز شود */
+  if (q && q.split('/').length === 3) openDatePanel(false);
 }
 
 /* ---------- رنگ نوار سیستم (دکمه‌های پایین) ---------- */
 function syncSystemBars() {
   try {
-    if (!window.AndroidAqsat || !AndroidAqsat.setBars) return;
 
-    const cs = getComputedStyle(document.documentElement);
-    const brand = (cs.getPropertyValue('--brand') || '#4f46e5').trim();
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var cs = getComputedStyle(document.documentElement);
+    var brand = (cs.getPropertyValue('--brand') || '#4f46e5').trim();
+    var bg = (cs.getPropertyValue('--bg') || '#f5f6fa').trim();
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
 
-    // در حالت تیره نوار تیره‌تر، در روشن از رنگ برند استفاده می‌شود
-    const barColor = dark ? '#0d1017' : brand;
+    /* تم روشن: نوار بنفش با آیکن سفید
+       تم شب: نوار خیلی تیره با آیکن روشن */
+    var barColor = dark ? '#0d1017' : brand;
 
-    // آیکن‌های روشن روی پس‌زمینهٔ رنگی (سفید) و در تیره هم سفید
-    AndroidAqsat.setBars(barColor, false);
-  } catch (e) { /* */ }
+    if (window.AndroidAqsat && AndroidAqsat.setBars) {
+      try { AndroidAqsat.setBars(barColor, false); } catch (e) { }
+    }
+
+    /* متاتگ رنگ نوار برای مرورگر/وب‌ویوهای قدیمی */
+    try {
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'theme-color';
+        document.head.appendChild(meta);
+      }
+      meta.content = barColor;
+    } catch (e) { }
+  } catch (e) { }
 }
 
 bindScrollNav();
@@ -4688,7 +4825,33 @@ function applyFontScale() {
 const view = $('view');
 
 function render() {
+  /* اگر صفحه/زیرصفحه عوض شده باشد، از بالای صفحه شروع می‌کنیم؛
+     وگرنه موقعیت اسکرول حفظ می‌شود تا صفحه نپرد */
+  var key = (S.tab || '') + '|' + (S.oblTab || '') + '|' + (S.detailLoan ? '1' : '0');
+  var isNav = (key !== window.__lastPageKey);
+  window.__lastPageKey = key;
+
+  var sy = 0, st = 0, bs = 0;
+  try {
+    sy = window.scrollY || document.documentElement.scrollTop || 0;
+    st = view ? (view.scrollTop || 0) : 0;
+    bs = document.body ? (document.body.scrollTop || 0) : 0;
+  } catch (e) { }
+
   try { renderCore(); } finally { restoreSearchFocus(); }
+
+  try {
+    if (isNav) {
+      window.scrollTo(0, 0);
+      if (view) view.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    } else {
+      if (sy > 0) window.scrollTo(0, sy);
+      if (st > 0 && view) view.scrollTop = st;
+      if (bs > 0 && document.body) document.body.scrollTop = bs;
+    }
+  } catch (e) { }
+
   setTimeout(function () { try { updateScrollNav(); } catch (e) { } }, 60);
 }
 
@@ -4971,7 +5134,7 @@ function renderHome() {
 }
 
 function renderTx() {
-  useSearch('tx', 'جستجو…', v => { S.txQuery = v; render(); }, [
+  useSearch('tx', 'جستجو در تراکنش‌ها…', v => { S.txQuery = v; render(); }, [
     { v: 'cat', t: 'موضوع / دسته' },
     { v: 'note', t: 'توضیحات' },
     { v: 'amount', t: 'مبلغ' },
@@ -5081,20 +5244,58 @@ function txRow(x) {
   return row;
 }
 
+/* آیکن‌های منوی تعهدات */
+const OBL_ICO = {
+  cheques: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 10h18"/><path d="M6.6 14.6h4.2"/></svg>',
+  loans: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="5" width="17.2" height="15.4" rx="3"/><path d="M8 3.2v3.6M16 3.2v3.6M3.4 10.2h17.2"/><path d="M8.2 14.3h3.1"/></svg>',
+  accounts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2v15.6"/><path d="M6.4 7.4h11.2"/><path d="M6.4 7.4 2.9 14.4h7z"/><path d="M17.6 7.4l-3.5 7h7z"/></svg>',
+  rems: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.4V11a6 6 0 1 0-12 0v5.4L4.4 19h15.2z"/><path d="M9.9 21.4a2.3 2.3 0 0 0 4.2 0"/></svg>'
+};
+
 function renderObl() {
   view.textContent = '';
 
   if (S.detailLoan) { renderLoanDetail(); return; }
 
-  const seg = el('div', 'seg');
-  const defs = [['cheques', 'چک‌ها'], ['loans', 'اقساط'], ['accounts', 'طلب و بدهی‌ها'], ['rems', 'یادآوری‌ها']];
+  const seg = el('div', 'seg obl-menu');
+  const defs = [
+    ['cheques', 'چک‌ها'],
+    ['loans', 'اقساط'],
+    ['accounts', 'طلب و بدهی'],
+    ['rems', 'یادآوری‌ها']
+  ];
+
   for (const [k, lbl] of defs) {
-    const b = el('button', S.oblTab === k ? 'on' : '', lbl);
+    const b = el('button', S.oblTab === k ? 'on' : '');
     b.type = 'button';
+
+    const ico = el('span', 'oi');
+    ico.innerHTML = OBL_ICO[k] || '';
+
+    b.appendChild(ico);
+    b.appendChild(el('span', 'ol', lbl));
+
     b.addEventListener('click', () => { S.oblTab = k; render(); });
     seg.appendChild(b);
   }
+
   view.appendChild(seg);
+
+  /* دکمهٔ «یادآوری‌ها» همان‌جا در رندر ساخته می‌شود تا بعداً
+     به‌صورت تأخیری اضافه نشود و صفحه بپرد */
+  if (S.oblTab === 'rems') {
+    const rl = el('button', 'btn rem-list-btn', 'یادآوری‌ها');
+    rl.type = 'button';
+    rl.id = 'remListBtn';
+    rl.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      try {
+        if (typeof window.openRemList === 'function') window.openRemList();
+        else toast('این بخش آماده نشده');
+      } catch (e) { }
+    });
+    view.appendChild(rl);
+  }
 
   if (S.oblTab === 'loans') renderLoans();
   else if (S.oblTab === 'accounts') renderAccounts();
@@ -5216,7 +5417,7 @@ function renderReminders() {
 }
 
 function renderLoans() {
-  useSearch('loan', 'جستجو…', v => { S.loanQuery = v; render(); }, [
+  useSearch('loan', 'جستجو در اقساط…', v => { S.loanQuery = v; render(); }, [
     { v: 'title', t: 'نام قسط/وام' },
     { v: 'bank', t: 'بانک' },
     { v: 'amount', t: 'مبلغ' },
@@ -5529,7 +5730,7 @@ function renderCheques() {
     range: rangeChips('chq', S.chqRange, draw)
   }));
 
-  useSearch('chq', 'جستجو…', v => { S.chqQuery = v; draw(); }, [
+  useSearch('chq', 'جستجو در چک‌ها…', v => { S.chqQuery = v; draw(); }, [
     { v: 'party', t: 'نام طرف حساب' },
     { v: 'number', t: 'شماره چک' },
     { v: 'bank', t: 'بانک' },
@@ -5547,7 +5748,7 @@ function renderCheques() {
 }
 
 function renderAccounts() {
-  useSearch('acc', 'جستجو…', v => { S.accQuery = v; render(); }, [
+  useSearch('acc', 'جستجو در طلب و بدهی…', v => { S.accQuery = v; render(); }, [
     { v: 'name', t: 'نام' },
     { v: 'amount', t: 'مبلغ' },
     { v: 'date', t: 'تاریخ' },
@@ -5932,21 +6133,7 @@ function renderSmartReport() {
   });
   view.appendChild(modeSeg);
 
-  /* دکمهٔ صادر کردن — همیشه در گزارش و مقایسه */
-  (function () {
-    var expRow = el('div', 'row-btns');
-    expRow.style.margin = '8px 0 4px';
-
-    var expBtn = el('button', 'btn primary', 'فایل / صادر کردن');
-    expBtn.type = 'button';
-    expBtn.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      try { openExportMenu(); } catch (e) { }
-    });
-
-    expRow.appendChild(expBtn);
-    view.appendChild(expRow);
-  })();
+  /* دکمهٔ صادر کردن در پایین کارت گزارش */
 
   /* موضوع */
   const bar1 = el('div', 'sr-bar');
@@ -5959,7 +6146,15 @@ function renderSmartReport() {
     ['cheques', 'چک‌ها'], ['loans', 'اقساط'], ['accounts', 'تعهدات']
   ].forEach(([v, t]) => ts.add(new Option(t, v)));
   ts.value = SR.topic;
-  ts.addEventListener('change', () => { SR.topic = ts.value; render(); });
+  ts.addEventListener('change', () => {
+    const prev = SR.topic;
+    SR.topic = ts.value;
+
+    /* موضوع چک‌ها یک گزینش‌گر اضافه دارد؛ برای اضافه/حذف آن رندر کامل لازم است */
+    if (SR.topic === 'cheques' || prev === 'cheques') { render(); return; }
+
+    srPaintCard();
+  });
   tf.appendChild(ts);
 
   if (SR.type !== 'cmp') {
@@ -5989,12 +6184,12 @@ function renderSmartReport() {
     cw.appendChild(cs);
     view.appendChild(cw);
 
-    view.appendChild(srPeriodPickers('دورهٔ اول', SR.y, SR.m, SR.cmpYearly, (yy, mm) => { SR.y = yy; SR.m = mm; render(); }));
+    view.appendChild(srPeriodPickers('دورهٔ اول', SR.y, SR.m, SR.cmpYearly, (yy, mm) => { SR.y = yy; SR.m = mm; srPaintCard(); }));
     view.appendChild(srPeriodPickers('دورهٔ دوم', SR.y2, SR.m2, SR.cmpYearly, (yy, mm) => { SR.y2 = yy; SR.m2 = mm; render(); }));
   } else if (isYear) {
-    view.appendChild(srPeriodPickers('سال', SR.y, SR.m, true, (yy) => { SR.y = yy; render(); }));
+    view.appendChild(srPeriodPickers('سال', SR.y, SR.m, true, (yy) => { SR.y = yy; srPaintCard(); }));
   } else {
-    view.appendChild(srPeriodPickers('دوره', SR.y, SR.m, false, (yy, mm) => { SR.y = yy; SR.m = mm; render(); }));
+    view.appendChild(srPeriodPickers('دوره', SR.y, SR.m, false, (yy, mm) => { SR.y = yy; SR.m = mm; srPaintCard(); }));
   }
 
   /* زیرنوع چک */
@@ -6004,12 +6199,27 @@ function renderSmartReport() {
     const cs = document.createElement('select');
     [['all', 'همهٔ چک‌ها'], ['in', 'دریافتی'], ['out', 'صادره'], ['past', 'تاریخ‌گذشته']].forEach(([v, t]) => cs.add(new Option(t, v)));
     cs.value = SR.chqSub;
-    cs.addEventListener('change', () => { SR.chqSub = cs.value; render(); });
+    cs.addEventListener('change', () => { SR.chqSub = cs.value; srPaintCard(); });
     cf.appendChild(cs);
     view.appendChild(cf);
   }
 
-  /* ---------- کارت ---------- */
+  /* ---------- کارت (بدون رندر دوبارهٔ کل صفحه) ---------- */
+  const cardHost = el('div', 'sr-card-host');
+  cardHost.id = 'srCardHost';
+  view.appendChild(cardHost);
+
+  srPaintCard();
+}
+
+/* رسم/به‌روزرسانی فقط کارت گزارش — منوها دست‌نخورده می‌مانند */
+function srPaintCard() {
+  const host = document.getElementById('srCardHost');
+  if (!host) return;
+
+  host.textContent = '';
+
+  const isYear = SR.type === 'year' || (SR.type === 'cmp' && SR.cmpYearly);
   const card = el('div', 'card pad sr-card');
 
   const periodLabel = (y, m, yearly) => yearly ? ('سال ' + fa(y)) : (MONTHS[m - 1] + ' ' + fa(y));
@@ -6237,14 +6447,18 @@ function renderSmartReport() {
   bDet.type = 'button';
   bDet.addEventListener('click', () => openSmartDetails());
 
-  const bWord = el('button', 'btn primary', 'خروجی وورد');
+  const bWord = el('button', 'btn primary sr-export', 'صادر کردن گزارش');
   bWord.type = 'button';
-  bWord.addEventListener('click', () => exportSmartReportDocx());
+  bWord.dataset.exp = '1';
+  bWord.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    try { if (typeof window.mycOpenExportMenu === 'function') window.mycOpenExportMenu(); } catch (e) { }
+  });
 
   btns.append(bDet, bWord);
   card.appendChild(btns);
 
-  view.appendChild(card);
+  host.appendChild(card);
 }
 
 function renderReport() { renderSmartReport(); }
@@ -6765,7 +6979,7 @@ $('chqKindSeg').addEventListener('click', ev => {
 
 $('txFrm').addEventListener('submit', ev => {
   ev.preventDefault();
-  const amount = Math.round(Number($('txAmount').value));
+  const amount = mycAmountOf('txAmount');
   if (!Number.isFinite(amount) || amount <= 0) {
     formError('tx', 'برای ثبت تراکنش چه چیزهایی لازم است؟',
       '۱) مبلغ را با عدد بنویس (فقط رقم)\n' +
@@ -6800,14 +7014,25 @@ $('txFrm').addEventListener('submit', ev => {
         '<div class="bk-file">' +
         '<div class="bk-row"><span>نوع</span><b>' + (type === 'income' ? 'درآمد' : 'هزینه') + '</b></div>' +
         '<div class="bk-row"><span>عنوان</span><b>' + (rec.cat || '—') + '</b></div>' +
-        '<div class="bk-row"><span>مبلغ</span><b>' + money(amount) + '</b></div>' +
-        '<div class="bk-row"><span>تاریخ</span><b>' + dateLabel(dt) + '</b></div>' +
+        '<div class="bk-row"><span>مبلغ</span><b>' + money(amount) + ' تومان</b></div>' +
+        '<div class="bk-row"><span>به حروف</span><b>' + (window.mycWords ? window.mycWords(amount) : '') + ' تومان</b></div>' +
         '</div>',
         [{ t: 'عالی', primary: true }]
       );
     } catch (e) { toast('ثبت شد'); }
   } else {
-    toast('ویرایش شد');
+
+    mycSmartSaved({
+      title: 'تراکنش ویرایش شد',
+      rows: [
+        { k: 'عنوان', v: rec.cat || '—' },
+        { k: 'مبلغ', v: money(mycAmountOf('txAmount')) + ' تومان' },
+        { k: 'به حروف', v: (window.mycWords ? window.mycWords(mycAmountOf('txAmount')) : '') + ' تومان' },
+        { k: 'تاریخ', v: dateLabel(dt) }
+      ]
+    });
+    S.editTx = null;
+    return;
   }
 
   S.editTx = null;
@@ -6824,7 +7049,7 @@ $('txDelete').addEventListener('click', () => {
 });
 
 $('txAmount').addEventListener('input', () => {
-  const v = Math.round(Number($('txAmount').value));
+  const v = mycAmountOf('txAmount');
   $('txAmountHint').textContent = v > 0 ? money(v) : '';
 });
 
@@ -6847,14 +7072,14 @@ function openLoan(loan) {
 }
 
 $('lAmount').addEventListener('input', () => {
-  const v = Math.round(Number($('lAmount').value));
+  const v = mycAmountOf('lAmount');
   $('lAmountHint').textContent = v > 0 ? money(v) : '';
 });
 
 $('loanFrm').addEventListener('submit', ev => {
   ev.preventDefault();
   const title = $('lTitle').value.trim();
-  const amount = Math.round(Number($('lAmount').value));
+  const amount = mycAmountOf('lAmount');
   const count = clamp(parseInt($('lCount').value, 10) || 1, 1, 360);
   if (!title || !(amount > 0)) {
     formError('loan', 'برای ثبت قسط/وام چه چیزهایی لازم است؟',
@@ -6892,7 +7117,14 @@ $('loanFrm').addEventListener('submit', ev => {
       }
       loan.title = title; loan.note = note; loan.defaultAmount = amount;
       loan.installments = paid.concat(next).sort((a, b) => jdnOf(a) - jdnOf(b));
-      save(); $('loanDlg').close(); render(); toast('قسط/وام ویرایش شد');
+      save(); $('loanDlg').close(); render(); mycSmartSaved({
+      title: 'قسط/وام ویرایش شد',
+      rows: [
+        { k: 'عنوان', v: (loan && loan.title) ? loan.title : '—' },
+        { k: 'مبلغ کل', v: money(loan ? loan.defaultAmount : 0) + ' تومان' },
+        { k: 'به حروف', v: (window.mycWords ? window.mycWords(loan ? loan.defaultAmount : 0) : '') + ' تومان' }
+      ]
+    });
     }
     return;
   }
@@ -6920,15 +7152,15 @@ function openInst(loan, inst) {
   S.editInstLoan = loan.id;
   S.editInst = inst.id;
   $('iAmount').value = String(inst.amount);
-  $('iAmountHint').textContent = money(inst.amount);
+  /* مبلغ قسط با money.js نمایش داده می‌شود */
   $('iPaid').checked = !!inst.paid;
   setDP($('dpInst'), inst);
   $('instDlg').showModal();
 }
 
 $('iAmount').addEventListener('input', () => {
-  const v = Math.round(Number($('iAmount').value));
-  $('iAmountHint').textContent = v > 0 ? money(v) : '';
+  const v = mycAmountOf('iAmount');
+  /* مبلغ قسط با money.js نمایش داده می‌شود */
 });
 
 $('instFrm').addEventListener('submit', ev => {
@@ -6938,7 +7170,7 @@ $('instFrm').addEventListener('submit', ev => {
   const inst = loan.installments.find(i => i.id === S.editInst);
   if (!inst) return;
 
-  const amount = Math.round(Number($('iAmount').value));
+  const amount = mycAmountOf('iAmount');
   if (!(amount > 0)) {
     formError('inst', 'برای ثبت قسط چه چیزهایی لازم است؟',
       '۱) مبلغ قسط به تومان (بزرگ‌تر از صفر)\n' +
@@ -6956,7 +7188,14 @@ $('instFrm').addEventListener('submit', ev => {
   inst.jy = dt.jy; inst.jm = dt.jm; inst.jd = dt.jd;
   inst.paid = $('iPaid').checked;
 
-  save(); $('instDlg').close(); render(); toast('قسط ذخیره شد');
+  save(); $('instDlg').close(); render(); mycSmartSaved({
+      title: 'قسط ذخیره شد',
+      rows: [
+        { k: 'مبلغ قسط', v: money(mycAmountOf('iAmount')) + ' تومان' },
+        { k: 'به حروف', v: (window.mycWords ? window.mycWords(mycAmountOf('iAmount')) : '') + ' تومان' },
+        { k: 'تاریخ', v: (function(){ try { return dateLabel(getDP($('dpInst'))); } catch (e) { return '—'; } })() }
+      ]
+    });
 });
 
 $('instCancel').addEventListener('click', () => $('instDlg').close());
@@ -6978,7 +7217,7 @@ function openCheque(c) {
   $('chqDelete').classList.toggle('hidden', !c);
   setSeg($('chqKindSeg'), c ? c.kind : 'in');
   $('cAmount').value = c ? String(c.amount) : '';
-  $('cAmountHint').textContent = c ? money(c.amount) : '';
+  try { if (window.mycMoneySet) window.mycMoneySet('cAmount', c ? c.amount : ''); } catch (e) { }
   $('cParty').value = c ? c.party : '';
   $('cNumber').value = c ? c.number : '';
   $('cBank').value = c ? c.bank : '';
@@ -7000,30 +7239,26 @@ function openCheque(c) {
   $('chqDlg').showModal();
 }
 
-$('cAmount').addEventListener('input', () => {
-  const v = Math.round(Number($('cAmount').value));
-  $('cAmountHint').textContent = v > 0 ? money(v) : '';
-});
 
 /* ================= سامانهٔ صیاد: ثبت و تأیید ================= */
 function syncSayad() {
   try {
-    var kind = (typeof segValue === 'function' && $('chqKindSeg')) ? segValue($('chqKindSeg')) : 'in';
+    var kindEl = $('chqKindSeg');
+    var kind = kindEl ? (typeof segValue === 'function' ? segValue(kindEl) : 'in') : 'in';
+    var isIn = kind === 'in';
+
     var reg = $('cSayadReg');
     var ok = $('cSayadOk');
-    var regBox = $('sayadRegBox');
     var okBox = $('sayadOkBox');
     var regWarn = $('sayadRegWarn');
     var okWarn = $('sayadOkWarn');
 
     if (!reg || !ok) return;
 
-    var isIn = kind === 'in';
-
-    /* گزینهٔ تأیید گیرنده فقط برای چک دریافتی */
+    /* گزینهٔ تأیید گیرنده فقط برای دریافتی */
     if (okBox) okBox.style.display = isIn ? '' : 'none';
 
-    /* اگر ثبت نشده، تأیید ممکن نیست */
+    /* قفل تأیید تا وقتی ثبت نشده */
     if (!reg.checked) {
       ok.checked = false;
       ok.disabled = true;
@@ -7031,17 +7266,19 @@ function syncSayad() {
       try { ok.closest('.sayad-chk').classList.add('sayad-disabled'); } catch (e) { }
     } else {
       ok.disabled = false;
+
       try { ok.closest('.sayad-chk').classList.remove('sayad-disabled'); } catch (e) { }
     }
 
-    /* هشدارها */
+    /* هشدار ثبت */
     if (regWarn) {
-      regWarn.classList.toggle('hidden', reg.checked);
+      regWarn.style.display = reg.checked ? 'none' : 'flex';
     }
 
+    /* هشدار تأیید گیرنده */
     if (okWarn) {
-      var showOkWarn = isIn && reg.checked && !ok.checked;
-      okWarn.classList.toggle('hidden', !showOkWarn);
+      var show = isIn && reg.checked && !ok.checked;
+      okWarn.style.display = show ? 'flex' : 'none';
     }
   } catch (e) { }
 }
@@ -7105,7 +7342,7 @@ try {
 
 $('chqFrm').addEventListener('submit', ev => {
   ev.preventDefault();
-  const amount = Math.round(Number($('cAmount').value));
+  const amount = mycAmountOf('cAmount');
   const party = $('cParty').value.trim();
   if (!(amount > 0) || !party) {
     formError('chq', 'برای ثبت چک چه چیزهایی لازم است؟',
@@ -7147,7 +7384,47 @@ $('chqFrm').addEventListener('submit', ev => {
     S.d.cheques.push(rec);
   }
   save(); $('chqDlg').close(); S.oblTab = 'cheques'; render();
-  toast(S.editChq ? 'ویرایش شد' : 'چک ثبت شد');
+  /* پیام هوشمند ذخیرهٔ چک */
+  (function () {
+    try {
+      var nm = '';
+      try { nm = userName() || ''; } catch (e) { }
+
+      var kindLbl = rec.kind === 'in' ? 'چک دریافتی' : 'چک صادره';
+      var act = S.editChq ? 'ویرایش شد' : 'ثبت شد';
+
+      var lines2 = [];
+      lines2.push('<div class="bk-row"><span>نوع</span><b>' + kindLbl + '</b></div>');
+      lines2.push('<div class="bk-row"><span>مبلغ</span><b>' + money(rec.amount) + ' تومان</b></div>');
+      lines2.push('<div class="bk-row"><span>به حروف</span><b>' + (window.mycWords ? window.mycWords(rec.amount) : '') + ' تومان</b></div>');
+      lines2.push('<div class="bk-row"><span>طرف حساب</span><b>' + (rec.party || '—') + '</b></div>');
+      lines2.push('<div class="bk-row"><span>سررسید</span><b>' + dateLabel(rec) + '</b></div>');
+
+      var sayadTxt = '';
+
+      if (rec.sayadReg) {
+        sayadTxt = 'در سامانهٔ صیاد ثبت شده است';
+        if (rec.kind === 'in' && rec.sayadOk) {
+          sayadTxt += ' و تأیید گیرنده انجام شده است';
+        }
+      } else {
+        sayadTxt = 'در سامانهٔ صیاد ثبت نشده است';
+      }
+
+      lines2.push('<div class="bk-row"><span>صیاد</span><b>' + sayadTxt + '</b></div>');
+
+      var yes = rec.kind === 'in' && rec.sayadReg && rec.sayadOk;
+
+      licDialog(
+        (nm ? nm + ' جان، ' : '') + kindLbl + ' ' + act + ' ✅',
+        '<div class="bk-file">' + lines2.join('') + '</div>' +
+        '<p class="lic-hint">' + (yes ? '✅ چک در سامانهٔ صیاد ثبت و تأیید شده است.' : (rec.sayadReg ? 'ℹ در سامانهٔ صیاد ثبت شده ولی تأیید گیرنده انجام نشده است.' : '⚠ این چک در سامانهٔ صیاد ثبت نشده است.')) + '</p>',
+        [{ t: 'عالی', primary: true }]
+      );
+    } catch (e) {
+      toast(S.editChq ? 'چک ویرایش شد' : 'چک ثبت شد');
+    }
+  })();
   S.editChq = null;
 });
 
@@ -7168,7 +7445,7 @@ function openAccount(a) {
   $('accDelete').classList.toggle('hidden', !a);
   setSeg($('accKindSeg'), a ? a.kind : 'receivable');
   $('aName').value = a ? a.name : '';
-  $('aAmount').value = a ? String(a.amount) : '';
+  try { window.mycMoneySet('aAmount', a ? a.amount : ''); } catch (e) { $('aAmount').value = a ? String(a.amount) : ''; }
   $('aAmountHint').textContent = a ? money(a.amount) : '';
   $('aNote').value = a ? a.note : '';
   $('aSettled').checked = a ? !!a.settled : false;
@@ -7191,14 +7468,14 @@ $('accKindSeg').addEventListener('click', ev => {
 });
 
 $('aAmount').addEventListener('input', () => {
-  const v = Math.round(Number($('aAmount').value));
+  const v = mycAmountOf('aAmount');
   $('aAmountHint').textContent = v > 0 ? money(v) : '';
 });
 
 $('accFrm').addEventListener('submit', ev => {
   ev.preventDefault();
   const name = $('aName').value.trim();
-  const amount = Math.round(Number($('aAmount').value));
+  const amount = mycAmountOf('aAmount');
   if (!name || !(amount > 0)) {
     formError('acc', 'برای ثبت طلب یا بدهی چه چیزهایی لازم است؟',
       '۱) نام شخص یا شرکت\n' +
@@ -8060,17 +8337,31 @@ $('edAddPage').addEventListener('click', () => {
 $('edSave').addEventListener('click', () => {
   var __t = (document.getElementById('edTitle') || {}).value || '';
   var __title = String(__t).trim();
+
+  if (!__title) {
+    try { mycNoteNeedTitle(); } catch (e) { toast('اول نام یادداشت را بنویس'); }
+    try {
+      var ti = document.getElementById('edTitle');
+      if (ti) {
+        ti.classList.add('need');
+        setTimeout(function () { ti.classList.remove('need'); }, 1800);
+      }
+    } catch (e) { }
+    return;
+  }
+
   closeEditor();
-  if (__title) { try { mycNoteSaved(__title); } catch (e) { toast('یادداشت ذخیره شد'); } }
+
+  try { mycNoteSaved(__title); } catch (e) { toast('یادداشت «' + __title + '» ذخیره شد'); }
 });
 
-$('edImport').addEventListener('click', () => $('edFile').click());
+$('edImport').addEventListener('click', () => openNoteImportMenu());
 $('edFile').addEventListener('change', function () {
   const f = this.files && this.files[0];
   if (f) edImportFile(f);
   this.value = '';
 });
-$('edExport').addEventListener('click', () => edExport());
+$('edExport').addEventListener('click', () => openNoteExportMenu());
 
 $('edRemind').addEventListener('click', () => {
   if (!ED.note) return;
@@ -10661,53 +10952,7 @@ function edPageCanvas(idx) {
   });
 }
 
-/* ---------- خروجی: تصاویر + PDF ---------- */
-function edExport() {
-  if (!ED.note) return;
-
-  var title = ($('edTitle').value || ED.note.title || 'یادداشت').trim();
-  toast('در حال ساخت خروجی…');
-
-  var list = [];
-  var chain = Promise.resolve();
-
-  for (var i = 0; i < ED.note.pages.length; i++) {
-    (function (idx) {
-      chain = chain.then(function () {
-        return edPageCanvas(idx).then(function (c) { list.push(c); });
-      });
-    })(i);
-  }
-
-  chain.then(function () {
-    var saved = 0;
-
-    list.forEach(function (c, i) {
-      var url = c.toDataURL('image/jpeg', 0.9);
-      var name = title + ' ' + (i + 1) + '.jpg';
-
-      if (window.AndroidAqsat && AndroidAqsat.saveImage) {
-        try { if (AndroidAqsat.saveImage(url, name)) saved++; } catch (e) { }
-      } else {
-        edDownload(url, name);
-        saved++;
-      }
-    });
-
-    var blob = edBuildPdf(list);
-
-    if (window.AndroidAqsat && AndroidAqsat.saveBase64File) {
-      blobToBase64(blob).then(function (b64) {
-        AndroidAqsat.saveBase64File(title + '.pdf', b64);
-        toast(fa(saved) + ' تصویر و فایل PDF ذخیره شد');
-      });
-    } else {
-      edDownloadBlob(blob, title + '.pdf');
-      toast(fa(saved) + ' تصویر و فایل PDF ذخیره شد');
-    }
-  });
-}
-
+/* ---------- خروجی: تصاویر + PDF (در پنل صادر کردن یادداشت) ---------- */
 function edDownload(url, name) {
   var a = document.createElement('a');
   a.href = url;
@@ -12511,7 +12756,7 @@ try {
     window.render = function () { _render.apply(null, arguments); try { placeLicenseBanner(); } catch (e) { } };
   }
 
-  setTimeout(placeLicenseBanner, 2500);
+  placeLicenseBanner();
 
   /* ---------- ۳) ساعت زنده بدون «شمارنده» و با ثانیهٔ زنده ---------- */
   function patchSvcLive() {
@@ -12957,7 +13202,7 @@ function openTodaySheet() {
 
   var _r = window.render;
   if (typeof _r === 'function') {
-    window.render = function () { _r.apply(null, arguments); setTimeout(weekBanner, 80); };
+    window.render = function () { _r.apply(null, arguments); weekBanner(); };
   }
 })();
 
@@ -13031,7 +13276,7 @@ function openSettings() {
   if (typeof _render === 'function') {
     window.render = function () {
       _render.apply(null, arguments);
-      setTimeout(dayBanner, 70);
+      dayBanner();
     };
   }
 
@@ -13243,6 +13488,9 @@ function applyTheme() {
 
     if (st.fx) root.setAttribute('data-fx', 'on');
     else root.removeAttribute('data-fx');
+
+    /* هماهنگ‌کردن نوار سیستم (مثلث / دایره / مربع) */
+    try { setTimeout(syncSystemBars, 40); } catch (e) { }
 
     if (st.fontSize) {
       root.style.setProperty('--fs', String(st.fontSize) + 'px');
@@ -13662,7 +13910,7 @@ function notifPromptAfterUnlock() {
     };
   }
 
-  document.addEventListener('click', function () { setTimeout(addRemListButton, 80); });
+  document.addEventListener('click', function () { addRemListButton(); });
 })();
 
 function licHumanLeft(inf) {
@@ -14783,7 +15031,7 @@ window.onAndroidBack = function () {
 
   var _r = window.render;
   if (typeof _r === 'function') {
-    window.render = function () { _r.apply(null, arguments); setTimeout(fixButton, 60); };
+    window.render = function () { _r.apply(null, arguments); fixButton(); };
   }
 
   setInterval(fixButton, 1500);
@@ -15247,26 +15495,42 @@ window.onAndroidBack = function () {
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'expMenu';
-      dlg.className = 'exp-menu-dlg';
+      dlg.className = 'nx-dlg';
       dlg.innerHTML =
         '<form method="dialog">' +
-        '<h2 class="exp-title">فایل / صادر کردن</h2>' +
-        '<p class="exp-sub">قالب خروجی را انتخاب کن</p>' +
-        '<div class="exp-grid">' +
-        '  <button type="button" class="exp-tile" data-x="img"><span>🖼</span><b>تصویر</b><i>PNG</i></button>' +
-        '  <button type="button" class="exp-tile" data-x="txt"><span>📄</span><b>متن</b><i>TXT</i></button>' +
-        '  <button type="button" class="exp-tile" data-x="pdf"><span>📕</span><b>PDF</b><i>سند چاپی</i></button>' +
-        '  <button type="button" class="exp-tile" data-x="docx"><span>📘</span><b>ورد</b><i>DOCX</i></button>' +
+        '<div class="nx-band"></div>' +
+        '<div class="nx-head">' +
+        '  <div class="nx-ico">' +
+        '    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v12"/><path d="m7 10.5 5 5 5-5"/><path d="M5 20.5h14"/></svg>' +
+        '  </div>' +
+        '  <h2 class="nx-title">صادر کردن گزارش</h2>' +
+        '  <p class="nx-sub">قالب خروجی را انتخاب کن</p>' +
         '</div>' +
-        '<div class="dact"><button type="button" id="expCancel">انصراف</button></div>' +
+        '<div class="nx-opts nx-opts-4">' +
+        '  <button type="button" class="nx-opt nx-opt-sm" data-x="img">' +
+        '    <span class="nx-ic nx-ic-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.6"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4.2 17.4 5.1-5.1a2 2 0 0 1 2.8 0l5.7 5.7"/></svg></span>' +
+        '    <b>تصویر</b><i>PNG</i></button>' +
+        '  <button type="button" class="nx-opt nx-opt-sm" data-x="pdf">' +
+        '    <span class="nx-ic nx-ic-pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 13h7M8.5 16.5h4.5"/></svg></span>' +
+        '    <b>PDF</b><i>سند چاپی</i></button>' +
+        '  <button type="button" class="nx-opt nx-opt-sm" data-x="docx">' +
+        '    <span class="nx-ic nx-ic-docx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m8.5 12 1.2 5 1.4-3.4 1.4 3.4 1.2-5"/></svg></span>' +
+        '    <b>ورد</b><i>DOCX</i></button>' +
+        '  <button type="button" class="nx-opt nx-opt-sm" data-x="txt">' +
+        '    <span class="nx-ic nx-ic-txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 13h7M8.5 16.5h5"/></svg></span>' +
+        '    <b>متن</b><i>TXT</i></button>' +
+        '</div>' +
+        '<div class="dact nx-acts">' +
+        '  <button type="button" class="block nx-cancel" id="expCancel">انصراف</button>' +
+        '</div>' +
         '</form>';
 
       document.body.appendChild(dlg);
       dlg.querySelector('#expCancel').addEventListener('click', function () { dlg.close(); });
 
-      dlg.querySelectorAll('.exp-tile').forEach(function (b) {
+      dlg.querySelectorAll('.nx-opt').forEach(function (b) {
         b.addEventListener('click', function () {
-          var kind = b.dataset.x;
+          var kind = b.getAttribute('data-x');
           try { dlg.close(); } catch (e) { }
           setTimeout(function () { doExport(kind); }, 150);
         });
@@ -15365,6 +15629,8 @@ window.onAndroidBack = function () {
       if (!view) return;
 
       Array.from(view.querySelectorAll('button')).forEach(function (b) {
+        if (b.classList.contains('sr-export')) return;
+
         var t = (b.textContent || '').trim();
         if (t.indexOf('خروجی') >= 0 || t.indexOf('ورد') >= 0 || t.indexOf('صادر') >= 0) {
           b.textContent = 'فایل / صادر کردن';
@@ -15380,13 +15646,7 @@ window.onAndroidBack = function () {
         }
       });
 
-      /* مسیر دائمی زیر منو */
-      if (!view.querySelector('.exp-path')) {
-        var p = document.createElement('div');
-        p.className = 'exp-path';
-        p.innerHTML = '<span>📁 مسیر ذخیره:</span><b dir="ltr">' + SAVE_DIR + '</b>';
-        view.appendChild(p);
-      }
+      /* مسیر ذخیره در پیام صادر کردن نشان داده می‌شود */
     } catch (e) { }
   }
 
@@ -15394,7 +15654,7 @@ window.onAndroidBack = function () {
   if (typeof window.render === 'function') {
     window.render = function () {
       _r.apply(null, arguments);
-      setTimeout(decorateReport, 60);
+      decorateReport();
     };
   }
 
@@ -17089,37 +17349,160 @@ function lockActive() {
   window.openRenewal = function () { window.mycOpenRenewal(); };
 })();
 
-/* ================= خروجی یادداشت: تصویر / PDF / ورد ================= */
+/* ================= منوی ورود و صادر کردن یادداشت ================= */
+var NX_KIND = 'pdf';
+var NX_IMP = 'img';
+
+var NX_SVG = {
+  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v12"/><path d="m7 10.5 5 5 5-5"/><path d="M5 20.5h14"/></svg>',
+  in: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5v-12"/><path d="m7 8.5 5-5 5 5"/><path d="M5 20.5h14"/></svg>',
+  pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 13h7M8.5 16.5h4.5"/></svg>',
+  img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.6"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4.2 17.4 5.1-5.1a2 2 0 0 1 2.8 0l5.7 5.7"/></svg>',
+  pick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.4h7a2 2 0 0 1 2 2v8.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 12v5"/><path d="m9.6 14.4 2.4 2.4 2.4-2.4"/></svg>'
+};
+
+function nxRefreshName() {
+  var el = document.getElementById('nxName');
+  if (!el) return;
+
+  var base = noteFileBase();
+  var many = !!(ED.note && ED.note.pages && ED.note.pages.length > 1);
+
+  el.textContent = (NX_KIND === 'img')
+    ? base + (many ? '-1.jpg …' : '.jpg')
+    : base + '.pdf';
+}
+
+function nxTile(kind, attr, icoCls, svg, title, sub) {
+  return '<button type="button" class="nx-opt' + (kind ? ' on' : '') + '" ' + attr + '>' +
+    '<span class="nx-ic ' + icoCls + '">' + svg + '</span>' +
+    '<b>' + title + '</b>' +
+    '<i>' + sub + '</i>' +
+    '<span class="nx-check">✓</span>' +
+    '</button>';
+}
+
 function openNoteExportMenu() {
+  if (!ED.note) { toast('یادداشت باز نیست'); return; }
+
+  var noteTitle = String((document.getElementById('edTitle') || {}).value ||
+    (ED.note && ED.note.title) || 'یادداشت').trim();
+  var pages = (ED.note.pages || []).length;
+
   var dlg = document.getElementById('noteExpMenu');
 
   if (!dlg) {
     dlg = document.createElement('dialog');
     dlg.id = 'noteExpMenu';
-    dlg.className = 'exp-menu-dlg';
+    dlg.className = 'nx-dlg';
     dlg.innerHTML =
       '<form method="dialog">' +
-      '<h2 class="exp-title">فایل / صادر کردن</h2>' +
-      '<p class="exp-sub">قالب خروجی یادداشت را انتخاب کن</p>' +
-      '<div class="exp-grid">' +
-      '  <button type="button" class="exp-tile" data-nx="img"><span>🖼</span><b>تصویر</b><i>PNG</i></button>' +
-      '  <button type="button" class="exp-tile" data-nx="pdf"><span>📕</span><b>PDF</b><i>سند چاپی</i></button>' +
-      '  <button type="button" class="exp-tile" data-nx="docx"><span>📘</span><b>ورد</b><i>DOCX</i></button>' +
+      '<div class="nx-band"></div>' +
+      '<div class="nx-head">' +
+      '  <div class="nx-ico nx-ico-out">' + NX_SVG.out + '</div>' +
+      '  <h2 class="nx-title">صادر کردن یادداشت</h2>' +
+      '  <p class="nx-sub" id="nxSub"></p>' +
       '</div>' +
-      '<div class="dact"><button type="button" id="noteExpCancel">انصراف</button></div>' +
+      '<div class="nx-opts">' +
+      nxTile(true, 'data-nx="pdf"', 'nx-ic-pdf', NX_SVG.pdf, 'فایل PDF', 'همهٔ صفحه‌ها در یک سند') +
+      nxTile(false, 'data-nx="img"', 'nx-ic-img', NX_SVG.img, 'تصویر', 'برای هر صفحه یک عکس') +
+      '</div>' +
+      '<div class="nx-file">' +
+      '  <span>نام فایل</span>' +
+      '  <b id="nxName" dir="ltr"></b>' +
+      '</div>' +
+      '<div class="dact nx-acts">' +
+      '  <button type="button" class="primary block nx-go" id="nxGo">صادر کردن</button>' +
+      '  <button type="button" class="block nx-cancel" id="nxCancel">انصراف</button>' +
+      '</div>' +
       '</form>';
 
     document.body.appendChild(dlg);
-    dlg.querySelector('#noteExpCancel').addEventListener('click', function () { dlg.close(); });
 
-    dlg.querySelectorAll('.exp-tile').forEach(function (b) {
+    dlg.querySelectorAll('.nx-opt').forEach(function (b) {
       b.addEventListener('click', function () {
-        var kind = b.dataset.nx;
-        try { dlg.close(); } catch (e) { }
-        setTimeout(function () { exportNoteAs(kind); }, 160);
+        dlg.querySelectorAll('.nx-opt').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        NX_KIND = b.getAttribute('data-nx') || 'pdf';
+        nxRefreshName();
       });
     });
+
+    dlg.querySelector('#nxCancel').addEventListener('click', function () { try { dlg.close(); } catch (e) { } });
+
+    dlg.querySelector('#nxGo').addEventListener('click', function () {
+      var kind = NX_KIND;
+      try { dlg.close(); } catch (e) { }
+      setTimeout(function () { exportNoteAs(kind); }, 160);
+    });
   }
+
+  var sub = dlg.querySelector('#nxSub');
+  if (sub) sub.innerHTML = 'یادداشت <b>' + noteEsc(noteTitle) + '</b> در ' + fa(pages) + ' صفحه';
+
+  nxRefreshName();
+
+  if (!dlg.open) dlg.showModal();
+}
+
+/* ---------- منوی آوردن فایل به یادداشت ---------- */
+function openNoteImportMenu() {
+  if (!ED.note) { toast('یادداشت باز نیست'); return; }
+
+  var noteTitle = String((document.getElementById('edTitle') || {}).value ||
+    (ED.note && ED.note.title) || 'یادداشت').trim();
+
+  var dlg = document.getElementById('noteImpMenu');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'noteImpMenu';
+    dlg.className = 'nx-dlg';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<div class="nx-band"></div>' +
+      '<div class="nx-head">' +
+      '  <div class="nx-ico nx-ico-in">' + NX_SVG.in + '</div>' +
+      '  <h2 class="nx-title">آوردن فایل به یادداشت</h2>' +
+      '  <p class="nx-sub" id="impSub"></p>' +
+      '</div>' +
+      '<div class="nx-opts">' +
+      nxTile(true, 'data-imp="img"', 'nx-ic-img', NX_SVG.img, 'تصویر', 'عکس از گالری گوشی') +
+      nxTile(false, 'data-imp="pdf"', 'nx-ic-pdf', NX_SVG.pdf, 'فایل PDF', 'صفحه‌های سند را بیاور') +
+      '</div>' +
+      '<div class="nx-tip">' + NX_SVG.pick + '<span>فایل انتخابی به‌صورت یک صفحهٔ جدید به همین یادداشت اضافه می‌شود.</span></div>' +
+      '<div class="dact nx-acts">' +
+      '  <button type="button" class="primary block nx-go" id="impGo">انتخاب فایل</button>' +
+      '  <button type="button" class="block nx-cancel" id="impCancel">انصراف</button>' +
+      '</div>' +
+      '</form>';
+
+    document.body.appendChild(dlg);
+
+    dlg.querySelectorAll('.nx-opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        dlg.querySelectorAll('.nx-opt').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        NX_IMP = b.getAttribute('data-imp') || 'img';
+      });
+    });
+
+    dlg.querySelector('#impCancel').addEventListener('click', function () { try { dlg.close(); } catch (e) { } });
+
+    dlg.querySelector('#impGo').addEventListener('click', function () {
+      var kind = NX_IMP;
+      try { dlg.close(); } catch (e) { }
+
+      var f = document.getElementById('edFile');
+      if (!f) { toast('انتخاب فایل ممکن نشد'); return; }
+
+      f.accept = (kind === 'pdf') ? 'application/pdf' : 'image/*';
+      try { f.click(); } catch (e) { toast('انتخاب فایل ممکن نشد'); }
+    });
+  }
+
+  var sub = dlg.querySelector('#impSub');
+  if (sub) sub.innerHTML = 'فایل مورد نظر برای یادداشت <b>' + noteEsc(noteTitle) + '</b>';
 
   if (!dlg.open) dlg.showModal();
 }
@@ -17156,150 +17539,158 @@ function noteFileBase() {
   var hh = String(d.getHours()).padStart(2, '0');
   var mm = String(d.getMinutes()).padStart(2, '0');
 
-  return 'Note ' + j.jy + String(j.jm).padStart(2, '0') + String(j.jd).padStart(2, '0') + ' ' + hh + mm;
+  return 'MyC-Yaddasht-' + j.jy + '-' + String(j.jm).padStart(2, '0') + '-' +
+    String(j.jd).padStart(2, '0') + '-' + hh + mm;
 }
 
 function exportNoteAs(kind) {
   try {
     var base = noteFileBase();
-    var title = (document.getElementById('edTitle') || {}).value || 'یادداشت';
-    var pages = noteAllPages();
+    var noteTitle = String((document.getElementById('edTitle') || {}).value ||
+      (ED.note && ED.note.title) || 'یادداشت').trim();
+    var count = (ED.note && ED.note.pages) ? ED.note.pages.length : 0;
 
-    try { window.__lastPages = pages.slice(); window.__lastBase = base; window.__lastTitle = title; } catch (e) { }
+    try { window.__lastPages = noteAllPages(); window.__lastBase = base; window.__lastTitle = noteTitle; } catch (e) { }
 
-    if (!pages.length) { toast('صفحه‌ای برای صادر کردن نیست'); return; }
+    if (!count) { toast('صفحه‌ای برای صادر کردن نیست'); return; }
 
-    if (kind === 'img') {
-      var okAll = true;
+    toast('در حال ساخت فایل…');
 
-      pages.forEach(function (dataUrl, idx) {
-        var name = base + ' - ' + (idx + 1) + '.png';
-        var ok = saveImage(name, dataUrl);
-        if (!ok) okAll = false;
-      });
+    var list = [];
+    var chain = Promise.resolve();
 
-      noteSavedBox('تصویر', base, pages.length, okAll);
-
-      try {
-        if (window.AndroidAqsat && AndroidAqsat.openFile) {
-          AndroidAqsat.openFile(base + ' - 1.png', 'image/png');
-        }
-      } catch (e) { }
-      return;
+    for (var i = 0; i < count; i++) {
+      (function (idx) {
+        chain = chain.then(function () {
+          return edPageCanvas(idx).then(function (c) { list.push(c); });
+        });
+      })(i);
     }
 
-    if (kind === 'pdf') {
-      /* چاپ همهٔ صفحات پشت سر هم */
-      var host = document.getElementById('notePrintHost');
+    chain.then(function () {
+      if (!list.length) { noteExportResult(kind, noteTitle, base, [], count); return; }
 
-      if (!host) {
-        host = document.createElement('div');
-        host.id = 'notePrintHost';
-        host.style.cssText = 'position:fixed;left:-99999px;top:0;width:794px;background:#fff';
-        document.body.appendChild(host);
+      if (kind === 'img') {
+        var names = [];
+
+        list.forEach(function (c, i) {
+          var name = base + (list.length > 1 ? '-' + (i + 1) : '') + '.jpg';
+          var url = '';
+          var ok = false;
+
+          try { url = c.toDataURL('image/jpeg', 0.92); } catch (e) { url = ''; }
+          if (!url) return;
+
+          try {
+            if (window.AndroidAqsat && AndroidAqsat.saveBase64File) ok = AndroidAqsat.saveBase64File(url, name);
+            else if (window.AndroidAqsat && AndroidAqsat.saveImage) ok = AndroidAqsat.saveImage(url, name);
+            else { edDownload(url, name); ok = true; }
+          } catch (e) { ok = false; }
+
+          if (ok) names.push(name);
+        });
+
+        noteExportResult('img', noteTitle, base, names, count);
+        return;
       }
 
-      host.innerHTML = pages.map(function (dataUrl) {
-        return '<div style="page-break-after:always"><img src="' + dataUrl + '" style="width:100%;display:block"></div>';
-      }).join('');
+      var blob = edBuildPdf(list);
 
-      setTimeout(function () {
-        try {
-          if (window.AndroidAqsat && AndroidAqsat.printPdf) {
-            var okPdf = AndroidAqsat.printPdf(base + '.pdf');
-            noteSavedBox('PDF', base, pages.length, !!okPdf);
-
-            if (okPdf) {
-              setTimeout(function () {
-                try {
-                  if (window.AndroidAqsat && AndroidAqsat.openFile) {
-                    AndroidAqsat.openFile(base + '.pdf', 'application/pdf');
-                  }
-                } catch (e) { }
-              }, 2500);
-            }
-          } else toast('این بخش روی گوشی کار می‌کند');
-        } catch (e) { }
-      }, 400);
-
-      return;
-    }
-
-    if (kind === 'docx') {
-      try {
-        var paras = [
-          wPara('MyC — میعاد ماندگار', { bold: true, size: 32, color: '4F46E5' }),
-          wPara(title, { bold: true, size: 26 }),
-          wPara('تاریخ: ' + base, { size: 18, color: '666666' })
-        ];
-
-        var imgs = pages.map(function (d) { return { data: d }; });
-        var blob = buildDocx({ paragraphs: paras, images: imgs });
-        var name = base + '.docx';
-
-        saveBlobFile(blob, name);
-        noteSavedBox('ورد', base, pages.length, true);
+      blobToBase64(blob).then(function (b64) {
+        var name = base + '.pdf';
+        var ok = false;
 
         try {
-          if (window.AndroidAqsat && AndroidAqsat.openFile) {
-            AndroidAqsat.openFile(name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-          }
-        } catch (e) { }
-      } catch (e) { toast('صادر ورد ممکن نشد'); }
-    }
+          if (window.AndroidAqsat && AndroidAqsat.saveBase64File) ok = AndroidAqsat.saveBase64File(b64, name);
+          else { edDownloadBlob(blob, name); ok = true; }
+        } catch (e) { ok = false; }
+
+        noteExportResult('pdf', noteTitle, base, ok ? [name] : [], count);
+      }).catch(function () {
+        noteExportResult('pdf', noteTitle, base, [], count);
+      });
+
+    }).catch(function () { toast('صادر کردن ناموفق بود'); });
+
   } catch (e) { toast('صادر کردن ناموفق بود'); }
 }
 
-function noteSavedBox(kindLabel, base, pagesCount, ok) {
+/* ================= پیام زیبای نتیجهٔ صادر کردن یادداشت ================= */
+function noteExportResult(kind, noteTitle, base, names, total) {
   try {
-    var dlg = document.getElementById('noteSavedFileDlg');
-
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'noteSavedFileDlg';
-      dlg.className = 'discard-dlg note-saved-dlg';
-      dlg.innerHTML =
-        '<form method="dialog">' +
-        '<div class="dc-hero saved-hero">' +
-        '  <div class="dc-ico" id="nsbIco">✓</div>' +
-        '  <div class="dc-title" id="nsbTitle">ذخیره شد</div>' +
-        '  <div class="dc-sub" id="nsbSub"></div>' +
-        '</div>' +
-        '<div class="dc-body">' +
-        '  <div class="dc-path" id="nsbPath" dir="ltr"></div>' +
-        '  <button type="button" class="dc-btn primary" id="nsbOk">عالی</button>' +
-        '  <button type="button" class="dc-btn" id="nsbEdit">ویرایش روی فایل</button>' +
-        '</div>' +
-        '</form>';
-      document.body.appendChild(dlg);
-    }
-
     var nm = '';
     try { nm = userName() || ''; } catch (e) { }
 
-    var t = dlg.querySelector('#nsbTitle');
-    var s = dlg.querySelector('#nsbSub');
-    var path = dlg.querySelector('#nsbPath');
+    var isPdf = kind === 'pdf';
+    var label = isPdf ? 'PDF' : 'تصویر';
+    var ok = !!(names && names.length);
 
-    var ext = kindLabel === 'تصویر' ? ' PNG' : (kindLabel === 'PDF' ? '.pdf' : '.docx');
+    var dir = isPdf ? 'Documents/MyC' : 'Pictures/MyC';
+    var first = ok ? names[0] : (base + (isPdf ? '.pdf' : '.jpg'));
+    var full = dir + '/' + first;
 
-    if (t) t.textContent = (nm ? nm + ' جان، ' : '') + (ok ? (kindLabel + ' ذخیره شد') : ('ذخیرهٔ ' + kindLabel + ' ناموفق بود'));
-    if (s) s.textContent = pagesCount > 1 ? (fa(pagesCount) + ' صفحه ذخیره شد.') : 'یک صفحه ذخیره شد.';
-    if (path) path.textContent = 'Documents/MyC/' + base + ext;
+    var body = '';
+    body += '<div class="nx-line">یادداشت <b>' + noteEsc(noteTitle) + '</b> به‌صورت <b>' +
+      label + '</b> ' + (ok ? 'صادر شد' : 'صادر نشد') + '</div>';
 
-    dlg.querySelector('#nsbOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+    body += '<div class="bk-file">';
+    body += '<div class="bk-row"><span>قالب</span><b>' + label + '</b></div>';
+    body += '<div class="bk-row"><span>نام فایل</span><b dir="ltr">' + noteEsc(first) + '</b></div>';
+    body += '<div class="bk-row"><span>صفحه‌ها</span><b>' + fa(total || 0) + '</b></div>';
+    if (ok && names.length > 1) {
+      body += '<div class="bk-row"><span>تعداد فایل</span><b>' + fa(names.length) + ' فایل</b></div>';
+    }
+    body += '</div>';
 
-    var editBtn = dlg.querySelector('#nsbEdit');
+    body += '<div class="bk-path" dir="ltr">' + noteEsc(full) + '</div>';
 
-    if (editBtn) {
-      editBtn.onclick = function () {
-        try { dlg.close(); } catch (e) { }
-        try { mycReeditPages(); } catch (e) { }
-      };
+    var acts = [];
+
+    if (ok) {
+      acts.push({
+        t: 'باز کردن فایل', primary: true, fn: function () {
+          try {
+            if (window.AndroidAqsat && AndroidAqsat.openFile) {
+              var mime = isPdf ? 'application/pdf' : 'image/jpeg';
+              if (!AndroidAqsat.openFile(first, mime)) toast('برنامه‌ای برای باز کردن این فایل نیست');
+            } else toast('باز کردن فایل روی گوشی ممکن است');
+          } catch (e) { }
+        }
+      });
+
+      acts.push({
+        t: 'مکان فایل', fn: function () {
+          try {
+            if (window.AndroidAqsat && typeof AndroidAqsat.openFolder === 'function') {
+              if (AndroidAqsat.openFolder(dir)) return;
+            }
+            if (window.AndroidAqsat && AndroidAqsat.openDocsFolder) {
+              AndroidAqsat.openDocsFolder();
+              return;
+            }
+          } catch (e) { }
+          toast('پوشه: ' + dir);
+        }
+      });
+
+      acts.push({ t: 'ویرایش روی فایل', fn: function () { try { mycReeditPages(); } catch (e) { } } });
+      acts.push({ t: 'بستن' });
+    } else {
+      acts.push({ t: 'باشه', primary: true });
     }
 
-    if (!dlg.open) dlg.showModal();
-  } catch (e) { }
+    var d = licDialog((nm ? nm + ' جان، ' : '') + (ok ? 'فایل یادداشت صادر شد' : 'صادر کردن ناموفق بود'), body, acts);
+
+    try {
+      var hero = d.querySelector('.lic-icon');
+      if (hero) {
+        hero.textContent = ok ? '✓' : '!';
+        if (!ok) hero.classList.add('lic-warn');
+      }
+    } catch (e0) { }
+  } catch (e) {
+    toast('صادر شد');
+  }
 }
 
 
@@ -17949,6 +18340,30 @@ try {
 /* ================= افکت برف / برگ روی کارت تاریخ صفحهٔ اصلی ================= */
 var __mycWeatherFX = null;
 
+/* ================= افکت آب‌وهوا: تنظیمات + رندر ================= */
+function mycWeatherCfg() {
+  try {
+    if (!S.d.settings.weather) {
+      S.d.settings.weather = { enabled: true, type: 'leaf', speed: 40, density: 45 };
+    }
+
+    var w = S.d.settings.weather;
+
+    if (typeof w.enabled === 'undefined') w.enabled = true;
+    if (!w.type) w.type = 'leaf';
+    if (typeof w.speed === 'undefined') w.speed = 40;
+    if (typeof w.density === 'undefined') w.density = 45;
+
+    return w;
+  } catch (e) {
+    return { enabled: true, type: 'leaf', speed: 40, density: 45 };
+  }
+}
+
+function mycWeatherSave() {
+  try { save(); } catch (e) { }
+}
+
 function mycWeatherRefresh() {
   try {
     if (!window.HQWeatherFX) return;
@@ -17956,27 +18371,92 @@ function mycWeatherRefresh() {
     var card = document.querySelector('#app .datecard') || document.querySelector('.datecard');
     if (!card) return;
 
-    /* توقف نسخهٔ قبلی */
     if (__mycWeatherFX && __mycWeatherFX.stop) {
       try { __mycWeatherFX.stop(); } catch (e) { }
       __mycWeatherFX = null;
     }
 
-    var j = todayJalali();
-    var season = seasonOf(j.jm);
-    var type = (season === 'autumn') ? 'leaf' : (season === 'winter' ? 'snow' : null);
+    var c = mycWeatherCfg();
 
-    if (!type) return;
+    if (!c.enabled || c.type === 'none') return;
+
+    var type = c.type === 'snow' ? 'snow' : 'leaf';
 
     if (!card.style.position) card.style.position = 'relative';
 
+    /* سرعت ۰..۱۰۰ → ۰.۱۲..۰.۷۵ (ملایم) */
+    var sp = (Number(c.speed) || 40) / 100;
+    var speed = 0.12 + sp * 0.63;
+
+    /* چگالی ۰..۱۰۰ → ۶..۴۰ */
+    var dens = Math.round(6 + ((Number(c.density) || 45) / 100) * 34);
+
     __mycWeatherFX = HQWeatherFX.start(card, {
       type: type,
-      density: type === 'snow' ? 34 : 22,
-      speed: 0.8
+      density: dens,
+      speed: speed,
+      size: 0.85
     });
   } catch (e) { }
 }
+
+/* پنل تنظیمات افکت */
+function mycWeatherSettings() {
+  try {
+    var c = mycWeatherCfg();
+    var dlg = document.getElementById('wxSettingsDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'wxSettingsDlg';
+      dlg.className = 'tag-edit-dlg';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<div class="te-hero"><div class="te-title">افکت آب‌وهوا</div><div class="te-sub">برگ‌ریزان یا برف روی کارت تاریخ</div></div>' +
+        '<div class="te-body">' +
+        '  <div class="te-group"><label class="te-check"><input id="wxEnabled" type="checkbox"> نمایش افکت</label></div>' +
+        '  <div class="te-group"><label>نوع</label>' +
+        '    <select id="wxType">' +
+        '      <option value="leaf">برگ‌ریزان 🍂</option>' +
+        '      <option value="snow">برف ❄</option>' +
+        '      <option value="none">بدون افکت</option>' +
+        '    </select>' +
+        '  </div>' +
+        '  <div class="te-group"><label>سرعت <b id="wxSpeedVal">۴۰</b></label><input id="wxSpeed" type="range" min="10" max="100" step="5"></div>' +
+        '  <div class="te-group"><label>تعداد <b id="wxDensVal">۴۵</b></label><input id="wxDens" type="range" min="10" max="100" step="5"></div>' +
+        '</div>' +
+        '<div class="te-foot"><button type="button" class="te-btn" id="wxClose">بستن</button></div>' +
+        '</form>';
+      document.body.appendChild(dlg);
+    }
+
+    var en = dlg.querySelector('#wxEnabled');
+    en.checked = !!c.enabled;
+    en.onchange = function () { c.enabled = en.checked; mycWeatherSave(); mycWeatherRefresh(); };
+
+    var ty = dlg.querySelector('#wxType');
+    ty.value = c.type || 'leaf';
+    ty.onchange = function () { c.type = ty.value; mycWeatherSave(); mycWeatherRefresh(); };
+
+    var sp = dlg.querySelector('#wxSpeed');
+    var spv = dlg.querySelector('#wxSpeedVal');
+    sp.value = c.speed || 40;
+    spv.textContent = fa(sp.value);
+    sp.oninput = function () { c.speed = Number(sp.value); spv.textContent = fa(sp.value); mycWeatherSave(); mycWeatherRefresh(); };
+
+    var dn = dlg.querySelector('#wxDens');
+    var dnv = dlg.querySelector('#wxDensVal');
+    dn.value = c.density || 45;
+    dnv.textContent = fa(dn.value);
+    dn.oninput = function () { c.density = Number(dn.value); dnv.textContent = fa(dn.value); mycWeatherSave(); mycWeatherRefresh(); };
+
+    dlg.querySelector('#wxClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+    if (!dlg.open) dlg.showModal();
+  } catch (e) { }
+}
+
+window.mycWeatherSettings = mycWeatherSettings;
 
 (function () {
   /* هر بار که صفحهٔ اصلی رندر شد، افکت را دوباره بساز */
@@ -18316,4 +18796,175 @@ window.mycBack = __mycBack;
   try { if (typeof window.renderCal === 'undefined') window.renderCal = renderCal; } catch (e) { }
   try { if (typeof window.renderDayRem === 'undefined') window.renderDayRem = renderDayRem; } catch (e) { }
   try { if (typeof window.scheduleNotifications === 'undefined') window.scheduleNotifications = scheduleNotifications; } catch (e) { }
+})();
+/* دکمهٔ تنظیمات افکت آب‌وهوا در تنظیمات اصلی */
+(function () {
+  function bind() {
+    try {
+      var b = document.getElementById('weatherBtn');
+      if (!b || b.dataset.bound === '1') return;
+      b.dataset.bound = '1';
+
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try { if (window.mycWeatherSettings) window.mycWeatherSettings(); } catch (e) { }
+      });
+    } catch (e) { }
+  }
+
+  setInterval(bind, 1200);
+  setTimeout(bind, 600);
+})();
+
+/* ================= خواندن مبلغ با ویرگول ================= */
+function mycAmountOf(id) {
+  try {
+    var el = document.getElementById(id);
+    if (!el) return 0;
+
+    var raw = String(el.value || '').replace(/[^\d]/g, '');
+    return Math.round(Number(raw) || 0);
+  } catch (e) {
+    return 0;
+  }
+}
+
+/* نگهبان وضعیت صیاد: هر بار دیالوگ چک باز است همگام شود */
+(function () {
+  window.__sayadWatch = true;
+
+  setInterval(function () {
+    try {
+      var d = document.getElementById('chqDlg');
+      if (!d || !d.open) return;
+      if (typeof syncSayad === 'function') syncSayad();
+    } catch (e) { }
+  }, 700);
+})();
+
+
+/* ================= پیام هوشمند «چه کاری انجام شد» ================= */
+function mycSmartSaved(opts) {
+  try {
+    var o = opts || {};
+    var nm = '';
+    try { nm = userName() || ''; } catch (e) { }
+
+    var rows = [];
+
+    (o.rows || []).forEach(function (r) {
+      if (!r || !r.k || !r.v) return;
+      rows.push('<div class="bk-row"><span>' + r.k + '</span><b>' + r.v + '</b></div>');
+    });
+
+    var title = (nm ? nm + ' جان، ' : '') + (o.title || 'ثبت شد') + ' ✅';
+
+    licDialog(
+      title,
+      '<div class="bk-file">' + rows.join('') + '</div>' +
+      (o.note ? '<p class="lic-hint">' + o.note + '</p>' : ''),
+      [{ t: o.btn || 'عالی', primary: true }]
+    );
+
+    return true;
+  } catch (e) {
+    try { toast(opts && opts.title ? opts.title : 'ثبت شد'); } catch (e2) { }
+    return false;
+  }
+}
+
+/* ---------- پیام‌های زیبای بخش یادداشت ---------- */
+function noteEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+
+function mycNoteSaved(noteTitle) {
+  var nm = '';
+  try { nm = userName() || ''; } catch (e) { }
+
+  var t = String(noteTitle || '').trim() || 'بدون نام';
+
+  var html =
+    '<div class="note-msg ok">' +
+    '<div class="note-main">یادداشت به نام <b>' + noteEsc(t) + '</b> ذخیره شد</div>' +
+    '<div class="note-sub">هر وقت خواستی از فهرست یادداشت‌ها بازش کن و ادامه بده.</div>' +
+    '</div>';
+
+  try {
+    var d = licDialog((nm ? nm + ' جان، ' : '') + 'یادداشت ذخیره شد', html, [{ t: 'عالی', primary: true }]);
+    try {
+      var hero = d.querySelector('.lic-icon');
+      if (hero) hero.textContent = '✓';
+    } catch (e0) { }
+    return true;
+  } catch (e) {
+    toast('یادداشت «' + t + '» ذخیره شد');
+    return false;
+  }
+}
+
+function mycNoteNeedTitle() {
+  var nm = '';
+  try { nm = userName() || ''; } catch (e) { }
+
+  var html =
+    '<div class="note-msg warn">' +
+    '<div class="note-main">' + (nm ? noteEsc(nm) + ' جان، ' : '') +
+    'حتماً نام یادداشت را قبل از ذخیره وارد کن</div>' +
+    '<div class="note-sub">بدون نام، یادداشت ذخیره نمی‌شود.</div>' +
+    '</div>';
+
+  try {
+    var d = licDialog('نام یادداشت خالی است', html, [
+      {
+        t: 'نوشتن نام', primary: true, fn: function () {
+          try {
+            var el2 = document.getElementById('edTitle');
+            if (el2) el2.focus();
+          } catch (e) { }
+        }
+      },
+      { t: 'بستن' }
+    ]);
+    try {
+      var hero = d.querySelector('.lic-icon');
+      if (hero) { hero.textContent = '!'; hero.classList.add('lic-warn'); }
+    } catch (e0) { }
+    return true;
+  } catch (e) {
+    toast('اول نام یادداشت را بنویس');
+    return false;
+  }
+}
+
+/* هماهنگ‌سازی نوار سیستم در هر تغییر صفحه/تم */
+(function () {
+  window.__barsHooked = true;
+
+  function sync() {
+    try { if (typeof syncSystemBars === 'function') syncSystemBars(); } catch (e) { }
+  }
+
+  sync();
+  setTimeout(sync, 800);
+  setTimeout(sync, 2200);
+
+  setInterval(sync, 4000);
+
+  try {
+    if (typeof window.render === 'function' && !window.render.__barsWrapped) {
+      var orig = window.render;
+      var wrapped = function () {
+        var r = orig.apply(this, arguments);
+        setTimeout(sync, 60);
+        return r;
+      };
+      wrapped.__barsWrapped = true;
+      window.render = wrapped;
+      try { render = wrapped; } catch (e) { }
+    }
+  } catch (e) { }
 })();
