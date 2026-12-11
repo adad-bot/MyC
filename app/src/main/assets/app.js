@@ -4089,6 +4089,7 @@ $('svcSeg').addEventListener('click', ev => {
 });
 
 $('svcClose').addEventListener('click', () => $('svcDlg').close());
+$('svcBack').addEventListener('click', () => { try { $('svcDlg').close(); } catch (e) { } });
 
 $('svcCalc').addEventListener('click', () => {
   const box = $('svcOut');
@@ -4920,6 +4921,18 @@ function render() {
     sy = window.scrollY || document.documentElement.scrollTop || 0;
     st = view ? (view.scrollTop || 0) : 0;
     bs = document.body ? (document.body.scrollTop || 0) : 0;
+  } catch (e) { }
+
+  /* بازگشت هوشمند: اگر استک ناوبری مقصد اسکرول داده، همان را بازگردان */
+  try {
+    var pend = window.__mycPendingScroll;
+    if (pend) {
+      window.__mycPendingScroll = null;
+      isNav = false;
+      sy = pend.w || 0;
+      st = pend.v || 0;
+      bs = pend.b || 0;
+    }
   } catch (e) { }
 
   try { renderCore(); } finally { restoreSearchFocus(); }
@@ -18687,6 +18700,38 @@ var __mycNavStack = [];
 var __mycNavLast = null;
 var __mycNavBusy = 0;
 
+/* ترتیب باز شدن دیالوگ‌ها تا «بازگشت» همیشه آخرین پنجره را ببندد */
+(function () {
+  try {
+    var proto = window.HTMLDialogElement && HTMLDialogElement.prototype;
+    if (!proto || proto.__mycOrderHooked) return;
+
+    var order = [];
+    window.__mycDlgOrder = order;
+
+    var pushOne = function (el) {
+      var i = order.indexOf(el);
+      if (i >= 0) order.splice(i, 1);
+      order.push(el);
+    };
+
+    var sm = proto.showModal;
+    var sh = proto.show;
+    var cl = proto.close;
+
+    proto.showModal = function () { pushOne(this); return sm.apply(this, arguments); };
+    proto.show = function () { pushOne(this); return sh.apply(this, arguments); };
+
+    proto.close = function () {
+      var i = order.indexOf(this);
+      if (i >= 0) order.splice(i, 1);
+      return cl.apply(this, arguments);
+    };
+
+    proto.__mycOrderHooked = true;
+  } catch (e) { }
+})();
+
 /* کلیدهای state که ناوبری را می‌سازند */
 var __NAV_KEYS = [
   'tab', 'oblTab', 'detailLoan', 'reportYm',
@@ -18707,7 +18752,15 @@ function __navSnap() {
     o.__sel = JSON.stringify(S.sel || {});
   } catch (e) { o.__sel = ''; }
 
-  try { o.__scroll = (document.getElementById('view') || {}).scrollTop || 0; } catch (e) { o.__scroll = 0; }
+  try {
+    var v0 = document.getElementById('view');
+    o.__scroll = JSON.stringify({
+      w: (window.scrollY || window.pageYOffset || 0),
+      v: v0 ? (v0.scrollTop || 0) : 0,
+      b: (document.body && document.body.scrollTop) || 0,
+      d: (document.documentElement && document.documentElement.scrollTop) || 0
+    });
+  } catch (e) { o.__scroll = ''; }
 
   return o;
 }
@@ -18731,6 +18784,9 @@ function __navTick() {
     var curKey = __navKey(cur);
 
     if (__mycNavLast && __mycNavLast.key !== curKey) {
+      /* اسکرول لحظهٔ خروج را در همان ورودی ذخیره کن (نه اسکرول رندر قبلی) */
+      try { __mycNavLast.state.__scroll = cur.__scroll; } catch (e) { }
+
       __mycNavStack.push(__mycNavLast);
       if (__mycNavStack.length > 40) __mycNavStack.shift();
     }
@@ -18761,22 +18817,46 @@ function __navApply(entry) {
 
   try { render(); } catch (e) { }
 
+  /* بازگرداندن دقیق جای اسکرول (ویو، بدنه و پنجره) */
   try {
-    var sc = st.__scroll || 0;
+    var scRead = function () {
+      var sc = null;
+      try { sc = JSON.parse(st.__scroll); } catch (e) { sc = null; }
+      if (sc === null || typeof sc !== 'object') {
+        var n = Number(st.__scroll) || 0;
+        sc = { w: n, v: n, b: n, d: n };
+      }
+      return sc;
+    };
+
+    var sc1 = scRead();
+    window.__mycPendingScroll = sc1;
+    try { render(); } catch (e) { }
+
+    var sc2 = scRead();
     setTimeout(function () {
       try {
-        var v = document.getElementById('view');
-        if (v) v.scrollTop = sc;
+        var v2 = document.getElementById('view');
+        if (v2 && sc2.v) v2.scrollTop = sc2.v;
+        if (sc2.b) { try { document.body.scrollTop = sc2.b; } catch (e) { } }
+        if (sc2.d) { try { document.documentElement.scrollTop = sc2.d; } catch (e) { } }
+        if (sc2.w) { try { window.scrollTo(0, sc2.w); } catch (e) { } }
       } catch (e) { }
-    }, 40);
+    }, 260);
   } catch (e) { }
 
   return true;
 }
 
-/* آیا دیالوگ بازی هست؟ */
+/* آیا دیالوگ بازی هست؟ (آخرین بازشده = بالاترین) */
 function __navOpenDialog() {
   try {
+    var order = window.__mycDlgOrder || [];
+    for (var i = order.length - 1; i >= 0; i--) {
+      var d = order[i];
+      if (d && d.open) return d;
+    }
+
     var list = document.querySelectorAll('dialog[open]');
     return list.length ? list[list.length - 1] : null;
   } catch (e) { return null; }

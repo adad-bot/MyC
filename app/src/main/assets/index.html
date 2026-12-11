@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=160">
+<link rel="stylesheet" href="styles.css?v=161">
 <script>
 (function () {
   try {
@@ -741,7 +741,12 @@
 
 <dialog id="svcDlg">
   <form method="dialog">
-    <h2>خدمات — سن و روز خاص</h2>
+    <div class="dlg-head">
+      <button type="button" class="dlg-back" id="svcBack" aria-label="بازگشت">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></svg>
+      </button>
+      <h2>خدمات — سن و روز خاص</h2>
+    </div>
 
     <div class="seg" id="svcSeg" style="margin-bottom:10px">
       <button type="button" data-svc="age" class="on">محاسبه و بررسی سن</button>
@@ -921,7 +926,7 @@
 <script src="fx/reminder-core.js"></script>
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
-<script src="app.js?v=176"></script>
+<script src="app.js?v=179"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=2"></script>
 <script src="quickadd.js?v=6"></script>
