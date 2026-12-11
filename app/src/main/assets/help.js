@@ -281,7 +281,7 @@
       if (!drag || drag.id !== ev.pointerId) return;
       try { btn.releasePointerCapture(ev.pointerId); } catch (e) { }
       btn.classList.remove('dragging');
-      if (drag.moved) {
+      if (drag.moved && drag.vx != null && drag.vy != null && (Math.abs(drag.vx - ox) + Math.abs(drag.vy - oy) > 8)) {
         var c = cfg();
         c.x = (drag && typeof drag.vx === 'number') ? drag.vx : Math.round(getXY().x);
         c.y = (drag && typeof drag.vy === 'number') ? drag.vy : Math.round(getXY().y);
