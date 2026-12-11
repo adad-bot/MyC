@@ -5756,3 +5756,228 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
   background:#fff;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;
 }
 .te-btn.danger{color:#dc2626;border-color:rgba(220,38,38,.3);background:rgba(220,38,38,.06)}
+
+/* ================= خوانایی تم شب ================= */
+/* همهٔ دیالوگ‌ها در تم شب پس‌زمینهٔ کارت بگیرند */
+:root[data-theme="dark"] dialog{
+  background:var(--card) !important;
+  color:var(--ink) !important;
+  border-color:var(--line) !important;
+}
+:root[data-theme="dark"] dialog form{
+  background:transparent !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] dialog h1,
+:root[data-theme="dark"] dialog h2,
+:root[data-theme="dark"] dialog h3,
+:root[data-theme="dark"] dialog label,
+:root[data-theme="dark"] dialog p,
+:root[data-theme="dark"] dialog span,
+:root[data-theme="dark"] dialog b,
+:root[data-theme="dark"] dialog i,
+:root[data-theme="dark"] dialog div{
+  color:var(--ink);
+}
+:root[data-theme="dark"] dialog .muted,
+:root[data-theme="dark"] dialog .hint,
+:root[data-theme="dark"] dialog small{
+  color:var(--muted) !important;
+}
+:root[data-theme="dark"] dialog input,
+:root[data-theme="dark"] dialog select,
+:root[data-theme="dark"] dialog textarea{
+  background:#0f131b !important;
+  color:var(--ink) !important;
+  border-color:var(--line) !important;
+}
+:root[data-theme="dark"] dialog option{
+  background:#0f131b !important;
+  color:var(--ink) !important;
+}
+
+/* رنگ‌های ثابت روشن که در شب نامرئی می‌شوند */
+:root[data-theme="dark"] .ev-dlg,
+:root[data-theme="dark"] .ev-dlg .ev-name,
+:root[data-theme="dark"] .ev-dlg .ev-amt,
+:root[data-theme="dark"] .ev-dlg h2,
+:root[data-theme="dark"] .ev-dlg .ev-meta,
+:root[data-theme="dark"] .ev-dlg .ev-t{
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .ev-dlg{
+  background:var(--card) !important;
+}
+
+/* پیام‌های ذخیره و تأیید */
+:root[data-theme="dark"] .discard-dlg,
+:root[data-theme="dark"] .note-saved-dlg,
+:root[data-theme="dark"] .myc-confirm-dlg,
+:root[data-theme="dark"] .aq-res-dlg,
+:root[data-theme="dark"] .tag-edit-dlg,
+:root[data-theme="dark"] .press-dlg,
+:root[data-theme="dark"] .lic-dlg,
+:root[data-theme="dark"] .exp-menu-dlg,
+:root[data-theme="dark"] .events,
+:root[data-theme="dark"] .note-text-dlg{
+  background:linear-gradient(180deg,#1a1f2b,#141821) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .discard-dlg .dc-title,
+:root[data-theme="dark"] .discard-dlg .dc-sub,
+:root[data-theme="dark"] .note-saved-dlg .dc-title,
+:root[data-theme="dark"] .note-saved-dlg .dc-sub{
+  color:#fff !important;
+}
+:root[data-theme="dark"] .dc-path{
+  background:rgba(139,140,248,.12) !important;
+  border-color:rgba(139,140,248,.35) !important;
+  color:var(--brand) !important;
+}
+:root[data-theme="dark"] .bk-file,
+:root[data-theme="dark"] .bk-path{
+  background:rgba(139,140,248,.10) !important;
+  border-color:rgba(139,140,248,.30) !important;
+}
+:root[data-theme="dark"] .bk-row span{color:var(--muted) !important}
+:root[data-theme="dark"] .bk-row b{color:var(--ink) !important}
+:root[data-theme="dark"] .bk-path{color:var(--brand) !important}
+
+/* کارت‌های دایره‌ای در شب */
+:root[data-theme="dark"] .ring{
+  background:var(--card) !important;
+  border-color:var(--line) !important;
+}
+:root[data-theme="dark"] .ring-label{color:var(--muted) !important}
+
+/* دکمه‌های خنثی */
+:root[data-theme="dark"] .dc-btn:not(.primary):not(.danger){
+  background:#1f2431 !important;
+  color:var(--ink) !important;
+  border-color:var(--line) !important;
+}
+:root[data-theme="dark"] .te-btn:not(.danger){
+  background:#1f2431 !important;
+  color:var(--ink) !important;
+  border-color:var(--line) !important;
+}
+:root[data-theme="dark"] .te-group select,
+:root[data-theme="dark"] .te-group input[type=text]{
+  background:#0f131b !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .te-shape{
+  background:#1f2431 !important;
+  border-color:var(--line) !important;
+}
+
+/* جدول‌ها و لیست‌ها */
+:root[data-theme="dark"] .list .item,
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .card.pad{
+  background:var(--card) !important;
+  color:var(--ink) !important;
+}
+
+/* ===== تم شب: کارت تاریخ و کارت‌های رویداد ===== */
+:root[data-theme="dark"] .datecard{
+  box-shadow:0 8px 24px rgba(0,0,0,.5) !important;
+  border:1px solid rgba(255,255,255,.06) !important;
+}
+:root[data-theme="dark"] .datecard.spring{background:linear-gradient(160deg,#10241a,#0a1510) !important}
+:root[data-theme="dark"] .datecard.summer{background:linear-gradient(160deg,#2a2210,#181208) !important}
+:root[data-theme="dark"] .datecard.autumn{background:linear-gradient(160deg,#2a190e,#170d07) !important}
+:root[data-theme="dark"] .datecard.winter{background:linear-gradient(160deg,#111c28,#0a1119) !important}
+
+:root[data-theme="dark"] .datecard .dc-month,
+:root[data-theme="dark"] .datecard .dc-weekday{color:#f1f5f9 !important}
+:root[data-theme="dark"] .datecard .dc-gmonth,
+:root[data-theme="dark"] .datecard .dc-hijri{color:#a8b3c7 !important}
+:root[data-theme="dark"] .datecard .dc-subnum{color:#94a3b8 !important}
+:root[data-theme="dark"] .datecard .dc-circle{background:#f8fafc !important}
+:root[data-theme="dark"] .datecard .dc-day{color:#0f172a !important}
+:root[data-theme="dark"] .datecard .dc-y{color:#475569 !important}
+
+/* هفته */
+:root[data-theme="dark"] .dc-week button{
+  background:rgba(255,255,255,.05) !important;
+  border-color:rgba(255,255,255,.08) !important;
+  color:#cbd5e1 !important;
+}
+:root[data-theme="dark"] .dc-week button .wd{color:#f1f5f9 !important}
+:root[data-theme="dark"] .dc-week button .wn{color:#94a3b8 !important}
+:root[data-theme="dark"] .dc-week button .wh,
+:root[data-theme="dark"] .dc-week button .wg{color:#7d8ba3 !important}
+:root[data-theme="dark"] .dc-week button.on{
+  background:linear-gradient(140deg,#4f46e5,#4338ca) !important;
+  color:#fff !important;
+}
+:root[data-theme="dark"] .dc-week button.on .wd,
+:root[data-theme="dark"] .dc-week button.on .wn,
+:root[data-theme="dark"] .dc-week button.on .wh,
+:root[data-theme="dark"] .dc-week button.on .wg{color:#fff !important}
+
+/* چیپ مناسبت */
+:root[data-theme="dark"] .dc-occ{
+  background:rgba(220,38,38,.16) !important;
+  color:#fca5a5 !important;
+  border-color:rgba(220,38,38,.30) !important;
+}
+:root[data-theme="dark"] .dc-occ.hol{background:rgba(220,38,38,.24) !important;color:#fecaca !important}
+
+/* کارت‌های رویداد پیش رو / امروز */
+:root[data-theme="dark"] .ev-menu,
+:root[data-theme="dark"] [class*="ev-"]{
+  background:var(--card) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .ev-menu .ev-title,
+:root[data-theme="dark"] .ev-menu .ev-name{color:var(--ink) !important}
+:root[data-theme="dark"] .ev-menu .ev-sub,
+:root[data-theme="dark"] .ev-menu .ev-meta{color:var(--muted) !important}
+
+/* دکمهٔ خدمات */
+:root[data-theme="dark"] .svc-btn{
+  background:rgba(139,140,248,.10) !important;
+  color:var(--brand) !important;
+  border-color:rgba(139,140,248,.30) !important;
+}
+
+/* دکمه‌های چهارگانهٔ خانه */
+:root[data-theme="dark"] .dc-act button{
+  background:rgba(255,255,255,.06) !important;
+  color:#e2e8f0 !important;
+  border-color:rgba(255,255,255,.10) !important;
+}
+
+/* نوار تب پایین */
+:root[data-theme="dark"] .nav{
+  background:rgba(13,16,23,.96) !important;
+  border-top:1px solid var(--line) !important;
+}
+:root[data-theme="dark"] .nav .in button{color:#94a3b8 !important}
+:root[data-theme="dark"] .nav .in button.on{color:var(--brand) !important}
+
+/* FAB */
+:root[data-theme="dark"] .fab{
+  background:linear-gradient(135deg,#4f46e5,#7c3aed) !important;
+  color:#fff !important;
+}
+
+/* کارت «امروز» در تم شب */
+:root[data-theme="dark"] .today-card{
+  background:var(--card) !important;
+  border-color:var(--line) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .today-card .tc-title{
+  color:#f1f5f9 !important;
+  font-weight:900 !important;
+}
+:root[data-theme="dark"] .today-card .tc-sub,
+:root[data-theme="dark"] .today-card .tc-meta{
+  color:#a8b3c7 !important;
+}
+:root[data-theme="dark"] .today-card .tc-ico{
+  background:rgba(139,140,248,.14) !important;
+}
