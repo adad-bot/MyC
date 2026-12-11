@@ -3472,16 +3472,25 @@ function buildDateCard() {
   bCal.addEventListener('click', ev => { ev.stopPropagation(); openDateDlg(effToday()); });
   act.append(bFal, bAyah, bEst, bCal);
 
-  const svcRow = el('div', 'svc-row');
-  const svcBtn = el('button', 'svc-btn');
-  svcBtn.type = 'button';
-  svcBtn.innerHTML =
-    '<span class="svc-ico">🧮</span>' +
-    '<span class="svc-lbl">خدمات — سن / یک روز خاص</span>' +
-    '<span class="svc-go">‹</span>';
-  onTap(svcBtn, ev => { ev.stopPropagation(); openSvc(); });
-  svcRow.appendChild(svcBtn);
-  card.appendChild(svcRow);
+  const svcSet = (S.d && S.d.settings && S.d.settings.svc) ? S.d.settings.svc : {};
+  if (svcSet.show !== false) {
+    const svcRow = el('div', 'svc-row');
+    const svcBtn = el('button', 'svc-btn');
+    svcBtn.type = 'button';
+    svcBtn.innerHTML =
+      '<span class="svc-ico">🧮</span>' +
+      '<span class="svc-lbl">خدمات — سن / یک روز خاص</span>' +
+      '<span class="svc-go">‹</span>';
+
+    try {
+      if (svcSet.bg) svcBtn.style.background = svcSet.bg;
+      if (svcSet.color) svcBtn.style.color = svcSet.color;
+    } catch (e) { }
+
+    onTap(svcBtn, ev => { ev.stopPropagation(); openSvc(); });
+    svcRow.appendChild(svcBtn);
+    card.appendChild(svcRow);
+  }
   card.appendChild(act);
 
   return card;
@@ -12252,7 +12261,7 @@ function drainQueue() {
     /* جمع‌آوری کنترل‌ها بر اساس شناسه */
     var map = {
       backup: ['backupStatus', 'exportBtn', 'importBtn', 'shareBackupBtn', 'autoFileBtn', 'autoRestoreBtn'],
-      appearance: ['weatherBtn', 'seasonChk', 'fxChk', 'sharpChk', 'wordPath', 'scrollChk', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg', 'welcomeChk'],
+      appearance: ['weatherBtn', 'styleBtn', 'seasonChk', 'fxChk', 'sharpChk', 'wordPath', 'scrollChk', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg', 'welcomeChk'],
       security: ['changePinBtn', 'changeMasterBtn', 'bioRow', 'resetDataBtn', 'demoSeedBtn', 'chqDays', 'genDays', 'soundChk'],
       renew: ['renewFooter'],
       learn: ['demoTools'],
@@ -18679,6 +18688,178 @@ function mycWeatherSettings() {
   } catch (e) { }
 }
 
+/* ================= زمینه‌ها و طرح‌ها ================= */
+function mycSvcCfg() {
+  try {
+    if (!S.d.settings.svc) S.d.settings.svc = { show: true, color: '#ffffff', bg: '#0F766E' };
+    var v = S.d.settings.svc;
+    if (typeof v.show === 'undefined') v.show = true;
+    if (!v.color) v.color = '#ffffff';
+    if (!v.bg) v.bg = '#0F766E';
+    return v;
+  } catch (e) {
+    return { show: true, color: '#ffffff', bg: '#0F766E' };
+  }
+}
+
+function mycPrayerBg() {
+  try {
+    if (!S.d.settings.prayer) S.d.settings.prayer = {};
+    var p = S.d.settings.prayer;
+    if (!p.bgKind) p.bgKind = 'pattern';
+    if (!p.bgColor) p.bgColor = '#F8FAFC';
+    if (!p.bgPattern) p.bgPattern = 'minaret';
+    return p;
+  } catch (e) {
+    return { bgKind: 'pattern', bgColor: '#F8FAFC', bgPattern: 'minaret' };
+  }
+}
+
+function mycStyleSettings() {
+  try {
+    var dlg = document.getElementById('styleDlg');
+
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'styleDlg';
+      dlg.className = 'sty-dlg';
+      dlg.innerHTML =
+        '<form method="dialog">' +
+        '<div class="sty-head"><button type="button" class="x" id="styX">‹</button>' +
+        '  <div class="t">زمینه‌ها و طرح‌ها</div>' +
+        '  <button type="button" class="ok" id="styOk">بستن</button></div>' +
+        '<div class="sty-scroll">' +
+        '  <div class="sty-card">' +
+        '    <div class="sty-ct">🕌 زمینهٔ کارت اوقات شرعی</div>' +
+        '    <div class="sty-lbl">نوع زمینه</div>' +
+        '    <div class="sty-seg" id="styKind"></div>' +
+        '    <div class="sty-lbl">رنگ زمینه</div>' +
+        '    <div class="sty-colors" id="styBgCols"></div>' +
+        '    <div class="sty-lbl">طرح اسلامی</div>' +
+        '    <div class="sty-pats" id="styPats"></div>' +
+        '  </div>' +
+        '  <div class="sty-card">' +
+        '    <div class="sty-ct">🧮 ردیف «خدمات»</div>' +
+        '    <label class="sty-sw"><input id="stySvcShow" type="checkbox"><span>نمایش ردیف خدمات</span></label>' +
+        '    <div class="sty-lbl">رنگ متن</div>' +
+        '    <div class="sty-colors" id="stySvcText"></div>' +
+        '    <div class="sty-lbl">رنگ زمینه</div>' +
+        '    <div class="sty-colors" id="stySvcBg"></div>' +
+        '  </div>' +
+        '</div>' +
+        '</form>';
+
+      document.body.appendChild(dlg);
+      dlg.querySelector('#styX').onclick = function () { try { dlg.close(); } catch (e) { } };
+      dlg.querySelector('#styOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+      dlg.querySelector('#stySvcShow').onchange = function () {
+        mycSvcCfg().show = this.checked;
+        save();
+        try { render(); } catch (e) { }
+      };
+    }
+
+    var PATS = [['minaret', 'مناره'], ['eslimi', 'اسلیمی'], ['star', 'ستاره'], ['mihrab', 'محراب']];
+    var COLORS = ['#F8FAFC', '#FEF3C7', '#ECFDF5', '#EEF2FF', '#FDF2F8', '#F1F5F9'];
+    var TCOL = ['#ffffff', '#0b1220', '#FEF3C7', '#ECFDF5'];
+    var BCOL = ['#0F766E', '#7C3AED', '#4F46E5', '#B45309', '#0B7285', '#334155'];
+
+    var pbg = mycPrayerBg();
+    var svc = mycSvcCfg();
+
+    /* نوع زمینه */
+    var kind = dlg.querySelector('#styKind');
+    kind.textContent = '';
+    [['solid', 'ساده'], ['pattern', 'طرح‌دار'], ['none', 'بدون']].forEach(function (x) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = x[1];
+      if ((pbg.bgKind || 'pattern') === x[0]) b.classList.add('on');
+      b.onclick = function () {
+        pbg.bgKind = x[0];
+        save();
+        try { render(); } catch (e) { }
+        mycStyleSettings();
+      };
+      kind.appendChild(b);
+    });
+
+    /* رنگ زمینهٔ کارت */
+    var bgCols = dlg.querySelector('#styBgCols');
+    bgCols.textContent = '';
+    COLORS.forEach(function (c2) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sty-c' + ((pbg.bgColor || '').toLowerCase() === c2.toLowerCase() ? ' on' : '');
+      b.style.background = c2;
+      b.onclick = function () {
+        pbg.bgColor = c2;
+        save();
+        try { render(); } catch (e) { }
+        mycStyleSettings();
+      };
+      bgCols.appendChild(b);
+    });
+
+    /* طرح‌ها */
+    var pats = dlg.querySelector('#styPats');
+    pats.textContent = '';
+    PATS.forEach(function (x) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sty-pat pr-bg-' + x[0] + ((pbg.bgPattern || 'minaret') === x[0] ? ' on' : '');
+      b.innerHTML = '<i class="pr-bg-' + x[0] + '"></i>' + x[1];
+      b.onclick = function () {
+        pbg.bgKind = 'pattern';
+        pbg.bgPattern = x[0];
+        save();
+        try { render(); } catch (e) { }
+        mycStyleSettings();
+      };
+      pats.appendChild(b);
+    });
+
+    /* خدمات */
+    dlg.querySelector('#stySvcShow').checked = svc.show !== false;
+
+    var stx = dlg.querySelector('#stySvcText');
+    stx.textContent = '';
+    TCOL.forEach(function (c2) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sty-c' + ((svc.color || '').toLowerCase() === c2.toLowerCase() ? ' on' : '');
+      b.style.background = c2;
+      b.onclick = function () {
+        svc.color = c2;
+        save();
+        try { render(); } catch (e) { }
+        mycStyleSettings();
+      };
+      stx.appendChild(b);
+    });
+
+    var sbg = dlg.querySelector('#stySvcBg');
+    sbg.textContent = '';
+    BCOL.forEach(function (c2) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sty-c' + ((svc.bg || '').toLowerCase() === c2.toLowerCase() ? ' on' : '');
+      b.style.background = c2;
+      b.onclick = function () {
+        svc.bg = c2;
+        save();
+        try { render(); } catch (e) { }
+        mycStyleSettings();
+      };
+      sbg.appendChild(b);
+    });
+
+    if (!dlg.open) dlg.showModal();
+  } catch (e) { }
+}
+
+window.mycStyleSettings = mycStyleSettings;
+
 window.mycWeatherSettings = mycWeatherSettings;
 
 (function () {
@@ -19087,6 +19268,21 @@ window.mycBack = __mycBack;
   try { if (typeof window.renderDayRem === 'undefined') window.renderDayRem = renderDayRem; } catch (e) { }
   try { if (typeof window.scheduleNotifications === 'undefined') window.scheduleNotifications = scheduleNotifications; } catch (e) { }
 })();
+/* دکمهٔ «زمینه‌ها و طرح‌ها» در تنظیمات اصلی */
+(function () {
+  function bind() {
+    var b = document.getElementById('styleBtn');
+    if (!b || b.dataset.bound === '1') return;
+    b.dataset.bound = '1';
+    b.addEventListener('click', function () {
+      try { if (window.mycStyleSettings) window.mycStyleSettings(); } catch (e) { }
+    });
+  }
+  bind();
+  setTimeout(bind, 800);
+  setInterval(bind, 2000);
+})();
+
 /* دکمهٔ تنظیمات افکت آب‌وهوا در تنظیمات اصلی */
 (function () {
   function bind() {

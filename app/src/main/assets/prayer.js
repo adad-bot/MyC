@@ -18,6 +18,9 @@
     auto: false,
     rabbana: false,
     adhan: 'adhan-1.mp3',
+    bgKind: 'pattern',
+    bgColor: '#F8FAFC',
+    bgPattern: 'minaret',
     vol: 100,
     vibrate: false,
     alarm: false,
@@ -216,6 +219,32 @@
     return c.city + (c.prov ? ' — ' + c.prov : '');
   }
 
+  /* ---------------- زمینهٔ کارت ---------------- */
+  var BG_PATTERNS = [['minaret', 'مناره'], ['eslimi', 'اسلیمی'], ['star', 'ستاره'], ['mihrab', 'محراب']];
+  var BG_COLORS = ['#F8FAFC', '#FEF3C7', '#ECFDF5', '#EEF2FF', '#FDF2F8', '#F1F5F9'];
+
+  function applyBg(node) {
+    try {
+      var c = cfg();
+      node.classList.remove('pr-bg-any', 'pr-bg-solid', 'pr-bg-minaret', 'pr-bg-eslimi', 'pr-bg-star', 'pr-bg-mihrab');
+      node.style.backgroundColor = '';
+      node.style.backgroundImage = '';
+
+      if (c.bgKind === 'none') return;
+
+      node.classList.add('pr-bg-any');
+
+      if (c.bgKind === 'solid') {
+        node.classList.add('pr-bg-solid');
+        node.style.backgroundColor = c.bgColor || '#F8FAFC';
+        return;
+      }
+
+      node.classList.add('pr-bg-' + (c.bgPattern || 'minaret'));
+      if (c.bgColor) node.style.backgroundColor = c.bgColor;
+    } catch (e) { }
+  }
+
   /* ---------------- کارت صفحهٔ اصلی ---------------- */
   var ORDER = [
     ['fajr', 'صبح'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['asr', 'عصر'],
@@ -382,6 +411,7 @@
 
     var box = el('div', 'card prayer-card mode-' + mode);
     box.id = 'prayerCard';
+    applyBg(box);
 
     var t = todayTimes();
     var np = t ? nextPrayer(t) : null;
@@ -598,7 +628,8 @@
           '      <button type="button" data-mode="mini">فقط زمان‌ها</button>' +
           '    </div>' +
           '  </div>' +
-          '  <div class="pr-f"><label>اذان</label>' +
+          '  <div class="pr-f"><label>زمینهٔ کارت</label><div class="pr-bgsec" id="prBgSec"></div></div>' +
+'  <div class="pr-f"><label>اذان</label>' +
           '    <div class="pr-adhan" id="prAdhan"></div>' +
           '  </div>' +
           '  <div class="pr-arcbox" id="prArcBox"></div>' +
@@ -784,6 +815,56 @@
         dlg.querySelectorAll('#prModes button').forEach(function (b) {
           b.classList.toggle('on', b.getAttribute('data-mode') === (c.mode || 'full'));
         });
+      } catch (e) { }
+
+      /* زمینهٔ کارت */
+      try {
+        var bg = dlg.querySelector('#prBgSec');
+        if (bg) {
+          bg.textContent = '';
+
+          var seg = el('div', 'pr-bgseg');
+          [['solid', 'ساده'], ['pattern', 'طرح‌دار'], ['none', 'بدون']].forEach(function (x) {
+            var b = el('button', 'pr-bgb' + ((c.bgKind || 'pattern') === x[0] ? ' on' : ''), x[1]);
+            b.type = 'button';
+            b.onclick = function () {
+              var q = cfg(); q.bgKind = x[0]; saveCfg(); paint();
+              try { render(); } catch (e) { }
+            };
+            seg.appendChild(b);
+          });
+          bg.appendChild(seg);
+
+          if (c.bgKind !== 'none') {
+            var cols = el('div', 'pr-bgcolors');
+            BG_COLORS.forEach(function (col) {
+              var b = el('button', 'pr-bgc' + ((c.bgColor || '#F8FAFC').toLowerCase() === col.toLowerCase() ? ' on' : ''));
+              b.type = 'button';
+              b.style.background = col;
+              b.onclick = function () {
+                var q = cfg(); q.bgColor = col; saveCfg(); paint();
+                try { render(); } catch (e) { }
+              };
+              cols.appendChild(b);
+            });
+            bg.appendChild(cols);
+          }
+
+          if (c.bgKind === 'pattern') {
+            var pats = el('div', 'pr-bgpats');
+            BG_PATTERNS.forEach(function (x) {
+              var b = el('button', 'pr-bgp pr-bg-' + x[0] + ((c.bgPattern || 'minaret') === x[0] ? ' on' : ''));
+              b.type = 'button';
+              b.textContent = x[1];
+              b.onclick = function () {
+                var q = cfg(); q.bgPattern = x[0]; saveCfg(); paint();
+                try { render(); } catch (e) { }
+              };
+              pats.appendChild(b);
+            });
+            bg.appendChild(pats);
+          }
+        }
       } catch (e) { }
 
       /* بخش اذان */
