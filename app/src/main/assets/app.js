@@ -8905,7 +8905,9 @@ function boot() {
   // امروز/دیروز در فرم تراکنش
   document.querySelectorAll('[data-quick]').forEach(b => {
     b.addEventListener('click', () => {
-      if (b.dataset.quick === 'today') setDP($('dpTx'), todayJalali());
+      var q = b.dataset.quick;
+      if (q === 'today') setDP($('dpTx'), todayJalali());
+      else if (q === 'tomorrow') setDP($('dpTx'), d2j(todayJdn() + 1));
       else setDP($('dpTx'), d2j(todayJdn() - 1));
     });
   });
