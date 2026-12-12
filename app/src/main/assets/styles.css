@@ -9304,3 +9304,30 @@ select option{text-align:center}
   .topbar .logo .lf-l,
   .topbar .logo .lf-shine{animation:none !important;opacity:0 !important}
 }
+
+
+/* =========================================================
+   دایره‌های صفحهٔ اصلی: حذف کامل افکت نور چرخان و لایه‌های اضافی
+   (کارکرد کارت‌ها و کلیک‌ها دست‌نخورده)
+   ========================================================= */
+.ring::before,
+.ring::after,
+.ring .dot::before,
+.ring .dot::after,
+.ring-circle::before,
+.ring-circle::after{
+  content:none !important;
+  display:none !important;
+  animation:none !important;
+  opacity:0 !important;
+}
+.ring,
+.ring-circle,
+.ring-hole,
+.ring-label{
+  animation:none !important;
+}
+/* هالهٔ ساکن بیرونی حذف؛ فقط حلقهٔ نازک دور دایره می‌ماند */
+.ring-circle{
+  box-shadow:0 0 0 6px var(--halo) !important;
+}
