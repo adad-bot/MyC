@@ -2653,7 +2653,7 @@ function exportReportWord3(type, sub) {
     '<body style="font-family:Tahoma;direction:rtl;padding:24px">' +
     '<div style="text-align:center">' +
     '<img src="' + (window.__LOGO__ || '') + '" width="72" height="72" style="border-radius:16px">' +
-    '<h1 style="margin:6px 0 0;color:#4f46e5">MyC — میعاد ماندگار</h1>' +
+    '<h1 style="margin:6px 0 0;color:#4f46e5">MyC</h1>' +
     '<div style="font-size:10pt;color:#666">دفتر مالی شخصی</div></div>' +
     '<h2 style="text-align:center;margin:16px 0 4px">' + data.title + '</h2>' +
     '<div style="text-align:center;color:#555;font-size:10pt">' + fa(data.rows.length) + ' مورد — جمع: ' +
@@ -2881,7 +2881,7 @@ function reportWordHtml(data) {
     '<body style="font-family:Tahoma;direction:rtl;padding:24px;color:#111">' +
     '<div style="text-align:center;margin-bottom:10px">' +
     '<img src="' + (window.__LOGO__ || '') + '" width="72" height="72" alt="MyC" style="border-radius:16px">' +
-    '<h1 style="margin:6px 0 0;color:#4f46e5">MyC — میعاد ماندگار</h1>' +
+    '<h1 style="margin:6px 0 0;color:#4f46e5">MyC</h1>' +
     '<div style="font-size:10pt;color:#666">دفتر مالی شخصی</div></div>' +
     '<h2 style="text-align:center;margin:16px 0 4px">' + data.title + '</h2>' +
     '<div style="text-align:center;color:#555;font-size:10pt">' + reportRangeTitle(data.y, data.m, data.period) + '</div>' +
@@ -10131,7 +10131,7 @@ function exportSmartReportDocx() {
     const det = srDetailRows();
 
     const paras = [
-      wPara('MyC — میعاد ماندگار', { bold: true, size: 36, color: '4F46E5' }),
+      wPara('MyC', { bold: true, size: 36, color: '4F46E5' }),
       wPara('دفتر مالی شخصی', { size: 18, color: '666666' }),
       wPara(title, { bold: true, size: 30 }),
       wPara(count + '   ' + total, { size: 22 }),
