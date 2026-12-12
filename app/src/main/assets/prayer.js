@@ -250,6 +250,24 @@
     return { url: 'url("data:image/svg+xml;utf8,' + raw + '") ', tile: a.tile };
   }
 
+  /* رنگ چیپ شهر = رنگ زمینهٔ ردیف خدمات (پیش‌فرض) */
+  function paintCityChips(root) {
+    try {
+      var svc = (S.d && S.d.settings && S.d.settings.svc) || null;
+      var bg = (svc && svc.bg) ? svc.bg : '#0F766E';
+      var fg = (svc && svc.color) ? svc.color : '#ffffff';
+
+      var chips = (root || document).querySelectorAll('.pr-city');
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].style.background = bg;
+        chips[i].style.color = fg;
+        chips[i].style.borderColor = 'transparent';
+        chips[i].style.boxShadow = '0 4px 12px rgba(15,118,110,.22)';
+        chips[i].style.fontWeight = '900';
+      }
+    } catch (e) { }
+  }
+
   function applyBg(node) {
     try {
       var c = cfg();
@@ -445,6 +463,7 @@
     var box = el('div', 'card prayer-card mode-' + mode);
     box.id = 'prayerCard';
     applyBg(box);
+    setTimeout(function () { paintCityChips(box); }, 0);
 
     var t = todayTimes();
     var np = t ? nextPrayer(t) : null;
@@ -631,6 +650,7 @@
   }
 
   function open() {
+    try { paintCityChips(); } catch (e) { }
     try {
       var dlg = document.getElementById('prayerDlg');
 
