@@ -55,6 +55,9 @@ public class MainActivity extends Activity {
 
 
         /* قفل دائمی پس از ۵ فروردین ۱۴۰۶ — پیش از هر چیز */
+        boolean __hadRecord = false;
+        try { __hadRecord = LicenseGuard.hasRecord(this); } catch (Throwable t) { }
+
         try {
             if (LicenseGuard.isLocked(this)) {
                 showLockScreen();
@@ -64,7 +67,7 @@ public class MainActivity extends Activity {
 
         /* نصب تازه بدون سابقه: تا تأیید اعتبار از سرور، برنامه باز نمی‌شود */
         try {
-            if (!LicenseGuard.hasRecord(this)) {
+            if (!__hadRecord) {
                 showVerifyScreen();
                 return;
             }
