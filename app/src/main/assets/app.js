@@ -18708,7 +18708,7 @@ function mycWeatherRefresh() {
 
       __mycWeatherFX = HQWeatherFX.start(layer, {
         type: type,
-        density: Math.round(dens * 1.6),
+        density: Math.max(10, Math.round(dens * 0.85)),
         speed: speed,
         size: 1.05
       });
@@ -18724,7 +18724,7 @@ function mycWeatherRefresh() {
 
     __mycWeatherFX = HQWeatherFX.start(card, {
       type: type,
-      density: dens,
+      density: Math.max(6, Math.round(dens * 0.7)),
       speed: speed,
       size: 0.85
     });
