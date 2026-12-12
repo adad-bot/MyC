@@ -4040,16 +4040,28 @@ function buildDateCard() {
   card.appendChild(strip);
 
   const act = el('div', 'dc-act');
-  const bFal = el('button', null, 'فال حافظ');
-  bFal.addEventListener('click', ev => { ev.stopPropagation(); openFal(); });
-  const bAyah = el('button', null, 'صفحه قرآن');
-  bAyah.addEventListener('click', ev => { ev.stopPropagation(); try { window.mycOpenAyah(); } catch (e) { } });
-  const bEst = el('button', null, 'استخاره');
-  bEst.type = 'button';
-  bEst.addEventListener('click', ev => { ev.stopPropagation(); try { window.mycOpenIstikhara(); } catch (e) { } });
-  const bCal = el('button', null, 'روزها');
-  bCal.addEventListener('click', ev => { ev.stopPropagation(); openDateDlg(effToday()); });
-  act.append(bFal, bAyah, bEst, bCal);
+
+  /* آیکن‌های خطی، هم‌رنگ تم */
+  const IC_FAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M8 7.5h7M8 11h5"/><path d="M17.5 15.5 21 19"/></svg>';
+  const IC_QUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 4.8 7.6 4 4.5 4v13c3.1 0 5.5.8 7.5 2.5 2-1.7 4.4-2.5 7.5-2.5V4c-3.1 0-5.5.8-7.5 2.5z"/><path d="M12 6.5v13"/></svg>';
+  const IC_EST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="1.9"/><circle cx="17.6" cy="7.4" r="1.9"/><circle cx="19.4" cy="13" r="1.9"/><circle cx="6.4" cy="7.4" r="1.9"/><circle cx="4.6" cy="13" r="1.9"/><path d="M12 8.2v4.4M12 12.6l3.4 3.2M12 12.6l-3.4 3.2"/><path d="M9.4 19.6a3.4 3.4 0 0 0 5.2 0"/></svg>';
+  const IC_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="2.6"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4"/><circle cx="8.5" cy="14" r="1"/><circle cx="12" cy="14" r="1"/><circle cx="15.5" cy="14" r="1"/></svg>';
+
+  function actBtn(icon, label, handler) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dca';
+    b.innerHTML = '<span class="dca-ic">' + icon + '</span><span class="dca-lbl">' + label + '</span>';
+    b.addEventListener('click', ev => { ev.stopPropagation(); handler(); });
+    return b;
+  }
+
+  act.append(
+    actBtn(IC_FAL, 'فال حافظ', () => openFal()),
+    actBtn(IC_QUR, 'قرآن', () => { try { window.mycOpenAyah(); } catch (e) { } }),
+    actBtn(IC_EST, 'استخاره', () => { try { window.mycOpenIstikhara(); } catch (e) { } }),
+    actBtn(IC_CAL, 'روزها', () => openDateDlg(effToday()))
+  );
 
   const svcSet = (S.d && S.d.settings && S.d.settings.svc) ? S.d.settings.svc : {};
   if (svcSet.show !== false) {
