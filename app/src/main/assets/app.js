@@ -18953,36 +18953,37 @@ var __mycWeatherFX = null;
 
 /* ================= افکت آب‌وهوا: تنظیمات + رندر ================= */
 function mycWeatherCfg() {
-  try {
-    if (!S.d.settings.weather) {
-      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 28, scope: 'page' };
-    }
+  var DEF = {
+    enabled: true,
+    type: 'auto',
+    speed: 40,
+    density: 25,
+    scope: 'page',
+    cfgV: 3
+  };
 
+  try {
+    if (!S.d.settings.weather) S.d.settings.weather = {};
     var w = S.d.settings.weather;
 
-    if (typeof w.enabled === 'undefined') w.enabled = true;
-    if (!w.type) w.type = 'auto';
-    if (typeof w.speed === 'undefined') w.speed = 40;
-    if (typeof w.density === 'undefined') w.density = 28;
-
-    /* یک‌بار: تراکم پیش‌فرض کمی کمتر شود (نصف حالت قبلی) */
-    if (!w.densV) {
-      w.density = Number(w.density) === 45 ? 28 : Math.max(10, Math.round((Number(w.density) || 45) * 0.62));
-      w.densV = 1;
+    /* یک‌بار: مقیاس سبک (پیش‌فرض ۲۵ از ۱۰۰) */
+    if (w.cfgV !== 3) {
+      w.density = 25;
+      w.cfgV = 3;
+      if (!w.scope) w.scope = 'page';
       try { save(); } catch (e) { }
     }
+
+    for (var k in DEF) {
+      if (!DEF.hasOwnProperty(k)) continue;
+      if (typeof w[k] === 'undefined') w[k] = DEF[k];
+    }
+
     if (!w.scope) w.scope = 'page';
-
-    /* یک‌بار: پیش‌فرض «کل صفحه» شود (اگر کاربر خودش انتخابی نکرده) */
-    if (!w.scopeV) {
-      w.scope = 'page';
-      w.scopeV = 1;
-      try { save(); } catch (e) { }
-    }
 
     return w;
   } catch (e) {
-    return { enabled: true, type: 'auto', speed: 40, density: 45 };
+    return { enabled: true, type: 'auto', speed: 40, density: 25, scope: 'page', cfgV: 3 };
   }
 }
 
@@ -19031,7 +19032,7 @@ function mycWeatherRefresh() {
     var sp = (Number(c.speed) || 40) / 100;
     var speed = 0.12 + sp * 0.63;
 
-    var dens = Math.round(6 + ((Number(c.density) || 45) / 100) * 34);
+    var dens = Math.round(6 + ((Number(c.density) || 25) / 100) * 34);
 
     /* گستره: کل صفحه (پیش‌فرض) یا فقط کارت تقویم */
     if ((c.scope || 'page') === 'page') {
@@ -19047,7 +19048,7 @@ function mycWeatherRefresh() {
 
       __mycWeatherFX = HQWeatherFX.start(layer, {
         type: type,
-        density: Math.round(dens * 1.35),
+        density: dens,
         speed: speed,
         size: 0.95
       });
