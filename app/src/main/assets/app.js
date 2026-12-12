@@ -4194,7 +4194,7 @@ $('svcSeg').addEventListener('click', ev => {
 });
 
 $('svcClose').addEventListener('click', () => $('svcDlg').close());
-$('svcBack').addEventListener('click', () => { try { $('svcDlg').close(); } catch (e) { } });
+  $('svcBack').addEventListener('click', () => { try { if (window.mycBack && window.mycBack()) return; } catch (e) { } try { $('svcDlg').close(); } catch (e) { } });
 
 $('svcCalc').addEventListener('click', () => {
   const box = $('svcOut');
@@ -19205,6 +19205,32 @@ var __NAV_KEYS = [
   'chqSort', 'chqDir', 'loanSort', 'loanDir', 'accSort', 'accDir'
 ];
 
+/* اسکرول را در همان لحظه‌ای که کاربر دست می‌زند ثبت کن */
+var __mycScrollAtAction = null;
+
+(function () {
+  if (window.__mycScrollHook) return;
+  window.__mycScrollHook = true;
+
+  var grab = function () {
+    try {
+      var v0 = document.getElementById('view');
+      __mycScrollAtAction = {
+        w: (window.scrollY || window.pageYOffset || 0),
+        v: v0 ? (v0.scrollTop || 0) : 0,
+        b: (document.body && document.body.scrollTop) || 0,
+        d: (document.documentElement && document.documentElement.scrollTop) || 0,
+        t: Date.now()
+      };
+    } catch (e) { }
+  };
+
+  document.addEventListener('pointerdown', grab, true);
+  document.addEventListener('touchstart', grab, { capture: true, passive: true });
+  document.addEventListener('keydown', grab, true);
+})();
+
+
 function __navSnap() {
   var o = {};
 
@@ -19219,12 +19245,24 @@ function __navSnap() {
 
   try {
     var v0 = document.getElementById('view');
-    o.__scroll = JSON.stringify({
-      w: (window.scrollY || window.pageYOffset || 0),
-      v: v0 ? (v0.scrollTop || 0) : 0,
-      b: (document.body && document.body.scrollTop) || 0,
-      d: (document.documentElement && document.documentElement.scrollTop) || 0
-    });
+    var __sc = null;
+
+    try {
+      if (__mycScrollAtAction && (Date.now() - __mycScrollAtAction.t) < 2500) {
+        __sc = { w: __mycScrollAtAction.w, v: __mycScrollAtAction.v, b: __mycScrollAtAction.b, d: __mycScrollAtAction.d };
+      }
+    } catch (e) { }
+
+    if (!__sc) {
+      __sc = {
+        w: (window.scrollY || window.pageYOffset || 0),
+        v: (function () { var v0 = document.getElementById('view'); return v0 ? (v0.scrollTop || 0) : 0; })(),
+        b: (document.body && document.body.scrollTop) || 0,
+        d: (document.documentElement && document.documentElement.scrollTop) || 0
+      };
+    }
+
+    o.__scroll = JSON.stringify(__sc);
   } catch (e) { o.__scroll = ''; }
 
   return o;
@@ -19261,6 +19299,26 @@ function __navTick() {
 }
 
 /* اعمال یک حالت ذخیره‌شده */
+/* بازگردانی دقیق اسکرول با چند تلاش (بعد از چیدمان و فونت/تصویر) */
+function __mycRestoreScroll(sc) {
+  if (!sc) return;
+
+  var apply = function () {
+    try {
+      if (sc.w) { try { window.scrollTo(0, sc.w); } catch (e) { } }
+      var v = document.getElementById('view');
+      if (v && sc.v) v.scrollTop = sc.v;
+      if (sc.b && document.body) document.body.scrollTop = sc.b;
+      if (sc.d && document.documentElement) document.documentElement.scrollTop = sc.d;
+    } catch (e) { }
+  };
+
+  apply();
+  try { requestAnimationFrame(apply); } catch (e) { }
+  [70, 170, 340, 620].forEach(function (ms) { setTimeout(apply, ms); });
+}
+
+
 function __navApply(entry) {
   if (!entry || !entry.state) return false;
 
@@ -19298,16 +19356,7 @@ function __navApply(entry) {
     window.__mycPendingScroll = sc1;
     try { render(); } catch (e) { }
 
-    var sc2 = scRead();
-    setTimeout(function () {
-      try {
-        var v2 = document.getElementById('view');
-        if (v2 && sc2.v) v2.scrollTop = sc2.v;
-        if (sc2.b) { try { document.body.scrollTop = sc2.b; } catch (e) { } }
-        if (sc2.d) { try { document.documentElement.scrollTop = sc2.d; } catch (e) { } }
-        if (sc2.w) { try { window.scrollTo(0, sc2.w); } catch (e) { } }
-      } catch (e) { }
-    }, 260);
+    __mycRestoreScroll(sc1);
   } catch (e) { }
 
   return true;
