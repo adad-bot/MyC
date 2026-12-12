@@ -8166,3 +8166,12 @@ select option{text-align:center}
 .pr-b{padding:5px 1px !important}
 .pr-bar-foot{margin-top:5px !important}
 .pr-snd-chip{margin-top:5px !important;padding:6px 10px !important;font-size:10px !important}
+
+
+/* نام شهر/استان: اندازه و ضخامت قفل‌شده */
+.prayer-card .pr-city,
+.pr-dlg .pr-city,
+#prayerCard .pr-city{
+  font-size:11.5px !important;
+  font-weight:900 !important;
+}

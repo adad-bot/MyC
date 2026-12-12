@@ -264,6 +264,7 @@
         chips[i].style.borderColor = 'transparent';
         chips[i].style.boxShadow = '0 4px 12px rgba(15,118,110,.22)';
         chips[i].style.fontWeight = '900';
+        chips[i].style.fontSize = '11.5px';
       }
     } catch (e) { }
   }
