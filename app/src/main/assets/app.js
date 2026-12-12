@@ -5867,6 +5867,12 @@ function renderLoanDetail() {
     if (inst.custom) m.appendChild(el('span', null, 'مبلغ متفاوت'));
     main.appendChild(m);
     const amt = el('div', 'amt', NUM.format(inst.amount));
+    if (inst.paid) {
+      const okp = el('span', 'chq-done', '✔');
+      okp.title = 'این قسط تمام شده است';
+      main.appendChild(okp);
+    }
+
     row.append(chk, main, amt);
     row.addEventListener('click', () => openInst(loan, inst));
     list.appendChild(row);
@@ -5885,7 +5891,15 @@ function renderCheques() {
   const draw = () => {
     let items = S.d.cheques.slice();
 
-    if (S.chqFilter !== 'all') items = items.filter(c => c.kind === S.chqFilter);
+    var clearedSt = function (c) { return c.status === 'cleared' || c.status === 'deposited' || c.cleared === true; };
+
+    if (S.chqFilter === 'cleared') {
+      items = items.filter(clearedSt);
+    } else {
+      /* چک‌های پاس‌شده از فهرست اصلی خارج می‌شوند */
+      items = items.filter(function (c) { return !clearedSt(c); });
+      if (S.chqFilter !== 'all') items = items.filter(c => c.kind === S.chqFilter);
+    }
 
     const chqR = rangeOf(S.chqRange, S.chqCustom);
     items = items.filter(c => inRangeJ(jdnOf(c), chqR));
@@ -5895,7 +5909,8 @@ function renderCheques() {
         const map = {
           party: c.party, number: c.number, bank: c.bank, amount: c.amount,
           date: jDateStr(c) + ' ' + dateLabel(c), reason: c.reason,
-          sayad: c.sayad, iban: c.iban, account: c.account, nid: c.nid
+          sayad: c.sayad, iban: c.iban, account: c.account, nid: c.nid,
+          status: (c.status === 'cleared' || c.status === 'deposited' || c.cleared) ? 'پاس شده دریافت شد' : (CHQ_STATUS[c.status] || '')
         };
         const selKey = S.sel.chq || 'all';
         const vals = selKey === 'all' ? Object.values(map) : [map[selKey]];
@@ -5949,7 +5964,13 @@ function renderCheques() {
       const kindPill = el('span', 'pill ' + (c.kind === 'in' ? 'ok' : 'late'), c.kind === 'in' ? 'دریافتی' : 'صادره');
       kindPill.style.fontWeight = '800';
       m.appendChild(kindPill);
-      m.appendChild(el('span', 'pill info', CHQ_STATUS[c.status] || c.status));
+      var __cleared = (c.status === 'cleared' || c.status === 'deposited' || c.cleared === true);
+      if (__cleared) {
+        var __ok = el('span', 'pill ok chq-done', '✔ ' + (c.kind === 'in' ? 'دریافت شد' : 'پاس شد'));
+        m.appendChild(__ok);
+      } else {
+        m.appendChild(el('span', 'pill info', CHQ_STATUS[c.status] || c.status));
+      }
       if (c.status === 'open') m.appendChild(el('span', null, daysLabel(d)));
       main.appendChild(m);
 
@@ -5983,7 +6004,7 @@ function renderCheques() {
   };
 
   view.appendChild(listTools({
-    segs: [['in', 'چک‌های دریافتی'], ['out', 'چک‌های صادره'], ['all', 'همهٔ چک‌ها']],
+    segs: [['in', 'دریافتی'], ['out', 'صادره'], ['cleared', 'پاس/دریافت شده'], ['all', 'همه']],
     value: S.chqFilter,
     onSeg: v => { S.chqFilter = v; draw(); },
     sorts: [['date', 'تاریخ'], ['amount', 'مبلغ'], ['party', 'نام']],
@@ -6003,6 +6024,7 @@ function renderCheques() {
     { v: 'date', t: 'تاریخ' },
     { v: 'reason', t: 'توضیحات / بابت' },
     { v: 'sayad', t: 'شناسهٔ صیاد' },
+    { v: 'status', t: 'وضعیت / پاس‌شده' },
     { v: 'iban', t: 'شبا' },
     { v: 'account', t: 'شماره حساب' },
     { v: 'nid', t: 'کد ملی' }
@@ -6020,7 +6042,7 @@ function renderAccounts() {
     { v: 'note', t: 'توضیحات' }
   ]);
   view.appendChild(listTools({
-    segs: [['all', 'همه'], ['receivable', 'طلب‌ها'], ['payable', 'بدهی‌ها']],
+    segs: [['all', 'همه'], ['receivable', 'طلب‌ها'], ['payable', 'بدهی‌ها'], ['settled', 'تسویه‌شده']],
     value: S.accFilter,
     onSeg: v => { S.accFilter = v; render(); },
     sorts: [['date', 'تاریخ'], ['amount', 'مبلغ'], ['name', 'نام']],
@@ -6034,7 +6056,8 @@ function renderAccounts() {
 
   let items = S.d.accounts.slice();
 
-  if (S.accFilter !== 'all') items = items.filter(a => a.kind === S.accFilter);
+  if (S.accFilter === 'settled') items = items.filter(a => !!a.settled);
+  else if (S.accFilter !== 'all') items = items.filter(a => a.kind === S.accFilter && !a.settled);
 
   const accR = rangeOf(S.accRange, S.accCustom);
   items = items.filter(a => inRangeJ(a.due ? jdnOf(a.due) : jdnOf(a), accR));
@@ -6092,6 +6115,11 @@ function renderAccounts() {
     m.appendChild(el('span', 'pill ' + (a.settled ? 'info' : (a.kind === 'receivable' ? 'ok' : 'due')), a.settled ? 'تسویه' : (a.kind === 'receivable' ? 'طلب' : 'بدهی')));
     main.appendChild(m);
     const amt = el('div', 'amt ' + (a.kind === 'receivable' ? 'green' : 'red'), NUM.format(a.amount));
+    if (a.settled) {
+      const ok = el('span', 'chq-done', '✔');
+      ok.title = 'تسویه شده';
+      amt.appendChild(ok);
+    }
     row.append(ico, main, amt);
     row.addEventListener('click', () => openAccount(a));
     list.appendChild(row);
