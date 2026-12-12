@@ -31,7 +31,7 @@
 
     function baseSize() {
       var t = o.type;
-      if (t === "leaf") return 2.1 * o.size;
+      if (t === "leaf") return 2.6 * o.size;
       if (t === "petal") return 2.0 * o.size;
       if (t === "snow") return 1.9 * o.size;
       return 2.4 * o.size;
@@ -62,10 +62,10 @@
         ph: rnd(0, Math.PI * 2),
         a: rnd(0.45, 0.9),
         rot: rnd(0, Math.PI * 2),
-        vr: rnd(-0.02, 0.02),
+        vr: rnd(-0.008, 0.008),
         col: pick(PALETTE[t] || PALETTE.leaf),
         pulse: rnd(0.6, 1.4),
-        narrow: Math.random() < 0.18
+        narrow: Math.random() < 0.08
       };
 
       if (t === "sun") {
@@ -158,9 +158,9 @@
           ctx.beginPath();
 
           if (p.narrow) {
-            ctx.ellipse(0, 0, p.r * 0.8, p.r * 2.1, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, p.r * 0.95, p.r * 2.0, 0, 0, Math.PI * 2);
           } else {
-            ctx.ellipse(0, 0, p.r * 1.62, p.r * 1.18, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, p.r * 2.35, p.r * 1.55, 0, 0, Math.PI * 2);
           }
 
           ctx.fill();
@@ -173,8 +173,8 @@
             ctx.moveTo(0, -p.r * 1.8);
             ctx.lineTo(0, p.r * 1.8);
           } else {
-            ctx.moveTo(-p.r * 1.45, 0);
-            ctx.lineTo(p.r * 1.45, 0);
+            ctx.moveTo(-p.r * 1.1, 0);
+            ctx.lineTo(p.r * 1.1, 0);
           }
           ctx.stroke();
         }
