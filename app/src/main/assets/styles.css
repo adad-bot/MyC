@@ -9257,29 +9257,29 @@ select option{text-align:center}
 
 /* دنبالهٔ نرم پشت رشته (محو تدریجی) */
 .topbar .logo .lf-tail{
-  stroke:#E6C6FF;
-  stroke-width:2.2;
-  opacity:.12;
+  stroke:#FFE082;
+  stroke-width:3.08;
+  opacity:.14;
   stroke-dasharray:26 74;
   animation-name:lfOrbitTail;
 }
 .topbar .logo .lf-mid{
-  stroke:#FFF1D2;
-  stroke-width:1.0;
-  opacity:.34;
+  stroke:#FFD93B;
+  stroke-width:1.4;
+  opacity:.38;
   stroke-dasharray:18 82;
   animation-name:lfOrbitMid;
 }
 /* هالهٔ بنفش اطراف رشته */
 .topbar .logo .lf-halo{
-  stroke:#E6C6FF;
-  stroke-width:1.6;
-  opacity:.32;
+  stroke:#FFD54F;
+  stroke-width:2.24;
+  opacity:.34;
 }
 /* خط مرکزی روشن */
 .topbar .logo .lf-core{
-  stroke:#FFF1D2;
-  stroke-width:0.46;
+  stroke:#FFE45C;
+  stroke-width:0.64;
   opacity:1;
 }
 
