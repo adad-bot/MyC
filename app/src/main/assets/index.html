@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=223">
+<link rel="stylesheet" href="styles.css?v=224">
 <script>
 (function () {
   try {
@@ -752,7 +752,9 @@
     <div class="cal-sub" id="calSub"></div>
     <div class="cal-week" id="calWeek"></div>
     <div class="cal-grid" id="calGrid"></div>
-    <div class="card pad" id="dateInfo" style="font-size:12.5px;line-height:2"></div>
+    <div id="occDayBox" class="occ-day hidden"></div>
+
+    <div id="dateInfo" class="hidden"></div>
 
     <div class="appdate">
       <div class="mhead" style="margin:10px 4px 6px"><span>تاریخ برنامه</span></div>
@@ -974,7 +976,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=225"></script>
+<script src="app.js?v=227"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>

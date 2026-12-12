@@ -4068,31 +4068,49 @@ function renderCalFx() {
 function renderDateInfo() {
   renderCalHero();
   renderCalFx();
-  const j = d2j(calSel);
-  const box = $('dateInfo');
+
+  /* باکس «مناسبت این روز» */
+  try { renderOccDayBox(); } catch (e) { }
+}
+
+/* ---------- باکس زیبای «مناسبت این روز» ---------- */
+function renderOccDayBox() {
+  const box = $('occDayBox');
+  if (!box) return;
+
+  const list = allOcc(calSel) || [];
   box.textContent = '';
 
-  const list = allOcc(calSel);
-  box.classList.toggle('hidden', list.length === 0);
-
-  for (const o of list) {
-    const wrap = el('div');
-    wrap.style.cursor = 'pointer';
-    wrap.style.marginBottom = '6px';
-
-    const t = el('div', null, o.t);
-    t.style.fontWeight = '700';
-    t.style.color = isRedOcc(o) ? 'var(--red)' : 'var(--ink)';
-    wrap.appendChild(t);
-
-    const d = el('div', 'hint');
-    d.style.marginTop = '3px';
-    d.textContent = o.d;
-    wrap.appendChild(d);
-
-    wrap.addEventListener('click', () => openOccDay(calSel));
-    box.appendChild(wrap);
+  if (!list.length) {
+    box.classList.add('hidden');
+    return;
   }
+
+  box.classList.remove('hidden');
+
+  const j = d2j(calSel);
+  const first = list[0];
+  const red = isRedOcc(first);
+
+  const head = el('div', 'occ-day-head');
+  head.appendChild(el('span', 'occ-day-ico', red ? '🕌' : '✨'));
+  head.appendChild(el('span', 'occ-day-lbl', 'مناسبت این روز'));
+  box.appendChild(head);
+
+  const title = el('div', 'occ-day-title' + (red ? ' red' : ''), first.t);
+  box.appendChild(title);
+
+  if (list.length > 1) {
+    const more = el('div', 'occ-day-more', 'و ' + fa(list.length - 1) + ' مناسبت دیگر');
+    box.appendChild(more);
+  }
+
+  const sub = el('div', 'occ-day-sub', fa(j.jd) + ' ' + MONTHS[j.jm - 1] + ' ' + fa(j.jy) + ' — برای توضیح بیشتر بزن');
+  box.appendChild(sub);
+
+  box.appendChild(el('span', 'occ-day-go', '‹'));
+
+  box.onclick = function () { try { openOccDay(calSel); } catch (e) { } };
 }
 
 $('calPrev').addEventListener('click', () => {

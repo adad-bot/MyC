@@ -8588,3 +8588,51 @@ select option{text-align:center}
   100% {transform:translateX(-6px); opacity:0}
 }
 .dc-day{ animation-duration:16s !important; }
+
+/* =========================================================
+   باکس «مناسبت این روز» در تقویم
+   ========================================================= */
+.occ-day{
+  position:relative;
+  margin:8px 0 10px;
+  padding:11px 13px 11px 40px;
+  border-radius:16px;
+  background:linear-gradient(135deg,rgba(250,204,21,.16),rgba(245,158,11,.10));
+  border:1.4px solid rgba(245,158,11,.35);
+  box-shadow:0 8px 20px rgba(245,158,11,.14);
+  cursor:pointer;
+  text-align:right;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.occ-day:active{transform:scale(.987);box-shadow:0 4px 12px rgba(245,158,11,.18)}
+.occ-day.hidden{display:none}
+
+.occ-day-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.occ-day-ico{font-size:14px;line-height:1}
+.occ-day-lbl{
+  font-size:9.5px;font-weight:900;letter-spacing:.2px;
+  color:#92400E;background:rgba(255,255,255,.72);
+  padding:2px 8px;border-radius:999px;
+}
+.occ-day-title{
+  font-size:13.5px;font-weight:900;color:#78350F;line-height:1.7;
+}
+.occ-day-title.red{color:#9F1239}
+.occ-day-more{font-size:10px;font-weight:800;color:#B45309;margin-top:2px}
+.occ-day-sub{font-size:9.5px;font-weight:700;color:#A16207;margin-top:4px}
+.occ-day-go{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  font-size:18px;font-weight:900;color:#B45309;opacity:.7;
+}
+
+:root[data-theme="dark"] .occ-day{
+  background:linear-gradient(135deg,#2A2415,#241F12);
+  border-color:#5B4A22;
+  box-shadow:0 8px 20px rgba(0,0,0,.35);
+}
+:root[data-theme="dark"] .occ-day-lbl{background:#3A3218;color:#FCD34D}
+:root[data-theme="dark"] .occ-day-title{color:#FDE68A}
+:root[data-theme="dark"] .occ-day-title.red{color:#FDA4AF}
+:root[data-theme="dark"] .occ-day-more{color:#FBBF24}
+:root[data-theme="dark"] .occ-day-sub{color:#D6C08A}
+:root[data-theme="dark"] .occ-day-go{color:#FCD34D}
