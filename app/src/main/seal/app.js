@@ -1100,7 +1100,8 @@ function dueItems() {
 }
 
 function bucketOf(days) {
-  if (days <= 0) return 'today';
+  if (days < 0) return null;
+  if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
   if (days <= 3) return 'd23';
   if (days <= 5) return 'd45';
@@ -5704,7 +5705,7 @@ function renderRings() {
   if (rings) rings.classList.toggle('hide', total === 0);
 }
 
-function ringRow(label, cls) {
+function ringRow(label, cls, count) {
   const wrap = el('button', 'ring ' + cls);
   wrap.type = 'button';
 
@@ -5712,11 +5713,16 @@ function ringRow(label, cls) {
   const hole = el('span', 'ring-hole');
   circle.appendChild(hole);
 
+  if (typeof count === 'number') {
+    const cnt = el('span', 'ring-count', count > 0 ? fa(count) : '');
+    circle.appendChild(cnt);
+  }
+
   const lbl = el('span', 'ring-label', label);
 
   wrap.append(circle, lbl);
 
-  return { wrap: wrap, circle: circle, lbl: lbl };
+  return { wrap: wrap, circle: circle, lbl: lbl, count: count };
 }
 
 function buildRings() {
@@ -12606,20 +12612,15 @@ function ringEvents() {
     }
   });
 
-  (S.d.tx || []).forEach(function (x) {
-    out.push({
-      kind: 'tx', title: x.cat || 'تراکنش', j: jdnOf(x), ref: x,
-      amount: x.amount, sub: (x.type === 'income' ? 'درآمد' : 'هزینه')
-    });
-  });
-
   out.forEach(function (e) { e.days = e.j - t; });
 
   return out.sort(function (a, b) { return a.j - b.j; });
 }
 
 function ringBucketOf(days) {
-  if (days <= 0) return 'today';
+  /* کارهای گذشته در دایره‌ها نمی‌آیند (فقط در فهرست «گذشته») */
+  if (days < 0) return null;
+  if (days === 0) return 'today';
   if (days === 1) return 'tomorrow';
   if (days <= 3) return 'd23';
   if (days <= 5) return 'd45';
@@ -12701,7 +12702,7 @@ function buildRings() {
 
   defs.forEach(function (d) {
     var bucket = d[0];
-    var r = ringRow(d[1], bucket);
+    var r = ringRow(d[1], bucket, counts[bucket] || 0);
 
     if (!counts[bucket]) r.wrap.classList.add('is-empty');
 
@@ -12726,7 +12727,7 @@ function openRing(bucket) {
     sub = fa(list.length) + ' مورد';
   } else {
     list = all.filter(function (x) { return ringBucketOf(x.days) === bucket; });
-    title = bucket === 'today' ? 'رویدادهای امروز و گذشته'
+    title = bucket === 'today' ? 'رویدادهای امروز'
       : bucket === 'tomorrow' ? 'رویدادهای فردا'
       : bucket === 'd23' ? '۲ تا ۳ روز آینده'
       : '۴ تا ۵ روز آینده';
