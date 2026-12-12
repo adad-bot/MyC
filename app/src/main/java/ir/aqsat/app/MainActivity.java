@@ -53,6 +53,14 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+
+        /* قفل دائمی پس از ۵ فروردین ۱۴۰۶ — پیش از هر چیز */
+        try {
+            if (LicenseGuard.isLocked(this)) {
+                showLockScreen();
+                return;
+            }
+        } catch (Throwable t) { }
         /* رنگ پیش‌فرض نوارهای سیستم پیش از آماده شدن صفحه */
         try {
             getWindow().setNavigationBarColor(android.graphics.Color.parseColor("#4f46e5"));
@@ -2089,6 +2097,17 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        try {
+            if (web != null && LicenseGuard.isLocked(this)) {
+                showLockScreen();
+                return;
+            }
+        } catch (Throwable t) { }
+    }
+
+    @Override
     protected void onDestroy() {
         if (web != null) {
             web.destroy();
@@ -2096,4 +2115,149 @@ public class MainActivity extends Activity {
         }
         super.onDestroy();
     }
+    /* ---------- صفحهٔ قفل پایان اعتبار ---------- */
+    private boolean lockShown = false;
+
+    private void showLockScreen() {
+        if (lockShown) return;
+        lockShown = true;
+
+        try {
+            if (web != null) {
+                web.stopLoading();
+                web.destroy();
+                web = null;
+            }
+        } catch (Throwable t) { }
+
+        try {
+            setContentView(buildLockView());
+        } catch (Throwable t) { }
+
+        try {
+            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#4f46e5"));
+            getWindow().setNavigationBarColor(android.graphics.Color.parseColor("#4f46e5"));
+        } catch (Throwable t) { }
+    }
+
+    private android.view.View buildLockView() {
+        float d = getResources().getDisplayMetrics().density;
+
+        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setGravity(android.view.Gravity.CENTER);
+        root.setPadding((int) (26 * d), (int) (26 * d), (int) (26 * d), (int) (26 * d));
+
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{android.graphics.Color.parseColor("#F3F4FA"),
+                          android.graphics.Color.parseColor("#E9ECF6")});
+        root.setBackground(bg);
+
+        android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+        card.setOrientation(android.widget.LinearLayout.VERTICAL);
+        card.setGravity(android.view.Gravity.CENTER);
+        card.setPadding((int) (22 * d), (int) (26 * d), (int) (22 * d), (int) (22 * d));
+
+        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+        cardBg.setColor(android.graphics.Color.WHITE);
+        cardBg.setCornerRadius(26 * d);
+        cardBg.setStroke((int) d, android.graphics.Color.parseColor("#E2E6F2"));
+        card.setBackground(cardBg);
+        card.setElevation(10 * d);
+
+        android.widget.TextView icon = new android.widget.TextView(this);
+        icon.setText("🔒");
+        icon.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 40);
+        icon.setGravity(android.view.Gravity.CENTER);
+        card.addView(icon);
+
+        android.widget.TextView title = new android.widget.TextView(this);
+        title.setText("اعتبار این نسخه به پایان رسیده است");
+        title.setTextColor(android.graphics.Color.parseColor("#141B2E"));
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17);
+        title.setGravity(android.view.Gravity.CENTER);
+        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        android.widget.LinearLayout.LayoutParams tp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        tp.topMargin = (int) (14 * d);
+        card.addView(title, tp);
+
+        android.widget.TextView msg = new android.widget.TextView(this);
+        msg.setText("برای تمدید نرم‌افزار اقدام کنید");
+        msg.setTextColor(android.graphics.Color.parseColor("#4F46E5"));
+        msg.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+        msg.setGravity(android.view.Gravity.CENTER);
+        msg.setTypeface(msg.getTypeface(), android.graphics.Typeface.BOLD);
+        android.widget.LinearLayout.LayoutParams mp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        mp.topMargin = (int) (8 * d);
+        card.addView(msg, mp);
+
+        android.widget.TextView sub = new android.widget.TextView(this);
+        sub.setText("این نسخه از تاریخ ۵ فروردین ۱۴۰۶ غیرفعال شده است.");
+        sub.setTextColor(android.graphics.Color.parseColor("#6B7590"));
+        sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        sub.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams sp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        sp.topMargin = (int) (10 * d);
+        card.addView(sub, sp);
+
+        android.widget.TextView mail = new android.widget.TextView(this);
+        mail.setText("Karaneh.SecTech@mail.ir");
+        mail.setTextColor(android.graphics.Color.parseColor("#4F46E5"));
+        mail.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        mail.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = (int) (14 * d);
+        card.addView(mail, lp);
+
+        android.widget.Button btn = new android.widget.Button(this);
+        btn.setText("ارسال درخواست تمدید");
+        btn.setAllCaps(false);
+        btn.setTextColor(android.graphics.Color.WHITE);
+        btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        btn.setTypeface(btn.getTypeface(), android.graphics.Typeface.BOLD);
+        android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{android.graphics.Color.parseColor("#4F46E5"),
+                          android.graphics.Color.parseColor("#6D28D9")});
+        btnBg.setCornerRadius(14 * d);
+        btn.setBackground(btnBg);
+        btn.setPadding((int) (18 * d), (int) (12 * d), (int) (18 * d), (int) (12 * d));
+        android.widget.LinearLayout.LayoutParams bp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = (int) (18 * d);
+        btn.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override
+            public void onClick(android.view.View v) {
+                try {
+                    android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SENDTO);
+                    i.setData(android.net.Uri.parse("mailto:Karaneh.SecTech@mail.ir"));
+                    i.putExtra(android.content.Intent.EXTRA_SUBJECT, "درخواست تمدید MyC");
+                    startActivity(i);
+                } catch (Throwable t) { }
+            }
+        });
+        card.addView(btn, bp);
+
+        root.addView(card, new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        return root;
+    }
+
 }
