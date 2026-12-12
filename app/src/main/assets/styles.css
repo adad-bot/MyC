@@ -5070,7 +5070,7 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
   background:color-mix(in srgb,var(--brand) 6%,#fff);
   border:1px dashed color-mix(in srgb,var(--brand) 24%,transparent);
   font-size:11px;font-weight:800;color:var(--brand);text-align:center;
-  word-break:break-all;
+  word-break:normal;overflow-wrap:break-word;
 }
 
 /* چاپ یادداشت: فقط صفحات یادداشت دیده شوند */
@@ -5658,13 +5658,13 @@ body:has(#editor:not(.hide)) #app > .wrap{visibility:hidden !important}
 }
 .bk-row{display:flex;justify-content:space-between;gap:10px;font-size:12px}
 .bk-row span{color:var(--muted);font-weight:700}
-.bk-row b{color:var(--ink);font-weight:900;word-break:break-all}
+.bk-row b{color:var(--ink);font-weight:900;word-break:normal;overflow-wrap:break-word}
 .bk-path{
   margin:6px 0 4px;padding:10px 12px;border-radius:12px;
   background:color-mix(in srgb,var(--brand) 8%,#fff);
   border:1px dashed color-mix(in srgb,var(--brand) 30%,transparent);
   font-size:11px;font-weight:800;color:var(--brand);
-  text-align:center;word-break:break-all;
+  text-align:center;word-break:normal;overflow-wrap:break-word;
 }
 
 /* ================= تگ‌های شناور یادآور ================= */
@@ -6471,7 +6471,7 @@ label{
   border:1px dashed color-mix(in srgb,var(--brand) 30%,transparent);
 }
 .nx-file span{font-size:10.5px;font-weight:800;color:var(--muted);flex:0 0 auto}
-.nx-file b{font-size:10.5px;font-weight:900;color:var(--brand);word-break:break-all;text-align:left}
+.nx-file b{font-size:10.5px;font-weight:900;color:var(--brand);word-break:normal;overflow-wrap:break-word;text-align:left}
 
 .nx-tip{
   display:flex;align-items:center;gap:8px;
@@ -6521,7 +6521,7 @@ label{
 .lic-body .bk-row b{
   max-width:66% !important;
   white-space:normal !important;
-  word-break:break-all;
+  word-break:normal;overflow-wrap:break-word;
   text-overflow:clip !important;
   overflow:visible !important;
   font-size:10.5px;
