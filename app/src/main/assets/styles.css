@@ -7955,3 +7955,52 @@ select option{text-align:center}
   color:#a5b4fc;
 }
 :root[data-theme="dark"] .rem-list-dlg .rl-seg{background:#1a2230;border-color:#2c3a52}
+
+/* =========================================================
+   صفحهٔ قفل — چیدمان امن (بدون همپوشانی)
+   ========================================================= */
+.lock{
+  justify-content:flex-start !important;
+  overflow-y:auto !important;
+  -webkit-overflow-scrolling:touch;
+  padding:calc(16px + env(safe-area-inset-top)) 22px calc(12px + env(safe-area-inset-bottom)) !important;
+  gap:10px !important;
+}
+.lock > *{flex:0 0 auto}
+
+.lock .badge{margin-top:min(6vh, 44px)}
+.lock h2{margin-top:2px !important}
+.lock .err{
+  min-height:22px;display:flex;align-items:center;justify-content:center;
+  padding:0 6px;
+}
+.lock #forgotBtn{margin-top:-2px}
+.lock .fp-btn{margin-top:2px}
+
+.lock-foot{
+  margin-top:auto !important;
+  width:100%;
+  padding:12px 0 4px !important;
+  border-top:0;
+}
+.lock-brand-text{font-size:10.5px;opacity:.75}
+
+/* صفحه‌های کوتاه: فشرده‌تر تا همه‌چیز جا شود */
+@media (max-height:760px){
+  .lock{padding-top:calc(10px + env(safe-area-inset-top)) !important;gap:8px !important}
+  .lock .badge{width:62px;height:62px;border-radius:20px;margin-top:2px}
+  .lock h2{font-size:16px}
+  .dots{margin:6px 0 2px}
+  .pad-grid{gap:9px}
+  .pad-grid button{height:52px;border-radius:16px;font-size:20px}
+  .lock .err{min-height:18px;font-size:11.5px}
+  .lock .ghost{font-size:11.5px}
+  .fp-btn{font-size:11px}
+}
+@media (max-height:640px){
+  .lock h2{font-size:15px}
+  .lock p{font-size:11px}
+  .pad-grid button{height:46px}
+  .dots i{width:11px;height:11px}
+  .lock-foot{padding:6px 0 2px !important}
+}
