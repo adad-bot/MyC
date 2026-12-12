@@ -8004,3 +8004,24 @@ select option{text-align:center}
   .dots i{width:11px;height:11px}
   .lock-foot{padding:6px 0 2px !important}
 }
+
+
+/* ---------- «به حروف» بدون بریدگی و شکستن کلمه ---------- */
+.bk-row{align-items:flex-start !important}
+.bk-row b{
+  max-width:64% !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  word-break:normal !important;
+  overflow-wrap:break-word !important;
+  line-height:1.8;
+  text-align:left;
+}
+.money-words{
+  word-break:normal !important;
+  overflow-wrap:break-word !important;
+  line-height:1.95;
+  text-align:right;
+}
+.bk-path{word-break:normal !important;overflow-wrap:break-word !important}
