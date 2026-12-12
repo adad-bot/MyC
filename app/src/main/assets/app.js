@@ -2269,9 +2269,32 @@ function normDigits(v) {
     .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660));
 }
 
+/* آیا متن، الگوی تاریخ است؟ ستاره یعنی هر مقدار */
+function isDatePattern(q) {
+  const t = normDigits(String(q || '')).trim();
+  if (t.indexOf('/') < 0) return false;
+  return /^[0-9*]+\/[0-9*]+\/[0-9*]+$/.test(t);
+}
+
+/* تطبیق تاریخ با الگوی جزئی (ستاره = هر مقدار) */
+function datePatternMatch(pat, value) {
+  const pp = normDigits(String(pat || '')).split('/');
+  if (pp.length !== 3) return false;
+
+  const m = normDigits(String(value || '')).match(/([0-9]{2,4})\/([0-9]{1,2})\/([0-9]{1,2})/);
+  if (!m) return false;
+
+  const vy = Number(m[1]), vm = Number(m[2]), vd = Number(m[3]);
+  const ok = (x, v) => (x === '*' || x === '' || Number(x) === v);
+
+  return ok(pp[0], vy) && ok(pp[1], vm) && ok(pp[2], vd);
+}
+
 function qMatch(q, values) {
   const nq = normDigits(q).toLowerCase().replace(/\s+/g, ' ').trim();
   if (!nq) return true;
+
+  if (isDatePattern(nq)) return values.some(v => datePatternMatch(nq, v));
 
   const parts = nq.split(' ');
   return values.some(v => {
@@ -4324,15 +4347,35 @@ var SEARCH_CTX = null;
 var DATE_PANEL_OPEN = false;
 
 /* متن پرس‌وجوی تاریخ از سه گزینش‌گر: ۱۴۰۴/۵/۱۲ */
-function dateQueryText() {
+function dateParts() {
   const y = $('dsY'), m = $('dsM'), d = $('dsD');
-  if (!y || !y.value) return '';
+  return {
+    y: (y && y.value) ? String(Number(y.value)) : '',
+    m: (m && m.value) ? String(Number(m.value)) : '',
+    d: (d && d.value) ? String(Number(d.value)) : ''
+  };
+}
 
-  const parts = [String(y.value)];
-  if (m && m.value) parts.push(String(Number(m.value)));
-  if (m && m.value && d && d.value) parts.push(String(Number(d.value)));
+function dateQueryText() {
+  const p = dateParts();
+  if (!p.y && !p.m && !p.d) return "";
 
-  return parts.join('/');
+  const mm = p.m || "*";
+  const dd = p.d || "*";
+
+  return (p.y || "*") + "/" + mm + "/" + dd;
+}
+
+function datePatternLabel() {
+  const p = dateParts();
+  if (!p.y && !p.m && !p.d) return "";
+
+  const out = [];
+  out.push(p.y ? fa(p.y) : 'هر سال');
+  out.push(p.m ? MONTHS[Number(p.m) - 1] : 'هر ماه');
+  if (p.d) out.push(fa(p.d));
+
+  return out.join(' / ');
 }
 
 /* برچسب چیپ تاریخ + وضعیت رنگی آن */
@@ -4343,8 +4386,8 @@ function updateDateChip(fallback) {
 
   const q = dateQueryText() || String(fallback || '');
 
-  if (q) {
-    lbl.textContent = fa(q);
+  if (q || datePatternLabel()) {
+    lbl.textContent = datePatternLabel() || fa(q);
     if (chip) chip.classList.add('on');
   } else {
     lbl.textContent = 'انتخاب تاریخ';
@@ -4424,7 +4467,7 @@ function useSearch(key, placeholder, onChange, fields) {
     chq: S.chqQuery, tx: S.txQuery, acc: S.accQuery, loan: S.loanQuery, rems: S.remQuery
   }[key] || '';
 
-  const disp = isDate ? fa(cur) : cur;
+  const disp = isDate ? (datePatternLabel() || fa(cur)) : cur;
   if (inp.value !== disp) inp.value = disp;
 
   if (isDate) updateDateChip(cur);
@@ -4837,11 +4880,11 @@ function buildDateSearch() {
   const now = todayJalali().jy;
 
   y.textContent = '';
-  y.add(new Option('سال', ''));
-  for (let i = now; i >= now - 10; i--) y.add(new Option(fa(i), String(i)));
+  y.add(new Option('سال: همه', ''));
+  for (let i = now + 1; i >= now - 30; i--) y.add(new Option(fa(i), String(i)));
 
   m.textContent = '';
-  m.add(new Option('ماه', ''));
+  m.add(new Option('ماه: همه', ''));
   MONTHS.forEach((n, i) => m.add(new Option(n, String(i + 1))));
 
   const fill = () => {
@@ -4849,7 +4892,7 @@ function buildDateSearch() {
     const mv = Number(m.value || 0);
 
     d.textContent = '';
-    d.add(new Option('روز', ''));
+    d.add(new Option('روز: همه', ''));
 
     const len = (yv && mv) ? monthLen(yv, mv) : 31;
     for (let i = 1; i <= len; i++) d.add(new Option(fa(i), String(i)));
@@ -4880,7 +4923,7 @@ function applyDateSearch() {
   const q = dateQueryText();
   const inp = $('searchInput');
 
-  if (inp) inp.value = q ? fa(q) : '';
+  if (inp) inp.value = q ? (datePatternLabel() || fa(q)) : '';
 
   updateDateChip('');
   syncSearchClear();
@@ -4888,7 +4931,7 @@ function applyDateSearch() {
   SEARCH_CTX.onChange(q);
 
   /* تاریخ کامل شد؟ پنل را ببند تا جای بیشتری باز شود */
-  if (q && q.split('/').length === 3) openDatePanel(false);
+  if (q && q.indexOf('*') < 0) openDatePanel(false);
 }
 
 /* ---------- رنگ نوار سیستم (دکمه‌های پایین) ---------- */
