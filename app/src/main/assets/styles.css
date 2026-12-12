@@ -435,17 +435,6 @@ legend{font-size:12px;color:var(--muted);font-weight:600;padding:0;margin-bottom
   overflow:hidden;
 }
 .dc-circle:active{transform:scale(.97)}
-.dc-day{position:relative;z-index:3;font-size:41px;font-weight:800;color:#1f2437;line-height:1;margin-top:14px;margin-inline-end:26px}
-.dc-deco{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.95}
-
-.dc-occ-wrap{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;justify-content:center}
-.dc-occ{font-size:11px;background:rgba(255,255,255,.65);padding:3px 10px;border-radius:8px;font-weight:700}
-
-.dc-week{display:flex;gap:4px;margin-top:12px}
-.dc-week button{
-  flex:1;border:none;background:rgba(255,255,255,.45);border-radius:11px;padding:5px 0;
-  font:inherit;cursor:pointer;color:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;
-}
 .dc-week .wn{font-size:9px;opacity:.75}
 .dc-week .wd{font-size:12.5px;font-weight:700}
 .dc-week button.on{background:#fff;box-shadow:0 4px 10px rgba(15,23,42,.15)}
@@ -705,17 +694,6 @@ button:active, .cal-cell:active, .dc-circle:active,
 .dc-gmonth{font-size:10.5px;opacity:.62;margin-top:1px;direction:ltr;text-align:right}
 .dc-h{position:absolute;top:14px;z-index:2;font-size:10px;font-weight:700;opacity:.55}
 .dc-g{position:absolute;bottom:14px;z-index:2;font-size:10px;font-weight:700;opacity:.55;direction:ltr}
-.dc-day{margin:8px 0}
-
-/* جای فیزیکی دکمه‌های شناور: خانه راست، بازگشت چپ */
-#fnHome{inset-inline-end:auto;left:auto;right:14px}
-#fnBack{inset-inline-start:auto;right:auto;left:14px}
-
-/* روزهای هفتهٔ تقویم: کامل و خوانا، هم‌تراز با ستون‌ها */
-.cal-week{
-  font-size:8.5px;font-weight:700;color:var(--muted);
-  gap:3px;margin-bottom:6px;letter-spacing:-.2px;
-}
 .cal-week > div{white-space:nowrap;text-align:center;overflow:visible}
 .cal-grid{gap:3px}
 
@@ -733,22 +711,6 @@ button:active, .cal-cell:active, .dc-circle:active,
 .cal-cell.today .cg,.cal-cell.today .ch{color:var(--brand)}
 
 /* عدد شمسی در کارت خانه: فقط همان، درشت */
-.dc-day{font-size:46px}
-
-/* درشت‌ترکردن اعداد تقویم */
-.cal-grid{grid-auto-rows:58px}
-.cal-cell{height:58px}
-.cal-cell .cd{font-size:17.5px}
-.cal-cell .cg{font-size:8.5px}
-.cal-cell .ch{font-size:10.5px}
-.cal-sub{font-size:10px}
-
-/* ویرایشگر یادداشت: لمس پایدار و جابه‌جایی */
-.ed-wrap{overscroll-behavior:contain}
-#edCanvas{
-  touch-action:none;-webkit-user-select:none;user-select:none;
-  -webkit-touch-callout:none;pointer-events:auto;
-}
 .ed-tools .tl[data-tool="pan"]{font-size:15px}
 
 /* برچسب تغییر ماه در تقویم */
@@ -875,10 +837,6 @@ button:active, .cal-cell:active, .dc-circle:active,
 .ico svg{width:18px;height:18px}
 
 /* سال داخل دایرهٔ روز */
-.dc-y{
-  position:absolute;bottom:10px;z-index:2;font-size:9.5px;font-weight:700;
-  opacity:.6;letter-spacing:.5px;
-}
 .dc-gmonth{font-size:12px;opacity:.75;font-weight:700}
 .dc-month{font-size:19px}
 
@@ -926,34 +884,6 @@ button:active, .cal-cell:active, .dc-circle:active,
 .dc-weekday{font-size:14px;font-weight:800;margin-bottom:2px}
 .dc-hijri{font-size:12px;font-weight:700;opacity:.75}
 .dc-gmonth{font-size:12px;font-weight:700;opacity:.75}
-.dc-y{font-size:11px;font-weight:800;opacity:.72}
-.dc-right{text-align:right}
-
-/* سرصفحهٔ وسط کارت تاریخ */
-.dc-head{text-align:center;margin-bottom:2px}
-.dc-head .dc-month{font-size:22px;font-weight:800;line-height:1.25}
-.dc-head .dc-gmonth{font-size:12.5px;font-weight:700;opacity:.72;margin-top:1px}
-.dc-right{text-align:right;padding-inline-start:6px}
-.dc-left{text-align:left;padding-inline-end:6px}
-.dc-weekday{font-size:14px;font-weight:800}
-.dc-hijri{font-size:12px;font-weight:700;opacity:.78}
-
-.dc-head .dc-gmonth{direction:ltr;text-align:center !important;width:100%}
-.dc-head{display:flex;flex-direction:column;align-items:center}
-
-/* آبان دقیقاً وسط November، هر دو در ستون راست */
-.dc-head{display:none}
-.dc-right{display:flex;flex-direction:column;align-items:center;text-align:center;padding-inline-start:0}
-.dc-right .dc-month{font-size:21px;font-weight:800;line-height:1.2;text-align:center}
-.dc-right .dc-gmonth{font-size:11.5px;font-weight:700;opacity:.75;direction:ltr;text-align:center;margin-top:1px}
-.dc-left{text-align:center;padding-inline-end:0}
-
-/* ===== لوگوی SVG در سربرگ و صفحهٔ قفل ===== */
-.logo,.badge{
-  display:grid;place-items:center;overflow:hidden;
-  background:linear-gradient(135deg,#5a4ff0,#8b5cf6);
-  color:#fff;
-}
 .logo{width:42px;height:42px;border-radius:13px;box-shadow:0 6px 14px rgba(91,91,214,.28)}
 .logo svg{width:26px;height:26px}
 .lock .badge{width:74px;height:74px;border-radius:22px}
@@ -993,44 +923,6 @@ button:active, .cal-cell:active, .dc-circle:active,
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 
 /* سال داخل دایره: درشت و بولد */
-.dc-y{font-size:13.5px !important;font-weight:900;opacity:.9;letter-spacing:.4px}
-
-/* ---------- نمودار خطی و دایره‌ای ---------- */
-.chartbox{padding:8px 10px 4px;margin-bottom:4px}
-.linechart{width:100%;height:auto;display:block}
-.linechart .gridline{stroke:var(--line);stroke-width:.6;opacity:.7}
-.linechart .axlabel{font-size:8px;fill:var(--muted);font-family:inherit}
-.linechart .spark{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.linechart .spark.in{stroke:var(--green)}
-.linechart .spark.out{stroke:var(--red)}
-.linechart .dot.in{fill:var(--green)}
-.linechart .dot.out{fill:var(--red)}
-
-.donutwrap{display:flex;align-items:center;gap:12px}
-.donut{width:132px;height:132px;flex:0 0 132px}
-.donut-bg{fill:none;stroke:var(--soft);stroke-width:16}
-.donut-arc{fill:none;stroke-width:16;stroke-linecap:butt}
-.donut-legend{flex:1;display:flex;flex-direction:column;gap:5px}
-.dleg-row{display:flex;align-items:center;gap:6px;font-size:11px}
-.dleg-dot{width:9px;height:9px;border-radius:3px;display:block;flex:0 0 9px}
-.dleg-name{color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dleg-val{font-weight:700;color:var(--ink)}
-
-/* خط مقایسه (دورهٔ قبل) */
-.linechart .spark.prev{stroke-width:1.8;opacity:.75}
-.legend .lg-prev{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px}
-.legend .lg-prev::before{content:'';display:block;width:16px;height:0;border-top:2px dashed var(--muted)}
-.rep-head select:disabled{opacity:.45}
-
-/* فلش‌های ضخیم و رنگی طلب/بدهی */
-.ico.arrow{
-  font-size:22px;
-  font-weight:900;
-  -webkit-text-stroke:2.4px currentColor;
-  line-height:1;
-  display:grid;
-  place-items:center;
-}
 .ico.arrow.green{color:var(--green);background:rgba(16,185,129,.14);border-radius:12px}
 .ico.arrow.red{color:var(--red);background:rgba(239,68,68,.13);border-radius:12px}
 
@@ -1106,12 +998,6 @@ label .req{color:var(--red);font-weight:800;margin-inline-start:3px}
 input,textarea,select{-webkit-user-select:text;user-select:text}
 
 /* سال در دایره: درشت‌تر ولی جاش */
-.dc-y{font-size:15px !important;font-weight:900}
-
-/* اعداد قمری/میلادی زیر ماه‌ها در کارت تاریخ */
-.dc-subnum{
-  font-size:15px;font-weight:900;line-height:1.4;text-align:center;
-}
 .dc-subnum.latin{font-family:'Segoe UI',Tahoma,sans-serif;direction:ltr}
 .dc-subnum.arab{font-family:'Noto Naskh Arabic','Traditional Arabic',serif}
 
@@ -1267,17 +1153,6 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .item .amt{font-size:12.5px}
 
 /* ===== کارت تاریخ: سال پایین‌تر و درشت‌تر، عدد قمری درشت ===== */
-.dc-y{bottom:6px !important;font-size:16px !important;font-weight:900}
-.dc-subnum.arab{font-size:16px !important;font-weight:900}
-.dc-subnum.latin{font-size:16px !important;font-weight:900}
-
-/* ===== سرصفحهٔ تقویم: باکس هم‌رنگ فصل ===== */
-.cal-head #calTitle{
-  background:linear-gradient(135deg,var(--brand),var(--brand2));
-  color:#fff;padding:6px 18px;border-radius:14px;
-  font-weight:900;font-size:15px;
-  box-shadow:0 6px 14px rgba(0,0,0,.12);
-}
 .cal-head button{
   width:44px;height:44px;border-radius:14px;font-size:24px;font-weight:900;
 }
@@ -1522,12 +1397,6 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 .sortbtn{font-size:13.5px;font-weight:800;padding:8px 14px}
 
 /* ===== سال ۱۴۰۵ روی دایره: در تیره و روشن خوانا ===== */
-.dc-y{
-  color:#3b2a0e !important;
-  -webkit-text-fill-color:#3b2a0e !important;
-  opacity:1 !important;
-  text-shadow:0 1px 0 rgba(255,255,255,.5);
-}
 :root[data-theme="dark"] .dc-y{
   color:#3b2a0e !important;
   -webkit-text-fill-color:#3b2a0e !important;
@@ -8261,4 +8130,41 @@ select option{text-align:center}
     rgba(196,181,253,.5) 352deg,
     rgba(255,255,255,0) 360deg
   ) !important;
+}
+
+
+/* =========================================================
+   نمای پویای تقویم — گزینهٔ تنظیمات + حالت ساده
+   ========================================================= */
+.dyn-cal-row{margin:8px 0 4px !important}
+.dyn-cal-hint{
+  font-size:10px;font-weight:700;color:var(--muted);
+  line-height:1.8;margin:0 2px 10px;text-align:right;
+}
+:root[data-theme="dark"] .dyn-cal-hint{color:#A7B6CC}
+
+/* حالت ساده و ثابت: عدد در مرکز، سال پایین */
+.dc-circle.dc-static{
+  display:grid !important;
+  place-items:center !important;
+  grid-auto-flow:row !important;
+  gap:2px !important;
+  overflow:hidden !important;
+}
+.dc-static .dc-day{
+  position:static !important;
+  margin:0 !important;
+  font-size:41px !important;
+  font-weight:800 !important;
+  line-height:1 !important;
+  animation:none !important;
+  text-shadow:none !important;
+}
+.dc-static .dc-y{
+  position:static !important;
+  margin:0 !important;
+  font-size:13px !important;
+  font-weight:800 !important;
+  opacity:.72 !important;
+  animation:none !important;
 }

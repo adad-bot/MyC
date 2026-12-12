@@ -3616,15 +3616,26 @@ function buildDateHeader(jdn) {
   right.appendChild(el('div', 'dc-subnum latin', String(g.gd)));
 
   const circle = el('div', 'dc-circle');
-  var __sky = "";
-  try { __sky = skyIconHtml(); } catch (e) { __sky = ''; }
-  var __cloud = '';
-  try { __cloud = skyCloudHtml(); } catch (e) { __cloud = ''; }
+  var __dyn = dynamicCalOn();
 
-  circle.innerHTML = (__sky || DECOR[season]) + __cloud +
-    '<span class="dc-day">' + fa(j.jd) + '</span>' +
-    branchBirdHtml() +
-    '<span class="dc-y">' + fa(j.jy) + '</span>';
+  if (__dyn) {
+    circle.classList.add('dc-dyn');
+    var __sky = "";
+    try { __sky = skyIconHtml(); } catch (e) { __sky = ''; }
+    var __cloud = '';
+    try { __cloud = skyCloudHtml(); } catch (e) { __cloud = ''; }
+
+    circle.innerHTML = (__sky || DECOR[season]) + __cloud +
+      '<span class="dc-day">' + fa(j.jd) + '</span>' +
+      branchBirdHtml() +
+      '<span class="dc-y">' + fa(j.jy) + '</span>';
+  } else {
+    /* نمای ساده و ثابت */
+    circle.classList.add('dc-static');
+    circle.innerHTML =
+      '<span class="dc-day">' + fa(j.jd) + '</span>' +
+      '<span class="dc-y">' + fa(j.jy) + '</span>';
+  }
 
   const left = el('div', 'dc-left');
   left.appendChild(el('div', 'dc-weekday', wLabel(jdn)));
@@ -18952,6 +18963,24 @@ try {
 var __mycWeatherFX = null;
 
 /* ================= افکت آب‌وهوا: تنظیمات + رندر ================= */
+/* تنظیم «نمای پویای تقویم» */
+function dynamicCalOn() {
+  try {
+    var st = S.d.settings;
+    if (typeof st.dynamicCal === 'undefined') { st.dynamicCal = true; try { save(); } catch (e) { } }
+    return st.dynamicCal !== false;
+  } catch (e) { return true; }
+}
+
+function setDynamicCal(on) {
+  try {
+    S.d.settings.dynamicCal = !!on;
+    try { save(); } catch (e) { }
+    try { render(); } catch (e) { }
+  } catch (e) { }
+}
+
+
 function mycWeatherCfg() {
   var DEF = {
     enabled: true,
@@ -19537,6 +19566,30 @@ function mycConfirm(message, onYes, onNo, opts) {
   } catch (e) { }
 })();
 
+/* ---------- گزینهٔ «نمای پویای تقویم» ---------- */
+(function () {
+  try {
+    if (window.__mycDynCal) return;
+    window.__mycDynCal = true;
+
+    function bind() {
+      var el2 = document.getElementById('dynamicCalChk');
+      if (!el2 || el2.dataset.bound === '1') return;
+      el2.dataset.bound = '1';
+
+      try { el2.checked = dynamicCalOn(); } catch (e) { }
+
+      el2.addEventListener('change', function () {
+        try { setDynamicCal(el2.checked); } catch (e) { }
+      });
+    }
+
+    bind();
+    setTimeout(bind, 800);
+    setInterval(bind, 2000);
+  } catch (e) { }
+})();
+
 /* ================= ناوبری با استک (بازگشت هوشمند) ================= */
 var __mycNavStack = [];
 var __mycNavLast = null;
@@ -19831,7 +19884,7 @@ window.onAndroidBack = function () {
 window.mycBack = __mycBack;
 
 /* تازه‌سازی آفتاب/ماه هر دقیقه */
-setInterval(function () { try { if (S && S.tab === 'home') refreshSkyIcon(); } catch (e) { } }, 60000);
+setInterval(function () { try { if (S && S.tab === 'home' && dynamicCalOn()) refreshSkyIcon(); } catch (e) { } }, 60000);
 
 
 /* ثبت snapshot قبل از هر رندر */
