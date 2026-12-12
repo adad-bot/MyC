@@ -136,7 +136,7 @@
   /* ---------------- یادآورهای فعال ---------------- */
   function activeReminders() {
     try {
-      var list = (S.d.reminders || []).slice();
+      var list = (S.d.reminders || []).filter(function (r) { return r && r.tagOn === true; });
 
       list.sort(function (a, b) {
         try { return window.jdnOf(a) - window.jdnOf(b); } catch (e) { return 0; }

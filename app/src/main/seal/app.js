@@ -1254,11 +1254,8 @@ function openRem(r) {
   remIcon = (r && r.icon) || '⏰';
 
   try {
-    var _on = !!(r && r.iconOn);
     var _cb = $('remIcoOn');
-    if (_cb) _cb.checked = _on;
-    var _row = $('remIcoRow');
-    if (_row) _row.classList.toggle('hidden', !_on);
+    if (_cb) _cb.checked = !!(r && r.tagOn === true);
   } catch (e) { }
 
   try { paintRemIcons(); } catch (e) { }
@@ -1291,21 +1288,7 @@ function paintRemIcons() {
 
 $('addRemBtn').addEventListener('click', () => openRem(null));
 
-/* تیک «شکلک روی صفحه»: انتخابگر شکلک باز/بسته می‌شود */
-try {
-  const _icoCb = $('remIcoOn');
-  if (_icoCb) {
-    _icoCb.addEventListener('change', function () {
-      const row = $('remIcoRow');
-      if (row) {
-        row.classList.toggle('hidden', !_icoCb.checked);
-        if (_icoCb.checked) {
-          try { row.scrollIntoView({ block: 'nearest' }); } catch (e) { }
-        }
-      }
-    });
-  }
-} catch (e) { }
+/* تیک «شکلک روی صفحه»: پس از ذخیره، ویرایشگر شکلک باز می‌شود */
 $('remCancel').addEventListener('click', () => $('remDlg').close());
 
 $('remFrm').addEventListener('submit', ev => {
@@ -1321,8 +1304,9 @@ $('remFrm').addEventListener('submit', ev => {
     jm: remDateVal().jm,
     jd: remDateVal().jd,
     daysBefore: parseInt($('remBefore').value, 10) || 0,
+    tagOn: !!($('remIcoOn') && $('remIcoOn').checked),
     iconOn: !!($('remIcoOn') && $('remIcoOn').checked),
-    icon: ($('remIcoOn') && $('remIcoOn').checked) ? (remIcon || '⏰') : '',
+    icon: (remIcon || '⏰'),
     sound: $('remSound').checked
   };
 
@@ -1335,6 +1319,22 @@ $('remFrm').addEventListener('submit', ev => {
 
   save();
   $('remDlg').close();
+
+  /* ویرایشگر شکلک روی صفحه */
+  try {
+    if (rec.tagOn) {
+      var _tid = rec.id;
+      setTimeout(function () {
+        try { if (window.MYC_TAGS && MYC_TAGS.editor) MYC_TAGS.editor(_tid); } catch (e) { }
+      }, 320);
+    } else {
+      var _tg = (S.d.settings && S.d.settings.tags) || {};
+      _tg.hidden = _tg.hidden || {};
+      _tg.hidden[rec.id] = true;
+      save();
+    }
+  } catch (e) { }
+
   renderCal();
   renderDayRem();
   scheduleNotifications();
