@@ -8390,3 +8390,55 @@ select option{text-align:center}
 :root[data-theme="dark"] .chq-done{color:#34D399;background:rgba(16,185,129,.18)}
 :root[data-theme="dark"] .dd-item{background:#1a2230;border-color:#2c3a52}
 :root[data-theme="dark"] .dd-item b{color:#E7EDF6}
+
+
+/* =========================================================
+   دایره‌های سررسید — بدون بریدگی و بدون خفگی
+   ========================================================= */
+.rings .ring{
+  overflow:visible !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:8px !important;
+  padding:16px 6px 12px !important;
+  min-height:118px !important;
+  border-radius:18px !important;
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+  box-shadow:0 4px 12px rgba(16,24,40,.06) !important;
+}
+.rings .ring::after{display:none !important}
+
+/* حلقه: ثابت و کامل، با هالهٔ داخلی */
+.rings .ring-circle{
+  width:58px !important;
+  height:58px !important;
+  max-width:none !important;
+  flex:0 0 58px !important;
+  border-radius:50% !important;
+  background:var(--core) !important;
+  box-shadow:0 0 0 6px var(--halo), 0 6px 14px rgba(16,24,40,.14) !important;
+}
+
+.rings .ring-hole{width:8px !important;height:8px !important;background:#fff !important}
+
+.rings .ring-label{
+  font-size:10px !important;
+  line-height:1.5 !important;
+  min-height:0 !important;
+  white-space:normal !important;
+  color:var(--muted) !important;
+  text-align:center !important;
+  display:block !important;
+}
+
+.rings .ring.is-empty{opacity:.45 !important}
+.rings .ring.is-empty .ring-circle{box-shadow:0 0 0 6px var(--halo) !important}
+
+:root[data-theme="dark"] .rings .ring{background:#151B26 !important;border-color:#2A3648 !important}
+:root[data-theme="dark"] .rings .ring.today   { --core:#C97A78; --halo:rgba(201,122,120,.20); }
+:root[data-theme="dark"] .rings .ring.tomorrow{ --core:#E79AAE; --halo:rgba(231,154,174,.22); }
+:root[data-theme="dark"] .rings .ring.d23     { --core:#E7DC86; --halo:rgba(231,220,134,.22); }
+:root[data-theme="dark"] .rings .ring.d45     { --core:#E8A97E; --halo:rgba(232,169,126,.22); }
