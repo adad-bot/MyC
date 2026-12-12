@@ -74,7 +74,7 @@
   }
 
   function pickLeaf() {
-    var hot = Math.random() < 0.78;
+    var hot = Math.random() < 0.90;
     var pool = hot ? LEAF_HOT : LEAF_IDS.filter(function (x) { return LEAF_HOT.indexOf(x) < 0; });
     var id = pool[Math.floor(Math.random() * pool.length)];
     return LEAF_IMG[id] || null;

@@ -8636,3 +8636,42 @@ select option{text-align:center}
 :root[data-theme="dark"] .occ-day-more{color:#FBBF24}
 :root[data-theme="dark"] .occ-day-sub{color:#D6C08A}
 :root[data-theme="dark"] .occ-day-go{color:#FCD34D}
+
+
+/* =========================================================
+   شاخهٔ کوچک با بلبل — بین عدد روز و سال
+   ========================================================= */
+.dc-branch{
+  position:relative;
+  z-index:3;
+  display:block;
+  width:74px;
+  height:27px;
+  margin:1px auto 2px;
+  pointer-events:none;
+}
+
+/* کمی فاصله برای اینکه عدد و سال پوشیده نشوند */
+.dc-day{margin-bottom:0 !important}
+.dc-y{margin-top:2px !important}
+
+:root[data-theme="dark"] .dc-branch{
+  filter:brightness(1.08) drop-shadow(0 1px 2px rgba(0,0,0,.35));
+}
+
+
+/* شاخه و بلبل: جا شدن بی‌دردسر بین عدد و سال */
+.dc-branch{
+  width:64px !important;
+  height:22px !important;
+  margin:0 auto 4px !important;
+}
+.dc-y{margin-top:4px !important}
+
+/* سایهٔ ابر فقط روی عدد، نه روی شاخه */
+.dc-branch{ text-shadow:none !important; color:inherit !important; }
+
+
+/* اندازهٔ نهایی شاخه و بلبل */
+.dc-branch{width:78px !important;height:28px !important;margin:0 auto 2px !important}
+.dc-y{margin-top:3px !important}

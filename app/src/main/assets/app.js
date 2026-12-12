@@ -3567,6 +3567,42 @@ var old = box.querySelector('.dc-sky');
   } catch (e) { }
 }
 
+/* ---------- شاخهٔ کوچک با بلبل (بین عدد و سال) ---------- */
+function branchBirdHtml() {
+  return '<svg class="dc-branch" viewBox="0 0 120 44" aria-hidden="true">' +
+
+    /* شاخه */
+    '<path d="M2 36 C 26 32, 50 26, 76 20 S 108 11, 118 7" fill="none" stroke="#7C4A21" stroke-width="3.4" stroke-linecap="round"/>' +
+    '<path d="M34 30 C 40 22, 46 18, 54 16" fill="none" stroke="#8B5A2B" stroke-width="2" stroke-linecap="round"/>' +
+
+    /* برگ‌ها */
+    '<ellipse cx="26" cy="26" rx="7.5" ry="3.4" fill="#4CAF6E" transform="rotate(-26 26 26)"/>' +
+    '<ellipse cx="92" cy="14" rx="7" ry="3.2" fill="#3E9B5F" transform="rotate(-16 92 14)"/>' +
+    '<ellipse cx="106" cy="8" rx="6" ry="2.8" fill="#57BC7C" transform="rotate(-10 106 8)"/>' +
+    '<ellipse cx="44" cy="24" rx="6" ry="2.8" fill="#5BC47F" transform="rotate(-30 44 24)"/>' +
+
+    /* گل‌ها */
+    '<g fill="#F9A8D4"><circle cx="60" cy="12" r="3.2"/><circle cx="64.5" cy="9" r="2.8"/><circle cx="56.5" cy="8.5" r="2.5"/><circle cx="61" cy="6" r="2.1"/></g>' +
+    '<circle cx="60.5" cy="9" r="1.3" fill="#FDE68A"/>' +
+    '<g fill="#FBCFE8"><circle cx="80" cy="8" r="2.6"/><circle cx="83" cy="5.5" r="2.2"/><circle cx="77.5" cy="5" r="2"/></g>' +
+    '<circle cx="80" cy="6" r="1.1" fill="#FDE68A"/>' +
+
+    /* بلبل */
+    '<g>' +
+    '  <ellipse cx="70" cy="18" rx="11" ry="9" fill="#F6C544"/>' +
+    '  <ellipse cx="70" cy="22" rx="8" ry="5.6" fill="#E9A93B"/>' +
+    '  <circle cx="78" cy="12" r="6.2" fill="#1F2433"/>' +
+    '  <path d="M78 9 a6 6 0 0 0 -3 10 z" fill="#F6C544"/>' +
+    '  <circle cx="75.5" cy="13" r="2.3" fill="#FFFFFF" opacity=".95"/>' +
+    '  <circle cx="75.5" cy="13" r="1.1" fill="#111827"/>' +
+    '  <path d="M83.6 13 l6 1.3 -5.8 1.6 z" fill="#374151"/>' +
+    '  <path d="M61 15 C 50 13, 45 20, 52 25" fill="none" stroke="#243044" stroke-width="2.8" stroke-linecap="round"/>' +
+    '  <path d="M61 24 l1.2 3.4" stroke="#374151" stroke-width="1.8" stroke-linecap="round"/>' +
+    '  <path d="M68 25 l.6 3.4" stroke="#374151" stroke-width="1.8" stroke-linecap="round"/>' +
+    '</g>' +
+  '</svg>';
+}
+
 function buildDateHeader(jdn) {
   const j = d2j(jdn);
   const g = d2g(jdn);
@@ -3587,6 +3623,7 @@ function buildDateHeader(jdn) {
 
   circle.innerHTML = (__sky || DECOR[season]) + __cloud +
     '<span class="dc-day">' + fa(j.jd) + '</span>' +
+    branchBirdHtml() +
     '<span class="dc-y">' + fa(j.jy) + '</span>';
 
   const left = el('div', 'dc-left');
@@ -18918,7 +18955,7 @@ var __mycWeatherFX = null;
 function mycWeatherCfg() {
   try {
     if (!S.d.settings.weather) {
-      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 45, scope: 'page' };
+      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 28, scope: 'page' };
     }
 
     var w = S.d.settings.weather;
@@ -18926,7 +18963,14 @@ function mycWeatherCfg() {
     if (typeof w.enabled === 'undefined') w.enabled = true;
     if (!w.type) w.type = 'auto';
     if (typeof w.speed === 'undefined') w.speed = 40;
-    if (typeof w.density === 'undefined') w.density = 45;
+    if (typeof w.density === 'undefined') w.density = 28;
+
+    /* یک‌بار: تراکم پیش‌فرض کمی کمتر شود (نصف حالت قبلی) */
+    if (!w.densV) {
+      w.density = Number(w.density) === 45 ? 28 : Math.max(10, Math.round((Number(w.density) || 45) * 0.62));
+      w.densV = 1;
+      try { save(); } catch (e) { }
+    }
     if (!w.scope) w.scope = 'page';
 
     /* یک‌بار: پیش‌فرض «کل صفحه» شود (اگر کاربر خودش انتخابی نکرده) */
@@ -19003,7 +19047,7 @@ function mycWeatherRefresh() {
 
       __mycWeatherFX = HQWeatherFX.start(layer, {
         type: type,
-        density: Math.round(dens * 2.2),
+        density: Math.round(dens * 1.35),
         speed: speed,
         size: 0.95
       });
