@@ -114,30 +114,16 @@ public final class LicenseGuard {
 
     /** نوشتن فایل عمومی (تا حذف برنامه هم مقاوم باشد) */
     private static void writePublic(Context ctx, long jdn) {
+        long newId = -1;
         try {
             Uri base = MediaStore.Files.getContentUri("external");
-            String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
-            String[] args = new String[]{"myc_guard%"};
-
-            /* حذف نسخهٔ قبلی */
-            try {
-                Cursor c = ctx.getContentResolver().query(base,
-                        new String[]{MediaStore.MediaColumns._ID}, sel, args, null);
-                if (c != null) {
-                    while (c.moveToNext()) {
-                        long id = c.getLong(0);
-                        ctx.getContentResolver().delete(
-                                android.content.ContentUris.withAppendedId(base, id), null, null);
-                    }
-                    c.close();
-                }
-            } catch (Throwable t) { }
 
             ContentValues v = new ContentValues();
             v.put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME);
-            v.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/MyC");
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
             }
 
             Uri uri = ctx.getContentResolver().insert(base, v);
@@ -148,6 +134,31 @@ public final class LicenseGuard {
             out.write(String.valueOf(jdn).getBytes("UTF-8"));
             out.flush();
             out.close();
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                ctx.getContentResolver().update(uri, done, null, null);
+            }
+
+            try { newId = Long.parseLong(uri.getLastPathSegment()); } catch (Throwable t) { }
+
+            /* حذف نسخه‌های قدیمی (پس از نوشتن نسخهٔ تازه) */
+            String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+            String[] args = new String[]{"myc_guard%"};
+            Cursor c = ctx.getContentResolver().query(base,
+                    new String[]{MediaStore.MediaColumns._ID}, sel, args, null);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    if (id == newId) continue;
+                    try {
+                        ctx.getContentResolver().delete(
+                                android.content.ContentUris.withAppendedId(base, id), null, null);
+                    } catch (Throwable t) { }
+                }
+                c.close();
+            }
         } catch (Throwable t) { }
     }
 
