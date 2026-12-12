@@ -8385,3 +8385,17 @@ select option{text-align:center}
   filter:drop-shadow(0 2px 4px rgba(120,80,20,.10));
 }
 .dc-y{position:relative;z-index:3}
+
+
+/* آفتاب/ماه روی خط دایره، بالا-راست — با فاصلهٔ امن از عدد */
+.dc-sky{
+  right:2px !important;
+  top:-4px !important;
+  width:34px !important;
+  height:34px !important;
+}
+.dc-day{
+  margin-top:20px !important;
+  margin-inline-end:24px !important;
+}
+.dc-y{margin-top:8px !important}
