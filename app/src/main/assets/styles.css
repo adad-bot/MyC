@@ -8442,3 +8442,23 @@ select option{text-align:center}
 :root[data-theme="dark"] .rings .ring.tomorrow{ --core:#E79AAE; --halo:rgba(231,154,174,.22); }
 :root[data-theme="dark"] .rings .ring.d23     { --core:#E7DC86; --halo:rgba(231,220,134,.22); }
 :root[data-theme="dark"] .rings .ring.d45     { --core:#E8A97E; --halo:rgba(232,169,126,.22); }
+
+
+/* ===== دایره‌ها: باکس بالاتر، فاصلهٔ کمتر تا نوشته، متن کمی درشت‌تر ===== */
+.rings .ring{
+  padding:8px 6px 9px !important;
+  gap:3px !important;
+  min-height:104px !important;
+  justify-content:center !important;
+}
+.rings .ring-label{
+  font-size:11px !important;
+  font-weight:800 !important;
+  line-height:1.35 !important;
+  margin-top:0 !important;
+  color:var(--muted) !important;
+}
+.rings .ring-circle{
+  margin-bottom:0 !important;
+}
+:root[data-theme="dark"] .rings .ring-label{color:#A7B6CC !important}
