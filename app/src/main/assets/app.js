@@ -2121,16 +2121,66 @@ function showHelp(title, lines) {
 
 $('helpOk').addEventListener('click', () => $('helpDlg').close());
 
-function formError(key, title, lines, short) {
-  formFails[key] = (formFails[key] || 0) + 1;
+function formError(key, title, lines, short, opts) {
+  try {
+    formFails[key] = (formFails[key] || 0) + 1;
 
-  if (formFails[key] >= 2) {
-    formFails[key] = 0;
-    showHelp(title, lines);
-    return;
+    var n = formFails[key];
+    var repeat = n >= 2;
+    var o = opts || {};
+    var items = (o.items && o.items.length) ? o.items : [];
+    var steps = String(lines || "").split(/\n+/).map(function (x) {
+      return x.trim().replace(/^[\u06F0-\u06F9\d]+\s*[\)\.\-–]\s*/, '');
+    }).filter(Boolean);
+
+    var body = "";
+
+    if (repeat) {
+      body += '<p class="lic-hint">باز هم چیزی جا مانده؛ این‌ها را یک‌بار چک کن:</p>';
+      body += '<div class="fx-list">';
+      steps.forEach(function (t, k) {
+        body += '<div class="fx-step"><span class="fx-n">' + fa(k + 1) + '</span><span class="fx-t">' + t + '</span></div>';
+      });
+      body += '</div>';
+      body += '<p class="lic-hint">اگر باز هم ذخیره نشد، مقدار فیلد را پاک کن و دوباره بنویس.</p>';
+    } else {
+      if (items.length) {
+        body += '<div class="fx-list">';
+        items.forEach(function (t) {
+          body += '<div class="fx-item bad"><span class="fx-ico">!</span><span class="fx-t">' + t + '</span></div>';
+        });
+        body += '</div>';
+      }
+      body += '<p class="lic-hint">' + (short || "اطلاعات ناقص است") + '</p>';
+    }
+
+    var focusId = o.focus || null;
+
+    licDialog(
+      repeat ? "راهنمای سریع" : (title || "چیزی جا افتاده"),
+      body,
+      [{
+        t: repeat ? "متوجه شدم" : "باشه، پر می‌کنم",
+        primary: true,
+        fn: function () {
+          try {
+            if (focusId) {
+              var el2 = document.getElementById(focusId);
+              if (el2) {
+                el2.classList.add("field-error");
+                setTimeout(function () { el2.classList.remove("field-error"); }, 2200);
+                try { el2.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { }
+                setTimeout(function () { try { el2.focus(); } catch (e) { } }, 260);
+              }
+            }
+          } catch (e) { }
+        }
+      }],
+      { icon: repeat ? "💡" : "⚠", tone: repeat ? "info" : "warn" }
+    );
+  } catch (e) {
+    try { toast(short || "اطلاعات ناقص است"); } catch (e2) { }
   }
-
-  toast(short || 'اطلاعات ناقص است');
 }
 
 function formOk(key) { formFails[key] = 0; }
@@ -7527,15 +7577,22 @@ $('chqFrm').addEventListener('submit', ev => {
   ev.preventDefault();
   const amount = mycAmountOf('cAmount');
   const party = $('cParty').value.trim();
-  if (!(amount > 0) || !party) {
-    formError('chq', 'برای ثبت چک چه چیزهایی لازم است؟',
+  var missItems = [];
+  if (!(amount > 0)) missItems.push('مبلغ چک');
+  if (!party) missItems.push('نام طرف حساب');
+
+  if (missItems.length) {
+    formError('chq',
+      missItems.length > 1 ? 'دو مورد لازم است' : 'یک مورد لازم است',
       '۱) مبلغ چک را با عدد بنویس (مثلاً ۵٬۰۰۰٬۰۰۰)\n' +
-      '۲) تاریخ سررسید را از سه کادر سال / ماه / روز انتخاب کن\n' +
-      '۳) نام طرف حساب (صاحب چک یا در وجه) را بنویس\n\n' +
-      'موارد ستاره‌دار الزامی‌اند. بقیه (شماره چک، بانک، کد ملی، شبا) اختیاری است.',
-      'مبلغ و نام طرف حساب لازم است');
+      '۲) نام صاحب چک یا در وجه را کامل بنویس\n' +
+      '۳) تاریخ سررسید را از سه کادر سال / ماه / روز انتخاب کن',
+      missItems.join(' و ') + ' را باید وارد کنی',
+      { items: missItems, focus: (!(amount > 0) ? 'cAmount' : 'cParty') }
+    );
     return;
   }
+
   formOk('chq');
 
   const dt = getDP($('dpChq'));
@@ -10399,7 +10456,7 @@ function licInfo() {
 }
 
 /* ---------- پیام‌های زیبا ---------- */
-function licDialog(title, bodyHtml, buttons) {
+function licDialog(title, bodyHtml, buttons, opts) {
   let dlg = document.getElementById('licDlg');
 
   if (!dlg) {
@@ -10415,6 +10472,16 @@ function licDialog(title, bodyHtml, buttons) {
       '</form>';
     document.body.appendChild(dlg);
   }
+
+  var __ic = (opts && opts.icon) || '✦';
+  var __tone = (opts && opts.tone) || '';
+  try {
+    var icEl = dlg.querySelector('.lic-icon');
+    if (icEl) {
+      icEl.textContent = __ic;
+      icEl.className = 'lic-icon' + (__tone ? ' tone-' + __tone : '');
+    }
+  } catch (e) { }
 
   dlg.querySelector('#licTitle').textContent = title;
   dlg.querySelector('#licBody').innerHTML = bodyHtml || '';

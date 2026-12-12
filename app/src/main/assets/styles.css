@@ -8037,3 +8037,44 @@ select option{text-align:center}
   color:#34d399 !important;
   background:rgba(16,185,129,.16) !important;
 }
+
+/* =========================================================
+   پیام «چیزی جا افتاده» و راهنمای تکرار
+   ========================================================= */
+.lic-icon.tone-warn{background:linear-gradient(135deg,#F59E0B,#EA580C) !important}
+.lic-icon.tone-info{background:linear-gradient(135deg,#6366F1,#8B5CF6) !important}
+
+.fx-list{display:flex;flex-direction:column;gap:7px;margin:10px 0 6px}
+.fx-item,.fx-step{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 12px;border-radius:13px;
+  background:var(--soft);border:1px solid var(--line);
+  font-size:11.5px;font-weight:800;color:var(--ink);text-align:right;
+}
+.fx-item.bad{background:color-mix(in srgb,#EF4444 8%,var(--card));border-color:color-mix(in srgb,#EF4444 26%,transparent)}
+.fx-ico{
+  flex:0 0 auto;width:20px;height:20px;border-radius:50%;
+  display:grid;place-items:center;font-size:11px;font-weight:900;
+  background:#EF4444;color:#fff;
+}
+.fx-n{
+  flex:0 0 auto;width:20px;height:20px;border-radius:50%;
+  display:grid;place-items:center;font-size:10.5px;font-weight:900;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+}
+.fx-t{flex:1 1 auto;line-height:1.8}
+.fx-step{align-items:flex-start}
+.fx-step .fx-t{font-weight:700}
+
+.field-error{
+  border-color:#EF4444 !important;
+  box-shadow:0 0 0 3px rgba(239,68,68,.18) !important;
+  animation:fieldPulse 1s ease-in-out 2;
+}
+@keyframes fieldPulse{
+  0%,100%{box-shadow:0 0 0 3px rgba(239,68,68,.18)}
+  50%{box-shadow:0 0 0 6px rgba(239,68,68,.12)}
+}
+
+:root[data-theme="dark"] .fx-item,:root[data-theme="dark"] .fx-step{background:#1a2230;border-color:#2c3a52}
+:root[data-theme="dark"] .fx-item.bad{background:#2a1a1f;border-color:#7f1d1d}
