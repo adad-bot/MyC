@@ -9580,3 +9580,114 @@ select option{text-align:center}
 .dc-sky.is-moon .moon-glow{fill:#EEF2F8 !important}
 :root[data-theme="dark"] .dc-sky.is-moon .moon-rim{stroke:#A5B0C0 !important}
 :root[data-theme="dark"] .dc-sky.is-moon .moon-glow{fill:#C7D3E4 !important}
+
+
+/* =========================================================
+   باکس «مناسبت این روز» (دیالوگ تقویم)
+   ========================================================= */
+.occ-day{
+  position:relative !important;
+  display:block !important;
+  flex:0 0 auto !important;
+  height:auto !important;
+  min-height:0 !important;
+  margin:12px 0 6px !important;
+  padding:13px 16px 12px !important;
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+  border-radius:18px !important;
+  box-shadow:0 4px 6px rgba(15,23,42,.04), 0 12px 26px rgba(15,23,42,.07) !important;
+  cursor:pointer;
+  text-align:right !important;
+  overflow:hidden !important;
+}
+.occ-day.hidden{display:none !important}
+.occ-day::before{
+  content:'' !important;
+  position:absolute; top:12px; bottom:12px; right:0;
+  width:3.5px; border-radius:3px;
+  background:linear-gradient(180deg,var(--brand),var(--brand2));
+}
+.occ-day:active{transform:scale(.995)}
+
+.occ-day-head{
+  display:flex !important; align-items:center; gap:7px;
+  margin:0 0 6px !important;
+}
+.occ-day-ico{font-size:15px;line-height:1}
+.occ-day-lbl{
+  font-size:12px !important; font-weight:800 !important;
+  color:var(--brand) !important; font-style:normal !important;
+}
+.occ-day-title{
+  font-size:14.5px !important; font-weight:800 !important;
+  color:var(--ink) !important; line-height:1.75 !important;
+  font-style:normal !important;
+  padding-inline-end:22px;
+}
+.occ-day-title.red{color:var(--red) !important}
+.occ-day-more{
+  font-size:11px !important; font-weight:600 !important;
+  color:var(--muted) !important; margin-top:3px !important;
+}
+.occ-day-sub{
+  font-size:11px !important; font-weight:500 !important;
+  color:var(--muted) !important;
+  margin:8px 0 0 !important; padding-top:8px !important;
+  border-top:1px dashed var(--line) !important;
+  line-height:1.8 !important;
+}
+.occ-day-go{
+  position:absolute; left:13px; top:50%; transform:translateY(-50%);
+  color:var(--muted) !important; font-size:17px; line-height:1;
+}
+
+/* =========================================================
+   کارت «مناسبت امروز» (صفحهٔ خانه)
+   ========================================================= */
+.card.occ-today{padding:14px 15px 13px !important}
+.oc-head{
+  display:flex !important; align-items:center; gap:8px;
+  margin:0 0 4px !important;
+}
+.oc-ico{font-size:15px;line-height:1}
+.oc-title{
+  font-size:12.5px !important; font-weight:800 !important;
+  color:var(--brand) !important;
+}
+.oc-date{
+  margin-inline-start:auto !important;
+  font-size:10.5px !important; font-weight:700 !important;
+  color:var(--muted) !important;
+  background:var(--soft) !important;
+  border-radius:999px !important;
+  padding:3px 9px !important;
+  white-space:nowrap;
+}
+.oc-item{
+  font-size:13px !important; font-weight:700 !important;
+  color:var(--ink) !important;
+  background:var(--soft) !important;
+  border:1px solid var(--line) !important;
+  border-radius:12px !important;
+  padding:9px 11px !important;
+  margin-top:7px !important;
+  cursor:pointer;
+  line-height:1.7 !important;
+  transition:transform .12s ease, background .18s ease;
+}
+.oc-item:active{transform:scale(.985)}
+.oc-item.hol{
+  color:var(--red) !important;
+  background:color-mix(in srgb, var(--red) 10%, var(--card)) !important;
+  border-color:color-mix(in srgb, var(--red) 26%, var(--line)) !important;
+}
+
+/* تم تاریک */
+:root[data-theme="dark"] .occ-day{
+  background:#151D31 !important;
+  border-color:#2C3A57 !important;
+  box-shadow:0 10px 26px rgba(0,0,0,.45) !important;
+}
+:root[data-theme="dark"] .oc-item{background:#1A2338 !important;border-color:#2C3A57 !important;color:#ECF2FC !important}
+:root[data-theme="dark"] .oc-date{background:#1A2338 !important;color:#AFBDD4 !important}
