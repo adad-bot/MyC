@@ -8344,7 +8344,7 @@ function edDirty() {
 }
 
 function closeEditor(silent) {
-  /* بستن مستقیم (بدون پرسش) — ذخیرهٔ عنوان و بستن صفحه */
+  /* بدون نام ذخیره نمی‌شود */
   try {
     if (ED.note) {
       var title = ($('edTitle').value || '').trim();
@@ -8358,6 +8358,16 @@ function closeEditor(silent) {
         save();
         $('editor').classList.add('hide');
         if (!silent) render();
+        return;
+      }
+
+      /* نام ندارد → ذخیره نکن و بمان */
+      if (!title) {
+        try { mycNoteNeedTitle(); } catch (e) { toast("اول نام یادداشت را بنویس"); }
+        try {
+          var ti = $('edTitle');
+          if (ti) { ti.classList.add('need'); setTimeout(function () { ti.classList.remove('need'); }, 1800); ti.focus(); }
+        } catch (e) { }
         return;
       }
 
@@ -8416,7 +8426,7 @@ function requestCloseEditor() {
     var parts = edSig().split('|');
     var strokes = Number(parts[2] || 0);
 
-    /* چیزی تغییر نکرده یا یادداشت خالی است → همان‌جا ببند */
+    /* خالی → بدون پرسش ببند */
     if (!edDirty() || (!title && strokes === 0)) {
       closeEditor(true);
       return;
@@ -8424,10 +8434,22 @@ function requestCloseEditor() {
 
     edExitDialog(
       function () {
-        /* ذخیره و بستن */
+        /* ذخیره و بستن — بدون نام ممنوع */
         try {
           if (!ED.note) return;
-          ED.note.title = ($('edTitle').value || '').trim();
+
+          var t2 = ('#edTitle' && document.getElementById('edTitle') ? document.getElementById('edTitle').value : '').trim();
+
+          if (!t2) {
+            try { mycNoteNeedTitle(); } catch (e) { }
+            try {
+              var ti = document.getElementById('edTitle');
+              if (ti) { ti.classList.add('need'); setTimeout(function () { ti.classList.remove('need'); }, 1800); ti.focus(); }
+            } catch (e) { }
+            return;
+          }
+
+          ED.note.title = t2;
           ED.note.updated = Date.now();
           ED.note.thumb = makeThumb(ED.note);
           save();
