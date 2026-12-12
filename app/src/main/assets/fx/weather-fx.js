@@ -13,6 +13,69 @@
     sun: ['#FDE68A', '#FCD34D', '#FDBA74']
   };
 
+
+  /* ---------------- برگ افرایی (پنج لوب، نوک‌تیز، رگبرگ و دمبرگ) ---------------- */
+  var MAPLE = [
+    [0.00, -1.00], [0.24, -0.74], [0.52, -1.02], [0.50, -0.42],
+    [1.06, -0.54], [0.62, -0.06], [1.00, 0.30], [0.44, 0.26],
+    [0.42, 0.82], [0.00, 0.44], [-0.42, 0.82], [-0.44, 0.26],
+    [-1.00, 0.30], [-0.62, -0.06], [-1.06, -0.54], [-0.50, -0.42],
+    [-0.52, -1.02], [-0.24, -0.74]
+  ];
+
+  function drawMaple(ctx, r, col, col2) {
+    var sc = r * 1.15;
+    var wx = 1.45;  /* پهنا */
+    var wy = 1.12;  /* درازا */
+
+    /* سایهٔ نرم */
+    ctx.save();
+    ctx.globalAlpha *= 0.9;
+
+    /* بدنهٔ برگ با گرادیان */
+    var g = ctx.createLinearGradient(-sc, -sc, sc, sc);
+    g.addColorStop(0, col);
+    g.addColorStop(1, col2 || col);
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    for (var i = 0; i < MAPLE.length; i++) {
+      var px = MAPLE[i][0] * sc * wx;
+      var py = MAPLE[i][1] * sc * wy;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    /* خط دور ملایم */
+    ctx.strokeStyle = "rgba(120,50,15,.18)";
+    ctx.lineWidth = Math.max(0.4, r * 0.06);
+    ctx.stroke();
+
+    /* رگبرگ‌ها */
+    ctx.strokeStyle = "rgba(90,40,10,.30)";
+    ctx.lineWidth = Math.max(0.4, r * 0.08);
+    ctx.lineCap = "round";
+
+    var veins = [[0, -0.95], [0.78, -0.42], [0.72, 0.4], [-0.78, -0.42], [-0.72, 0.4]];
+    for (var v = 0; v < veins.length; v++) {
+      ctx.beginPath();
+      ctx.moveTo(0, sc * 0.18);
+      ctx.lineTo(veins[v][0] * sc * 0.92 * wx, veins[v][1] * sc * 0.92 * wy);
+      ctx.stroke();
+    }
+
+    /* دمبرگ */
+    ctx.strokeStyle = "rgba(110,60,20,.55)";
+    ctx.lineWidth = Math.max(0.5, r * 0.14);
+    ctx.beginPath();
+    ctx.moveTo(0, sc * 0.42 * wy);
+    ctx.lineTo(0, sc * 1.28 * wy);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
@@ -31,7 +94,7 @@
 
     function baseSize() {
       var t = o.type;
-      if (t === "leaf") return 3.4 * o.size;
+      if (t === "leaf") return 4.2 * o.size;
       if (t === "petal") return 2.0 * o.size;
       if (t === "snow") return 1.9 * o.size;
       return 2.4 * o.size;
@@ -64,6 +127,7 @@
         rot: rnd(-0.5, 0.5),
         vr: rnd(-0.004, 0.004),
         col: pick(PALETTE[t] || PALETTE.leaf),
+        col2: pick(PALETTE[t] || PALETTE.leaf),
         pulse: rnd(0.6, 1.4)
       };
 
@@ -152,34 +216,8 @@
           ctx.moveTo(0, -L); ctx.lineTo(0, L);
           ctx.stroke();
         } else {
-          /* برگ پهن: پهن‌ترین حالت ممکن با نوک کشیده */
-          ctx.fillStyle = p.col;
-          ctx.beginPath();
-          ctx.moveTo(0, -p.r * 1.55);
-          ctx.bezierCurveTo(p.r * 1.95, -p.r * 0.95, p.r * 1.85, p.r * 0.85, 0, p.r * 1.5);
-          ctx.bezierCurveTo(-p.r * 1.85, p.r * 0.85, -p.r * 1.95, -p.r * 0.95, 0, -p.r * 1.55);
-          ctx.closePath();
-          ctx.fill();
-
-          /* رگبرگ میانی */
-          ctx.strokeStyle = "rgba(90,45,15,.30)";
-          ctx.lineWidth = Math.max(0.5, p.r * 0.14);
-          ctx.beginPath();
-          ctx.moveTo(0, -p.r * 1.2);
-          ctx.lineTo(0, p.r * 1.1);
-          ctx.stroke();
-
-          /* رگبرگ‌های کناری */
-          ctx.beginPath();
-          ctx.moveTo(0, -p.r * 0.45);
-          ctx.lineTo(p.r * 0.75, -p.r * 0.05);
-          ctx.moveTo(0, -p.r * 0.45);
-          ctx.lineTo(-p.r * 0.75, -p.r * 0.05);
-          ctx.moveTo(0, p.r * 0.25);
-          ctx.lineTo(p.r * 0.6, p.r * 0.7);
-          ctx.moveTo(0, p.r * 0.25);
-          ctx.lineTo(-p.r * 0.6, p.r * 0.7);
-          ctx.stroke();
+          /* برگ افرایی پاییزی */
+          drawMaple(ctx, p.r, p.col, p.col2 || p.col);
         }
 
         ctx.restore();
