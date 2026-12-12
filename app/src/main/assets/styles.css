@@ -7919,3 +7919,39 @@ select option{text-align:center}
   background:rgba(255,255,255,.95);color:var(--brand);
   font-family:inherit;font-size:11px;font-weight:900;
 }
+
+/* =========================================================
+   منوی یادآوری‌ها — زیباتر و در یک ردیف
+   ========================================================= */
+.rem-list-dlg .rl-seg{
+  display:grid !important;grid-template-columns:repeat(4,1fr);gap:5px;
+  padding:6px;border-radius:15px;margin-bottom:10px;
+  background:var(--soft);border:1px solid var(--line);
+}
+.rem-list-dlg .rl-seg button{
+  padding:10px 2px;border-radius:11px;border:0;background:transparent;
+  color:var(--muted);font-family:inherit;font-size:10.5px;font-weight:900;
+  white-space:nowrap;line-height:1.2;
+}
+.rem-list-dlg .rl-seg button.on{
+  background:linear-gradient(140deg,var(--brand),var(--brand2));color:#fff;
+  box-shadow:0 8px 18px color-mix(in srgb,var(--brand) 28%,transparent);
+}
+.rem-list-dlg .rl-seg button:active{transform:scale(.96)}
+
+/* دکمهٔ «یادآوری‌ها» در تعهدات */
+.rem-list-btn{
+  display:flex !important;align-items:center;justify-content:space-between;gap:8px;
+  padding:13px 14px;border-radius:15px;border:0;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 13%,var(--card)),color-mix(in srgb,var(--brand) 4%,var(--card)));
+  box-shadow:0 8px 20px color-mix(in srgb,var(--brand) 15%,transparent);
+  color:var(--brand);font-family:inherit;font-size:12.5px;font-weight:900;
+}
+.rem-list-btn::before{content:'⏰';font-size:15px;line-height:1}
+.rem-list-btn::after{content:'‹';font-size:16px;font-weight:900;opacity:.75}
+.rem-list-btn:active{transform:scale(.985);box-shadow:0 4px 12px color-mix(in srgb,var(--brand) 15%,transparent)}
+:root[data-theme="dark"] .rem-list-btn{
+  background:linear-gradient(135deg,#20293a,#17202e);
+  color:#a5b4fc;
+}
+:root[data-theme="dark"] .rem-list-dlg .rl-seg{background:#1a2230;border-color:#2c3a52}

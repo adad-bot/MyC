@@ -14996,7 +14996,7 @@ window.onAndroidBack = function () {
         '  <button type="button" data-m="month" class="on">این ماه</button>' +
         '  <button type="button" data-m="next">ماه بعد</button>' +
         '  <button type="button" data-m="date">تا تاریخ</button>' +
-        '  <button type="button" data-m="day">در یک روز خاص</button>' +
+        '  <button type="button" data-m="day">روز خاص</button>' +
         '</div>' +
         '<div id="rlDP" class="rl-dp"></div>' +
         '<div class="rl-search">' +
