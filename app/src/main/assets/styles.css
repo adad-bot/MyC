@@ -9562,3 +9562,21 @@ select option{text-align:center}
 :root:not([data-theme="dark"]) #aboutDlg .ab-brand-sub{
   color:#4F5D73 !important;
 }
+
+
+/* =========================================================
+   ماه: فیلترهای بیرونی حذف شد؛ سایه/حاشیه داخل SVG است
+   ========================================================= */
+.dc-sky.is-moon,
+:root[data-theme="dark"] .dc-sky.is-moon{
+  filter:none !important;
+  overflow:visible !important;
+}
+.dc-sky.is-moon circle[r="28.5"]{opacity:1 !important}
+
+/* حاشیهٔ ماه */
+.dc-sky.is-moon .moon-rim{stroke:#7C8798 !important}
+/* هالهٔ ملایم شب (شدت از JS می‌آید) */
+.dc-sky.is-moon .moon-glow{fill:#EEF2F8 !important}
+:root[data-theme="dark"] .dc-sky.is-moon .moon-rim{stroke:#A5B0C0 !important}
+:root[data-theme="dark"] .dc-sky.is-moon .moon-glow{fill:#C7D3E4 !important}

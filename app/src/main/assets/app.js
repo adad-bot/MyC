@@ -3693,53 +3693,104 @@ function sunBodyHtml() {
 
 /* ---------- قرص ماه با فاز نجومی: یک قرص ثابت + ماسک روشنایی ---------- */
 function moonBodyHtml(K, waxing, uid) {
-  var R = 28.5;                       /* همان قطر قرص خورشید */
-  var c = 1 - 2 * K;                  /* ضریب ترمیناتور */
+  /* ---------------------------------------------------------
+     ماه: پنج لایه (سایه، قرص تاریک، بخش روشن، بافت، حاشیه)
+     همهٔ اندازه‌ها نسبت به قطر ماه: M = 2R
+     R ثابت قبلی است؛ مسیر، اندازه و فاز تغییر نمی‌کند.
+     --------------------------------------------------------- */
+  var R = 28.5;
+  var M = 2 * R;
+  var rimW = 0.025 * M;
+  var shDy = 0.035 * M;
+  var shBlur = 0.04 * M;          /* 0.08M محوشدگی ≈ 2×stdDeviation */
+
+  var k = Math.max(0, Math.min(1, K));
+  var c = 1 - 2 * k;
   var rx = Math.abs(c) * R;
   if (rx < 0.02) rx = 0.02;
   var sweep2 = (c >= 0) ? 0 : 1;
 
-  /* نیم‌دایرهٔ سمت راست + کمان ترمیناتور (قرص ثابت، فقط بخش روشن تغییر می‌کند) */
+  /* مرز روشنایی: نیم‌دایرهٔ راست + کمان ترمیناتور؛ برای کاهنده آینه می‌شود */
   var lit = 'M0,-' + R +
             ' A ' + R + ',' + R + ' 0 0 1 0,' + R +
             ' A ' + rx.toFixed(2) + ',' + R + ' 0 0 ' + sweep2 + ' 0,-' + R + ' Z';
 
   var flip = waxing ? '' : ' scale(-1,1)';
-  var gid = 'mg' + uid;
-  var lid = 'ml' + uid;
-  var pid = 'mp' + uid;
+  var u = uid;
 
-  return '<defs>' +
-    '<radialGradient id="' + gid + '" cx="50%" cy="50%" r="50%">' +
-    '<stop offset="62%" stop-color="#FFFDF2" stop-opacity=".85"/>' +
-    '<stop offset="78%" stop-color="#FFF8E4" stop-opacity=".35"/>' +
-    '<stop offset="100%" stop-color="#FFF8E4" stop-opacity="0"/>' +
+  var gLit = 'mL' + u;      /* گرادیان بخش روشن */
+  var gDark = 'mD' + u;     /* گرادیان قرص تاریک */
+  var fSh = 'mS' + u;       /* سایهٔ خارجی */
+  var fTx = 'mT' + u;       /* بافت سطح */
+  var cDisc = 'mC' + u;     /* ماسک قرص */
+  var cLit = 'mCl' + u;     /* ماسک بخش روشن */
+
+  var darkOp = k < 0.04 ? 0.32 : (k < 0.10 ? 0.75 : 1);      /* در محاق: قرص تاریک کم‌نور و محو */
+  var litOp = k < 0.005 ? 0 : 1;
+  var glowOp = 0.10 + 0.35 * k;
+
+  var body = '<defs>' +
+
+    /* گرادیان بخش روشن */
+    '<radialGradient id="' + gLit + '" cx="42%" cy="36%" r="68%">' +
+      '<stop offset="0" stop-color="#F2F1E9"/>' +
+      '<stop offset="58%" stop-color="#D1D5DB"/>' +
+      '<stop offset="100%" stop-color="#929EAF"/>' +
     '</radialGradient>' +
-    '<radialGradient id="' + lid + '" cx="40%" cy="34%" r="66%">' +
-    '<stop offset="0" stop-color="#FFF8E2"/>' +
-    '<stop offset="62%" stop-color="#F2E7C8"/>' +
-    '<stop offset="100%" stop-color="#D9C9A2"/>' +
+
+    /* گرادیان قرص تاریک */
+    '<radialGradient id="' + gDark + '" cx="46%" cy="42%" r="64%">' +
+      '<stop offset="0" stop-color="#505C70"/>' +
+      '<stop offset="100%" stop-color="#30394B"/>' +
     '</radialGradient>' +
-    '<clipPath id="' + pid + '"><path d="' + lit + '" transform="translate(50 50)' + flip + '"/></clipPath>' +
-    '</defs>' +
 
-    /* هالهٔ نرم، شدت آن با K کنترل می‌شود */
-    '<circle cx="50" cy="50" r="43" fill="url(#' + gid + ')" opacity="' + (0.25 * K).toFixed(3) + '"/>' +
+    /* سایهٔ خارجی */
+    '<filter id="' + fSh + '" x="-60%" y="-60%" width="220%" height="220%">' +
+      '<feDropShadow dx="0" dy="' + shDy.toFixed(2) + '" stdDeviation="' + shBlur.toFixed(2) +
+        '" flood-color="#263244" flood-opacity="0.25"/>' +
+    '</filter>' +
 
-    /* قرص پایه: بسیار کم‌رنگ (سمت تاریک تقریباً نامرئی) */
-    '<circle cx="50" cy="50" r="' + R + '" fill="#F3EFE2" opacity=".12"/>' +
+    /* بافت خاکستری سطح ماه (رویهٔ نویزی، بدون تصویر خارجی) */
+    '<filter id="' + fTx + '" x="0" y="0" width="100%" height="100%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="7" result="n"/>' +
+      '<feColorMatrix in="n" type="saturate" values="0"/>' +
+      '<feComponentTransfer>' +
+        '<feFuncR type="linear" slope="0.16" intercept="0.84"/>' +
+        '<feFuncG type="linear" slope="0.16" intercept="0.84"/>' +
+        '<feFuncB type="linear" slope="0.16" intercept="0.84"/>' +
+        '<feFuncA type="linear" slope="1" intercept="0"/>' +
+      '</feComponentTransfer>' +
+    '</filter>' +
 
-    /* بخش روشن + بافت طبیعی سطح ماه */
-    '<g transform="translate(50 50)' + flip + '">' +
-    '  <path d="' + lit + '" fill="url(#' + lid + ')"/>' +
-    '  <g clip-path="url(#' + pid + ')" opacity=".5">' +
-    '    <circle cx="-9" cy="-7" r="5.4" fill="#DED5BE" opacity=".55"/>' +
-    '    <circle cx="6" cy="9" r="4.2" fill="#DED5BE" opacity=".45"/>' +
-    '    <circle cx="12" cy="-11" r="3.2" fill="#E3DAC4" opacity=".5"/>' +
-    '    <circle cx="-14" cy="9" r="2.6" fill="#E3DAC4" opacity=".4"/>' +
-    '  </g>' +
-    '  <path d="' + lit + '" fill="none" stroke="#FFFDF5" stroke-width=".7" opacity=".35"/>' +
-    '</g>';
+    '<clipPath id="' + cDisc + '"><circle cx="50" cy="50" r="' + R + '"/></clipPath>' +
+    '<clipPath id="' + cLit + '"><path d="' + lit + '" transform="translate(50 50)' + flip + '"/></clipPath>' +
+  '</defs>' +
+
+  /* ۰) هالهٔ بسیار ملایم در تم شب (در تم روشن عملاً دیده نمی‌شود) */
+  '<circle class="moon-glow" cx="50" cy="50" r="' + (R + rimW * 2).toFixed(2) +
+    '" fill="#EEF2F8" opacity="' + glowOp.toFixed(3) + '"/>' +
+
+  /* ۱) قرص تاریک + سایهٔ خارجی */
+  '<circle cx="50" cy="50" r="' + R + '" fill="url(#' + gDark + ')" opacity="' + darkOp +
+    '" filter="url(#' + fSh + ')"/>' +
+
+  /* ۲) بافت روی قسمت تاریک (۸٪) */
+  '<rect x="' + (50 - R) + '" y="' + (50 - R) + '" width="' + M + '" height="' + M +
+    '" filter="url(#' + fTx + ')" clip-path="url(#' + cDisc + ')" opacity="' +
+    (0.08 * darkOp).toFixed(3) + '" style="mix-blend-mode:multiply"/>' +
+
+  /* ۳) بخش روشن مطابق فاز + ۴) بافت روی بخش روشن (۲۵٪) */
+  '<g opacity="' + litOp + '">' +
+    '<path d="' + lit + '" transform="translate(50 50)' + flip + '" fill="url(#' + gLit + ')"/>' +
+    '<rect x="' + (50 - R) + '" y="' + (50 - R) + '" width="' + M + '" height="' + M +
+      '" filter="url(#' + fTx + ')" clip-path="url(#' + cLit + ')" opacity="0.25" style="mix-blend-mode:multiply"/>' +
+  '</g>' +
+
+  /* ۵) حاشیهٔ ظریف خارجی */
+  '<circle class="moon-rim" cx="50" cy="50" r="' + (R - rimW / 2).toFixed(2) + '" fill="none" stroke="#7C8798" stroke-width="' +
+    rimW.toFixed(2) + '" opacity="' + (k < 0.04 ? 0.5 : 0.85).toFixed(2) + '"/>';
+
+  return body;
 }
 
 function skyIconHtml() {
