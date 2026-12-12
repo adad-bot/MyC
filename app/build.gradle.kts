@@ -1,3 +1,12 @@
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.FileOutputStream
+import java.security.SecureRandom
+import java.util.zip.Deflater
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
 plugins {
     id("com.android.application")
 }
@@ -32,17 +41,17 @@ val sealAssets = tasks.register("sealAssets") {
             return@doLast
         }
 
-        val plain = java.io.ByteArrayOutputStream()
-        val dout = java.io.DataOutputStream(plain)
+        val plain = ByteArrayOutputStream()
+        val dout = DataOutputStream(plain)
 
         for (f in files) {
             val rel = f.relativeTo(sealSource).invariantSeparatorsPath
             val raw = f.readBytes()
 
-            val deflater = java.util.zip.Deflater(9, true)
+            val deflater = Deflater(9, true)
             deflater.setInput(raw)
             deflater.finish()
-            val comp = java.io.ByteArrayOutputStream()
+            val comp = ByteArrayOutputStream()
             val buf = ByteArray(16384)
             while (!deflater.finished()) {
                 val n = deflater.deflate(buf)
@@ -59,18 +68,18 @@ val sealAssets = tasks.register("sealAssets") {
 
         val key = hexToBytes(sealKeyHex)
         val nonce = ByteArray(12)
-        java.security.SecureRandom().nextBytes(nonce)
+        SecureRandom().nextBytes(nonce)
 
-        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(
-            javax.crypto.Cipher.ENCRYPT_MODE,
-            javax.crypto.spec.SecretKeySpec(key, "AES"),
-            javax.crypto.spec.GCMParameterSpec(128, nonce)
+            Cipher.ENCRYPT_MODE,
+            SecretKeySpec(key, "AES"),
+            GCMParameterSpec(128, nonce)
         )
         val enc = cipher.doFinal(plain.toByteArray())
 
         sealTarget.parentFile.mkdirs()
-        val out = java.io.FileOutputStream(sealTarget)
+        val out = FileOutputStream(sealTarget)
         out.write("MYCS1".toByteArray(Charsets.US_ASCII))
         out.write(nonce)
         out.write(enc)
