@@ -8078,3 +8078,39 @@ select option{text-align:center}
 
 :root[data-theme="dark"] .fx-item,:root[data-theme="dark"] .fx-step{background:#1a2230;border-color:#2c3a52}
 :root[data-theme="dark"] .fx-item.bad{background:#2a1a1f;border-color:#7f1d1d}
+
+/* =========================================================
+   لایهٔ افکت فصل روی کل صفحه
+   ========================================================= */
+.fx-layer{
+  position:fixed;inset:0;
+  z-index:45;
+  pointer-events:none !important;
+  overflow:hidden;
+}
+.fx-layer .hqw-canvas{
+  width:100% !important;
+  height:100% !important;
+  display:block;
+  pointer-events:none !important;
+}
+
+/* برچسب گروه در پنجرهٔ فصل‌ها */
+.wx-lbl{
+  font-size:10.5px;font-weight:800;color:var(--muted);
+  margin:2px 0 6px;text-align:right;
+}
+.wx-seg{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:12px;
+}
+.wx-seg button{
+  padding:10px 6px;border-radius:12px;border:1.4px solid var(--line);
+  background:var(--card);color:var(--muted);font-family:inherit;
+  font-size:11px;font-weight:900;
+}
+.wx-seg button.on{
+  background:linear-gradient(140deg,var(--brand),var(--brand2));
+  color:#fff;border-color:transparent;
+  box-shadow:0 8px 18px color-mix(in srgb,var(--brand) 26%,transparent);
+}
+:root[data-theme="dark"] .wx-seg button{background:#1a2230;border-color:#2c3a52;color:#93a2b8}

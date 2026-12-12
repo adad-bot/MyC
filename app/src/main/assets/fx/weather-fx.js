@@ -42,7 +42,7 @@
 
       var p = {
         x: Math.random() * W,
-        y: init ? Math.random() * H : -20,
+        y: init ? Math.random() * H : -(20 + Math.random() * 60),
         r: (1.6 + Math.random() * 2.6) * o.size,
         vy: (0.4 + Math.random() * 1.1) * o.speed,
         vx: (Math.random() - 0.5) * 0.6,
@@ -151,7 +151,12 @@
         p.x += p.vx + Math.sin(p.y / 60) * 0.25;
         p.rot += p.vr;
 
-        if (p.y > H + 30 || p.y < -40) { parts[i] = spawn(false); continue; }
+        if (p.y > H + 40 || (o.type !== "sun" && p.y < -80)) {
+          var keepHue = p.hue;
+          parts[i] = spawn(false);
+          parts[i].hue = keepHue;
+          continue;
+        }
 
         ctx.save();
         ctx.globalAlpha = p.a;

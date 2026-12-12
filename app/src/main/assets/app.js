@@ -2192,6 +2192,12 @@ function addSeasonFx(card, season) {
     if (!S.d || !S.d.settings) return;
     if (S.d.settings.seasonal === false || S.d.settings.fx === false) return;
 
+    /* اگر افکت canvasی روشن است، لایهٔ ایموجی ساخته نشود (ریزش تکراری) */
+    try {
+      var w = S.d.settings.weather;
+      if (w && w.enabled && (w.scope || 'page')) return;
+    } catch (e) { }
+
     const fx = document.createElement('div');
     fx.className = 'season-fx ' + season;
 
@@ -18625,7 +18631,7 @@ var __mycWeatherFX = null;
 function mycWeatherCfg() {
   try {
     if (!S.d.settings.weather) {
-      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 45 };
+      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 45, scope: 'page' };
     }
 
     var w = S.d.settings.weather;
@@ -18634,6 +18640,7 @@ function mycWeatherCfg() {
     if (!w.type) w.type = 'auto';
     if (typeof w.speed === 'undefined') w.speed = 40;
     if (typeof w.density === 'undefined') w.density = 45;
+    if (!w.scope) w.scope = 'page';
 
     return w;
   } catch (e) {
@@ -18669,7 +18676,6 @@ function mycWeatherRefresh() {
     if (!window.HQWeatherFX) return;
 
     var card = document.querySelector('#app .datecard') || document.querySelector('.datecard');
-    if (!card) return;
 
     if (__mycWeatherFX && __mycWeatherFX.stop) {
       try { __mycWeatherFX.stop(); } catch (e) { }
@@ -18683,14 +18689,38 @@ function mycWeatherRefresh() {
     var type = mycWeatherType();
     if (!type || type === 'none') return;
 
-    if (!card.style.position) card.style.position = 'relative';
-
-    /* سرعت ۰..۱۰۰ → ۰.۱۲..۰.۷۵ (ملایم) */
     var sp = (Number(c.speed) || 40) / 100;
     var speed = 0.12 + sp * 0.63;
 
-    /* چگالی ۰..۱۰۰ → ۶..۴۰ */
     var dens = Math.round(6 + ((Number(c.density) || 45) / 100) * 34);
+
+    /* گستره: کل صفحه (پیش‌فرض) یا فقط کارت تقویم */
+    if ((c.scope || 'page') === 'page') {
+      var layer = document.getElementById('fxLayer');
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'fxLayer';
+        layer.className = 'fx-layer';
+        document.body.appendChild(layer);
+      }
+
+      layer.innerHTML = '';
+
+      __mycWeatherFX = HQWeatherFX.start(layer, {
+        type: type,
+        density: Math.round(dens * 1.6),
+        speed: speed,
+        size: 1.05
+      });
+
+      return;
+    }
+
+    var oldLayer = document.getElementById('fxLayer');
+    if (oldLayer) oldLayer.remove();
+
+    if (!card) return;
+    if (!card.style.position) card.style.position = 'relative';
 
     __mycWeatherFX = HQWeatherFX.start(card, {
       type: type,
@@ -18701,7 +18731,6 @@ function mycWeatherRefresh() {
   } catch (e) { }
 }
 
-/* پنل «طبیعت و فصل‌ها» — داخل بخش تم */
 function mycWeatherSettings() {
   try {
     var c = mycWeatherCfg();
@@ -18719,6 +18748,8 @@ function mycWeatherSettings() {
         '<div class="wx-scroll">' +
         '  <div class="wx-sub">افکت هر فصل، همان حال‌وهوای خودش را دارد؛ انتخاب کن یا خودکار بگذار.</div>' +
         '  <div class="wx-grid" id="wxGrid"></div>' +
+        '  <div class="wx-lbl">گسترهٔ افکت</div>' +
+        '  <div class="wx-seg" id="wxScope"></div>' +
         '  <div class="wx-preview" id="wxPreview"></div>' +
         '  <label class="wx-sw"><input id="wxEnabled" type="checkbox"><i></i><b>نمایش افکت فصل</b></label>' +
         '  <div class="wx-range"><label>سرعت <b id="wxSpeedVal">40</b></label><input id="wxSpeed" type="range" min="10" max="100" step="5"></div>' +
@@ -18760,6 +18791,30 @@ function mycWeatherSettings() {
 
       grid.appendChild(b2);
     });
+
+    /* گسترهٔ افکت: کل صفحه یا فقط تقویم */
+    var scopeBox = dlg.querySelector('#wxScope');
+    if (scopeBox) {
+      scopeBox.textContent = '';
+
+      [['page', 'کل صفحه'], ['card', 'فقط تقویم']].forEach(function (o) {
+        var b3 = document.createElement('button');
+        b3.type = 'button';
+        b3.textContent = o[1];
+        if ((c.scope || 'page') === o[0]) b3.classList.add('on');
+
+        b3.onclick = function () {
+          c.scope = o[0];
+          mycWeatherSave();
+          scopeBox.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+          b3.classList.add('on');
+          mycWeatherRefresh();
+          wxPreview();
+        };
+
+        scopeBox.appendChild(b3);
+      });
+    }
 
     function wxPreview() {
       try {
