@@ -27,14 +27,36 @@
   --r:16px;
 }
 :root[data-theme="dark"]{
-  --bg:#0d1017; --card:#161a23; --ink:#e8ecf4; --muted:#94a3b8;
-  --line:#232937; --soft:#1b2130;
-  --brand:#8b8cf8; --brand2:#a78bfa; --brand-soft:#1e1b4b;
-  --green:#4ade80; --green-soft:#052e16;
-  --red:#f87171; --red-soft:#450a0a;
-  --amber:#fbbf24; --amber-soft:#3a2a05;
-  --orange:#fb923c; --orange-soft:#3b1d08;
-  --shadow:0 1px 2px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.3);
+  /* سطوح */
+  --bg:#090E1A;
+  --card:#151D31;
+  --soft:#1C2740;
+  --line:#2C3A57;
+  --line-strong:#3C4D72;
+
+  /* متن */
+  --ink:#ECF2FC;
+  --muted:#AFBDD4;
+  --hint:#8B99B2;
+
+  /* برند */
+  --brand:#8574F5;
+  --brand2:#A78BFA;
+  --brand-soft:#221F45;
+  --brand-fill:#5A49D6;
+  --brand-fill2:#7B5CE8;
+  --gold:#EBC579;
+
+  /* وضعیت‌ها */
+  --green:#5BD68A; --green-soft:#0C2A1B;
+  --red:#FF8F8F;   --red-soft:#33111A;
+  --amber:#F2C45A; --amber-soft:#2E2410;
+  --orange:#FFA96B;--orange-soft:#33200F;
+  --cyan:#5FD2E0;  --cyan-soft:#0C2730;
+
+  /* افکت */
+  --shadow:0 1px 2px rgba(0,0,0,.55), 0 8px 22px rgba(0,0,0,.38);
+  --shadow-lg:0 2px 6px rgba(0,0,0,.5), 0 18px 44px rgba(0,0,0,.5);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;overflow-x:hidden;height:100%}
@@ -8473,4 +8495,681 @@ select option{text-align:center}
   .datecard .dc-act .dca{padding:8px 2px 7px !important;border-radius:13px !important}
   .datecard .dc-act .dca .dca-lbl{font-size:9.5px !important}
   .datecard .dc-act .dca .dca-ic svg{width:18px !important;height:18px !important}
+}
+
+
+/* =========================================================
+   ██  تم شب — لایهٔ طراحی مستقل (Dark Design System)
+   فقط :root[data-theme="dark"] — تم روشن دست‌نخورده
+   ========================================================= */
+
+/* ---------- ۱) سطوح پایه ---------- */
+:root[data-theme="dark"] body{background:var(--bg) !important;color:var(--ink) !important}
+
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .sheet,
+:root[data-theme="dark"] .box,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .list,
+:root[data-theme="dark"] .sec,
+:root[data-theme="dark"] .item,
+:root[data-theme="dark"] .row-card{
+  background:var(--card) !important;
+  border-color:var(--line) !important;
+  color:var(--ink) !important;
+  box-shadow:var(--shadow) !important;
+}
+
+:root[data-theme="dark"] .soft,
+:root[data-theme="dark"] .surface2,
+:root[data-theme="dark"] .seg,
+:root[data-theme="dark"] .drow,
+:root[data-theme="dark"] .stat,
+:root[data-theme="dark"] .sr-box{
+  background:var(--soft) !important;
+  border-color:var(--line) !important;
+  color:var(--ink) !important;
+}
+
+/* ---------- ۲) نوار بالا و پایین ---------- */
+:root[data-theme="dark"] .topbar{
+  background:transparent !important;
+  border-color:var(--line) !important;
+}
+:root[data-theme="dark"] .topbar h1,
+:root[data-theme="dark"] #titleWrap h1{
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .iconbtn{
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+  color:var(--ink) !important;
+  box-shadow:var(--shadow) !important;
+}
+
+:root[data-theme="dark"] .nav{
+  background:linear-gradient(180deg,rgba(21,29,49,.92),rgba(12,18,32,.98)) !important;
+  border-top:1px solid var(--line) !important;
+  box-shadow:0 -10px 30px rgba(0,0,0,.45) !important;
+  backdrop-filter:blur(14px);
+}
+:root[data-theme="dark"] .nav button{
+  color:var(--muted) !important;
+}
+:root[data-theme="dark"] .nav button.on{
+  color:var(--brand) !important;
+  background:linear-gradient(180deg,rgba(133,116,245,.16),rgba(133,116,245,.05)) !important;
+}
+:root[data-theme="dark"] .nav button.on svg{stroke:var(--brand) !important}
+
+/* ---------- ۳) کارت تاریخ ---------- */
+:root[data-theme="dark"] .datecard{
+  background:linear-gradient(160deg,#1E2740 0%,#161E33 55%,#131A2C 100%) !important;
+  color:var(--ink) !important;
+  box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+:root[data-theme="dark"] .datecard.spring{background:linear-gradient(160deg,#132A24,#101E2A) !important}
+:root[data-theme="dark"] .datecard.summer{background:linear-gradient(160deg,#2A2414,#1B1D2A) !important}
+:root[data-theme="dark"] .datecard.autumn{background:linear-gradient(160deg,#2A2119,#171C2C) !important}
+:root[data-theme="dark"] .datecard.winter{background:linear-gradient(160deg,#14243A,#101A2C) !important}
+
+:root[data-theme="dark"] .datecard .dc-month,
+:root[data-theme="dark"] .datecard .dc-weekday{color:var(--ink) !important}
+:root[data-theme="dark"] .datecard .dc-gmonth,
+:root[data-theme="dark"] .datecard .dc-hijri{color:var(--muted) !important}
+:root[data-theme="dark"] .datecard .dc-subnum{color:var(--gold) !important}
+
+:root[data-theme="dark"] .datecard .dc-week button,
+:root[data-theme="dark"] .datecard .dc-week button:not(.on){
+  background:rgba(255,255,255,.075) !important;
+  border:1px solid rgba(255,255,255,.12) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .datecard .dc-week button .wn{color:var(--muted) !important}
+:root[data-theme="dark"] .datecard .dc-week button .wd{color:var(--ink) !important}
+:root[data-theme="dark"] .datecard .dc-week button .wh,
+:root[data-theme="dark"] .datecard .dc-week button .wg{color:var(--hint) !important}
+:root[data-theme="dark"] .datecard .dc-week button.on{
+  background:linear-gradient(150deg,var(--brand-fill),var(--brand-fill2)) !important;
+  border-color:transparent !important;
+}
+:root[data-theme="dark"] .datecard .dc-week button.on .wn,
+:root[data-theme="dark"] .datecard .dc-week button.on .wd,
+:root[data-theme="dark"] .datecard .dc-week button.on .wh,
+:root[data-theme="dark"] .datecard .dc-week button.on .wg{color:#fff !important;-webkit-text-fill-color:#fff !important}
+
+/* منوهای کارت تاریخ */
+:root[data-theme="dark"] .datecard .dc-act .dca{
+  background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.035)) !important;
+  border:1px solid rgba(255,255,255,.13) !important;
+  color:var(--ink) !important;
+  box-shadow:0 6px 16px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+:root[data-theme="dark"] .datecard .dc-act .dca .dca-ic{color:var(--gold) !important}
+:root[data-theme="dark"] .datecard .dc-act .dca:active{background:rgba(255,255,255,.14) !important}
+
+/* چیپ مناسبت داخل کارت */
+:root[data-theme="dark"] .dc-occ{
+  background:rgba(255,143,143,.16) !important;
+  color:#FFC9C9 !important;
+  border-color:rgba(255,143,143,.28) !important;
+}
+
+/* ---------- ۴) دکمه‌ها و پرکننده‌ها (AA) ---------- */
+:root[data-theme="dark"] .btn.primary,
+:root[data-theme="dark"] .dact .primary,
+:root[data-theme="dark"] .seg button.on,
+:root[data-theme="dark"] #view .seg button.on,
+:root[data-theme="dark"] .fab,
+:root[data-theme="dark"] .qa-fab,
+:root[data-theme="dark"] .qa-big,
+:root[data-theme="dark"] .qa-row.primary,
+:root[data-theme="dark"] .qa-btn.primary,
+:root[data-theme="dark"] .ns-tile.on,
+:root[data-theme="dark"] .st-cat.on,
+:root[data-theme="dark"] .wx-card.on,
+:root[data-theme="dark"] .pr-t.on,
+:root[data-theme="dark"] .pr-modes button.on,
+:root[data-theme="dark"] .sty-seg button.on,
+:root[data-theme="dark"] .pr-bgb.on,
+:root[data-theme="dark"] .wx-seg button.on,
+:root[data-theme="dark"] .rem-list-dlg .rl-seg button.on,
+:root[data-theme="dark"] .rem-row .rem-sel.on,
+:root[data-theme="dark"] .ev-chips button.on,
+:root[data-theme="dark"] .hp-tabs button.on,
+:root[data-theme="dark"] .adh-tabs button.on,
+:root[data-theme="dark"] .mk-logo,
+:root[data-theme="dark"] .lic-btn,
+:root[data-theme="dark"] .lic-banner-btn,
+:root[data-theme="dark"] .nd-btn.primary,
+:root[data-theme="dark"] .myc-confirm-dlg .dc-btn.primary,
+:root[data-theme="dark"] .dc-btn.primary{
+  background:linear-gradient(140deg,var(--brand-fill),var(--brand-fill2)) !important;
+  color:#fff !important;
+  border-color:transparent !important;
+  box-shadow:0 8px 20px rgba(90,73,214,.35) !important;
+}
+
+:root[data-theme="dark"] .btn:not(.primary),
+:root[data-theme="dark"] .dact button:not(.primary),
+:root[data-theme="dark"] .dc-btn:not(.primary){
+  background:var(--soft) !important;
+  color:var(--ink) !important;
+  border:1px solid var(--line) !important;
+}
+
+/* ---------- ۵) فرم‌ها ---------- */
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea{
+  background:var(--soft) !important;
+  color:var(--ink) !important;
+  border:1px solid var(--line-strong) !important;
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder{color:var(--hint) !important}
+:root[data-theme="dark"] input:focus,
+:root[data-theme="dark"] select:focus,
+:root[data-theme="dark"] textarea:focus{
+  border-color:var(--brand) !important;
+  box-shadow:0 0 0 3px rgba(133,116,245,.22) !important;
+}
+:root[data-theme="dark"] option{background:var(--card) !important;color:var(--ink) !important}
+
+/* ---------- ۶) فهرست‌ها، متن‌ها، جداکننده ---------- */
+:root[data-theme="dark"] .item{
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+}
+:root[data-theme="dark"] .item .t,
+:root[data-theme="dark"] .item b{color:var(--ink) !important}
+:root[data-theme="dark"] .item .m,
+:root[data-theme="dark"] .item .hint{color:var(--muted) !important}
+:root[data-theme="dark"] .hint,
+:root[data-theme="dark"] .sub,
+:root[data-theme="dark"] small{color:var(--hint) !important}
+:root[data-theme="dark"] .mhead{color:var(--muted) !important}
+:root[data-theme="dark"] hr,
+:root[data-theme="dark"] .divider{border-color:var(--line) !important}
+
+:root[data-theme="dark"] .pill{
+  background:var(--soft) !important;
+  color:var(--muted) !important;
+  border:1px solid var(--line) !important;
+}
+:root[data-theme="dark"] .pill.late{background:var(--red-soft) !important;color:var(--red) !important;border-color:transparent !important}
+:root[data-theme="dark"] .pill.ok{background:var(--green-soft) !important;color:var(--green) !important;border-color:transparent !important}
+
+/* ---------- ۷) پنجره‌ها ---------- */
+:root[data-theme="dark"] dialog,
+:root[data-theme="dark"] .sheet{
+  background:var(--card) !important;
+  color:var(--ink) !important;
+  border:1px solid var(--line) !important;
+  box-shadow:0 30px 70px rgba(0,0,0,.6) !important;
+}
+:root[data-theme="dark"] dialog h2,
+:root[data-theme="dark"] dialog h3{color:var(--ink) !important}
+:root[data-theme="dark"] dialog::backdrop{background:rgba(4,7,14,.72) !important}
+:root[data-theme="dark"] .lic-dlg .lic-title{color:var(--ink) !important}
+
+/* ---------- ۸) پیام‌ها و وضعیت‌ها ---------- */
+:root[data-theme="dark"] .toast-card,
+:root[data-theme="dark"] .toast{
+  background:var(--card) !important;
+  color:var(--ink) !important;
+  border:1px solid var(--line) !important;
+  box-shadow:var(--shadow-lg) !important;
+}
+:root[data-theme="dark"] .msg.ok,:root[data-theme="dark"] .ok-band{background:var(--green-soft) !important;color:var(--green) !important}
+:root[data-theme="dark"] .msg.err,:root[data-theme="dark"] .err-band{background:var(--red-soft) !important;color:var(--red) !important}
+:root[data-theme="dark"] .msg.warn,:root[data-theme="dark"] .warn-band{background:var(--amber-soft) !important;color:var(--amber) !important}
+
+/* ---------- ۹) تنظیمات ---------- */
+:root[data-theme="dark"] .sty-entry,
+:root[data-theme="dark"] .st-row,
+:root[data-theme="dark"] .st-cat{
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .st-cat-ico,
+:root[data-theme="dark"] .sty-ico{color:var(--gold) !important}
+:root[data-theme="dark"] .sty-head,
+:root[data-theme="dark"] .st-head{
+  background:linear-gradient(135deg,#1E2740,#171F33) !important;
+  border-bottom:1px solid var(--line) !important;
+}
+
+/* ---------- ۱۰) اوقات شرعی ---------- */
+:root[data-theme="dark"] .prayer-card{
+  background:linear-gradient(160deg,#141C31,#101728) !important;
+  border:1px solid var(--line) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .pr-b b{color:var(--ink) !important}
+:root[data-theme="dark"] .pr-b span{color:var(--muted) !important}
+:root[data-theme="dark"] .pr-b + .pr-b::before{background:var(--line) !important}
+:root[data-theme="dark"] .pr-bar{background:var(--soft) !important}
+:root[data-theme="dark"] .pr-modes button{
+  background:var(--soft) !important;
+  border-color:var(--line) !important;
+  color:var(--muted) !important;
+}
+:root[data-theme="dark"] .pr-mini-btn{background:var(--soft) !important;border-color:var(--line) !important;color:var(--muted) !important}
+
+/* ---------- ۱۱) تقویم ماهانه ---------- */
+:root[data-theme="dark"] #calGrid .cal-cell{
+  background:var(--card) !important;
+  border-color:var(--line) !important;
+}
+:root[data-theme="dark"] #calGrid .cal-cell .cd{color:var(--ink) !important}
+:root[data-theme="dark"] #calGrid .cal-cell .cg,
+:root[data-theme="dark"] #calGrid .cal-cell .ch{color:var(--muted) !important}
+:root[data-theme="dark"] #calGrid .cal-cell.today{
+  background:var(--brand-soft) !important;
+  border-color:var(--brand) !important;
+}
+:root[data-theme="dark"] #calGrid .cal-cell.today .cd{color:var(--brand) !important}
+:root[data-theme="dark"] #calGrid .cal-cell.sel{
+  background:linear-gradient(140deg,var(--brand-fill),var(--brand-fill2)) !important;
+}
+:root[data-theme="dark"] #calGrid .cal-cell.sel .cd,
+:root[data-theme="dark"] #calGrid .cal-cell.sel .cg,
+:root[data-theme="dark"] #calGrid .cal-cell.sel .ch{color:#fff !important}
+
+/* ---------- ۱۲) گزارش‌ها و نمودار ---------- */
+:root[data-theme="dark"] .sr-title{
+  background:linear-gradient(135deg,#1E2740,#171F33) !important;
+  color:var(--ink) !important;
+  border:1px solid var(--line) !important;
+}
+:root[data-theme="dark"] .sr-chart-box{
+  background:var(--soft) !important;
+  border:1px solid var(--line) !important;
+}
+:root[data-theme="dark"] .sr-row,
+:root[data-theme="dark"] .sr-line{border-color:var(--line) !important}
+:root[data-theme="dark"] .sr-lbl{color:var(--muted) !important}
+:root[data-theme="dark"] .sr-val{color:var(--ink) !important}
+
+/* ---------- ۱۳) دایره‌های سررسید ---------- */
+:root[data-theme="dark"] .ring{
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+}
+:root[data-theme="dark"] .ring .lbl{color:var(--muted) !important}
+
+/* ---------- ۱۴) صفحهٔ قفل ---------- */
+:root[data-theme="dark"] .lock{
+  background:radial-gradient(circle at 50% 18%,#18213A,#0A0F1C 70%) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .lock-credit{color:var(--ink) !important}
+:root[data-theme="dark"] .fp-btn{
+  background:linear-gradient(140deg,var(--brand-fill),var(--brand-fill2)) !important;
+  color:#fff !important;
+}
+:root[data-theme="dark"] .lock .pin-dot{background:var(--line-strong) !important}
+:root[data-theme="dark"] .lock .pin-dot.on{background:var(--brand) !important}
+:root[data-theme="dark"] .lock .key{
+  background:var(--card) !important;
+  color:var(--ink) !important;
+  border:1px solid var(--line) !important;
+}
+
+/* ---------- ۱۵) ویرایشگر یادداشت ---------- */
+:root[data-theme="dark"] .ed-top,
+:root[data-theme="dark"] .ed-tools,
+:root[data-theme="dark"] .ed-bottom{
+  background:var(--card) !important;
+  border-color:var(--line) !important;
+}
+:root[data-theme="dark"] .ed-tools .tl{
+  background:var(--soft) !important;
+  border-color:var(--line) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .ed-tools .tl.on{
+  background:linear-gradient(140deg,var(--brand-fill),var(--brand-fill2)) !important;
+  color:#fff !important;
+}
+:root[data-theme="dark"] .ed-wrap{background:var(--bg) !important}
+
+/* ---------- ۱۶) حذف داده / یادآورها ---------- */
+:root[data-theme="dark"] .dd-item,
+:root[data-theme="dark"] .rem-card{
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .dd-item .dd-t{color:var(--ink) !important}
+:root[data-theme="dark"] .dd-item .dd-s{color:var(--muted) !important}
+
+/* ---------- ۱۷) دربارهٔ نرم‌افزار ---------- */
+:root[data-theme="dark"] .ab-card,
+:root[data-theme="dark"] .ab-credit{
+  background:var(--card) !important;
+  border:1px solid var(--line) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .ab-card p,
+:root[data-theme="dark"] .ab-card li{color:var(--muted) !important}
+
+/* ---------- ۱۸) کلیدها و چک‌باکس ---------- */
+:root[data-theme="dark"] .wx-sw i,
+:root[data-theme="dark"] .adh-sw i,
+:root[data-theme="dark"] .sw i{
+  background:var(--line-strong) !important;
+}
+:root[data-theme="dark"] .wx-sw input:checked + i,
+:root[data-theme="dark"] .adh-sw input:checked + i,
+:root[data-theme="dark"] .sw input:checked + i{
+  background:linear-gradient(140deg,var(--brand-fill),var(--brand-fill2)) !important;
+}
+
+/* ---------- ۱۹) اسکرول‌بار ---------- */
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb{
+  background:#2F3C59 !important;
+}
+
+
+/* ---------- ۲۰) اصلاحات لایهٔ شب: ماسک‌های سفید، آیکن‌ها، فیلدها ---------- */
+:root[data-theme="dark"] #settingsDlg h2{
+  background:linear-gradient(180deg,#151D31 70%,rgba(21,29,49,0)) !important;
+  color:#ECF2FC !important;
+}
+:root[data-theme="dark"] #settingsDlg .dact{
+  background:linear-gradient(0deg,#151D31 70%,rgba(21,29,49,0)) !important;
+  border-top-color:#2C3A57 !important;
+}
+
+:root[data-theme="dark"] .sty-entry-ico{
+  background:linear-gradient(140deg,#22304C,#1B2740) !important;
+  color:#EBC579 !important;
+  border:1px solid #2C3A57 !important;
+}
+:root[data-theme="dark"] .st-cat-ico{
+  background:linear-gradient(140deg,#5A49D6,#7B5CE8) !important;
+  color:#fff !important;
+}
+:root[data-theme="dark"] .st-home-back,
+:root[data-theme="dark"] .st-back-fixed{
+  background:linear-gradient(140deg,#5A49D6,#7B5CE8) !important;
+  color:#fff !important;
+}
+:root[data-theme="dark"] .bk-path{
+  background:rgba(133,116,245,.12) !important;
+  color:#C9C0FF !important;
+}
+:root[data-theme="dark"] .bk-path-go{
+  background:linear-gradient(140deg,#5A49D6,#7B5CE8) !important;
+  color:#fff !important;
+}
+
+:root[data-theme="dark"] #userName,
+:root[data-theme="dark"] #settingsDlg input[type="text"],
+:root[data-theme="dark"] #settingsDlg input:not([type]){
+  background:#1C2740 !important;
+  color:#ECF2FC !important;
+  border:1px solid #3C4D72 !important;
+}
+
+/* سطح‌های روشن باقی‌مانده */
+:root[data-theme="dark"] .toast-card,
+:root[data-theme="dark"] .welcome-toast{
+  background:#1B2540 !important;
+  color:#ECF2FC !important;
+}
+:root[data-theme="dark"] .qa-move-bar{
+  background:#1B2540 !important;
+  color:#ECF2FC !important;
+  border:1px solid #2C3A57 !important;
+}
+:root[data-theme="dark"] .sec-tile,
+:root[data-theme="dark"] .bk-tile,
+:root[data-theme="dark"] .ns-tile{
+  background:#182134 !important;
+  border:1px solid #2C3A57 !important;
+  color:#ECF2FC !important;
+}
+:root[data-theme="dark"] .sec-ico,
+:root[data-theme="dark"] .bk-tile-ico,
+:root[data-theme="dark"] .ns-tile-ico,
+:root[data-theme="dark"] .ns-ico{
+  background:linear-gradient(140deg,#22304C,#1B2740) !important;
+  color:#EBC579 !important;
+}
+
+/* کارت‌های تاریخ/آمار در گزارش */
+:root[data-theme="dark"] .stat b,
+:root[data-theme="dark"] .stat .v{color:#ECF2FC !important}
+:root[data-theme="dark"] .stat .k{color:#AFBDD4 !important}
+
+/* تراز و رنگ چیپ‌های جستجو */
+:root[data-theme="dark"] #searchBar .ds-chip{
+  background:#1C2740 !important;
+  color:#AFBDD4 !important;
+  border:1px solid #2C3A57 !important;
+}
+:root[data-theme="dark"] #searchBar .ds-chip.on{
+  background:linear-gradient(140deg,#5A49D6,#7B5CE8) !important;
+  color:#fff !important;
+}
+:root[data-theme="dark"] #searchBar input{
+  background:#1C2740 !important;
+  color:#ECF2FC !important;
+}
+
+
+/* ---------- ۲۱) رفع یافته‌های ممیزی کنتراست (حالت شب) ---------- */
+
+/* پنجرهٔ فال: پس‌زمینه و متن */
+:root[data-theme="dark"] #falDlg{
+  background:linear-gradient(180deg,#1A2338,#141B2C) !important;
+  border:1px solid #2C3A57 !important;
+  box-shadow:0 30px 70px rgba(0,0,0,.6) !important;
+}
+:root[data-theme="dark"] #falDlg .fal{
+  background:#1C2740 !important;
+  border:1px solid #2C3A57 !important;
+  color:#ECF2FC !important;
+}
+:root[data-theme="dark"] #falDlg .beyt{color:#ECF2FC !important}
+:root[data-theme="dark"] #falDlg .mean,
+:root[data-theme="dark"] #falDlg .hint,
+:root[data-theme="dark"] #falDlg .fal-note,
+:root[data-theme="dark"] .fal .hint{color:#AFBDD4 !important}
+:root[data-theme="dark"] #falDlg h2{color:#ECF2FC !important}
+
+/* استخاره / نصیب */
+:root[data-theme="dark"] .ns-p{color:#AFBDD4 !important}
+:root[data-theme="dark"] .ns-tile{
+  background:#182134 !important;
+  border:1px solid #2C3A57 !important;
+  color:#ECF2FC !important;
+}
+:root[data-theme="dark"] .ns-grid{background:transparent !important}
+:root[data-theme="dark"] .ns-adab{color:#AFBDD4 !important}
+
+/* فلش مرتب‌سازی */
+:root[data-theme="dark"] .ar{color:var(--red) !important}
+
+/* عنوان گزارش: گرادیان متن */
+:root[data-theme="dark"] .sr-title{
+  background:none !important;
+  -webkit-text-fill-color:#ECF2FC !important;
+  color:#ECF2FC !important;
+}
+
+/* یادآوری‌های گذشته در تقویم */
+:root[data-theme="dark"] .crm-btn.ghost{
+  background:#1C2740 !important;
+  color:#C9C0FF !important;
+  border:1px solid #2C3A57 !important;
+}
+
+/* دکمه‌های پر برند با متن سفید → پرکنندهٔ تیره‌تر برای AA */
+:root[data-theme="dark"] .crm-btn,
+:root[data-theme="dark"] .ed-bbtn,
+:root[data-theme="dark"] .pr-ok,
+:root[data-theme="dark"] .pr-adhan-play,
+:root[data-theme="dark"] .ns-head,
+:root[data-theme="dark"] .ns-go,
+:root[data-theme="dark"] .rn-hero,
+:root[data-theme="dark"] .global-back,
+:root[data-theme="dark"] #aboutDlg h2,
+:root[data-theme="dark"] .lic-hero,
+:root[data-theme="dark"] .ab-hero{
+  background:linear-gradient(140deg,var(--brand-fill),var(--brand-fill2)) !important;
+  color:#fff !important;
+  border-color:transparent !important;
+}
+
+/* کلیدهای روشن/خاموش */
+:root[data-theme="dark"] .wx-sw i,
+:root[data-theme="dark"] .adh-sw i,
+:root[data-theme="dark"] .sw i,
+:root[data-theme="dark"] .sty-sw i{
+  background:#3C4D72 !important;
+  border:1px solid #4A5C82 !important;
+}
+:root[data-theme="dark"] .wx-sw input:checked + i,
+:root[data-theme="dark"] .adh-sw input:checked + i,
+:root[data-theme="dark"] .sw input:checked + i,
+:root[data-theme="dark"] .sty-sw input:checked + i{
+  background:linear-gradient(140deg,#5A49D6,#7B5CE8) !important;
+  border-color:transparent !important;
+}
+:root[data-theme="dark"] .wx-sw i::after,
+:root[data-theme="dark"] .adh-sw i::after,
+:root[data-theme="dark"] .sw i::after{
+  background:#EAF0FA !important;
+}
+
+/* فهرست‌های انتخابی: حذف تکرار فلش */
+:root[data-theme="dark"] select{
+  background-color:#1C2740 !important;
+  background-image:none !important;
+  color:#ECF2FC !important;
+  border:1px solid #3C4D72 !important;
+}
+
+/* چیپ‌های حذف داده */
+:root[data-theme="dark"] .dd-item{
+  background:#1A2338 !important;
+  border:1px solid #2C3A57 !important;
+  color:#ECF2FC !important;
+}
+:root[data-theme="dark"] .dd-item.on{
+  background:#241F45 !important;
+  border-color:#8574F5 !important;
+}
+
+/* اوقات شرعی: دکمهٔ بستن و چیپ‌ها */
+:root[data-theme="dark"] .pr-close,
+:root[data-theme="dark"] .pr-x{
+  background:#1C2740 !important;
+  color:#ECF2FC !important;
+  border:1px solid #2C3A57 !important;
+}
+
+/* نوار جستجو */
+:root[data-theme="dark"] .searchbar,
+:root[data-theme="dark"] .sb-row{
+  background:#141C2F !important;
+  border-color:#2C3A57 !important;
+}
+
+
+/* عنوان گزارش: متن گرادیانی روشن با کنتراست کافی */
+:root[data-theme="dark"] #view .sr-title,
+:root[data-theme="dark"] .sr-title{
+  background:linear-gradient(135deg,#BFB4FF,#D6C9FF 60%,#F0D6FF) !important;
+  -webkit-background-clip:text !important;
+  background-clip:text !important;
+  -webkit-text-fill-color:transparent !important;
+  color:#D9D2FF !important;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.45));
+}
+
+
+/* ---------- ۲۲) اجزای بدون استایل پایه در حالت شب ---------- */
+:root[data-theme="dark"] .dd-item{
+  background:#1A2338 !important;
+  color:#ECF2FC !important;
+  border:1px solid #2C3A57 !important;
+}
+:root[data-theme="dark"] .dd-item.on{
+  background:#241F45 !important;
+  border-color:#8574F5 !important;
+  color:#FFFFFF !important;
+}
+:root[data-theme="dark"] .dd-item .dd-chk{color:#8574F5 !important}
+:root[data-theme="dark"] .dd-x,
+:root[data-theme="dark"] .dd-done,
+:root[data-theme="dark"] .dd-del{
+  background:#1C2740 !important;
+  color:#ECF2FC !important;
+  border:1px solid #2C3A57 !important;
+}
+:root[data-theme="dark"] .dd-del{
+  background:linear-gradient(140deg,#5A49D6,#7B5CE8) !important;
+  color:#fff !important;
+  border-color:transparent !important;
+}
+
+/* جعبه‌های راهنمای پنجرهٔ فال */
+:root[data-theme="dark"] #falDlg .hint,
+:root[data-theme="dark"] #falDlg .fal-note{
+  background:#1C2740 !important;
+  color:#AFBDD4 !important;
+  border:1px solid #2C3A57 !important;
+}
+
+
+/* فهرست‌های انتخابی اوقات شرعی: فلش بومی، بدون تصویر تکراری */
+:root[data-theme="dark"] .pr-f select{
+  background-image:none !important;
+  background-repeat:no-repeat !important;
+  background-color:#1C2740 !important;
+  color:#ECF2FC !important;
+  border:1px solid #3C4D72 !important;
+}
+
+
+/* ---------- ۲۳) سرصفحهٔ تقویم در حالت شب ---------- */
+:root[data-theme="dark"] #calTitle{
+  background:linear-gradient(140deg,#5A49D6,#7B5CE8) !important;
+  color:#FFFFFF !important;
+  border:1px solid transparent !important;
+  box-shadow:0 6px 16px rgba(90,73,214,.35) !important;
+}
+:root[data-theme="dark"] .cal-nav-btn,
+:root[data-theme="dark"] #calPrev,
+:root[data-theme="dark"] #calNext{
+  background:#1C2740 !important;
+  color:#C9C0FF !important;
+  border:1px solid #2C3A57 !important;
+  box-shadow:none !important;
+}
+:root[data-theme="dark"] .cal-nav-btn .cn-name,
+:root[data-theme="dark"] .cal-nav-btn .cn-arrow{color:#C9C0FF !important}
+:root[data-theme="dark"] .cal-nav-btn:active{background:#243052 !important}
+
+
+/* ---------- ۲۴) پالایش نهایی تن‌ها ---------- */
+:root[data-theme="dark"] .datecard.autumn{
+  background:linear-gradient(160deg,#241F1C 0%,#1A1C2B 55%,#151929 100%) !important;
+}
+:root[data-theme="dark"] .datecard{
+  box-shadow:0 12px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05) !important;
+}
+:root[data-theme="dark"] .svc-btn{
+  background:linear-gradient(140deg,#0E5C50,#0B4A47) !important;
+  color:#EAF7F3 !important;
+  border:1px solid rgba(255,255,255,.10) !important;
+}
+:root[data-theme="dark"] .dc-act .dca{
+  box-shadow:0 5px 14px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.07) !important;
 }
