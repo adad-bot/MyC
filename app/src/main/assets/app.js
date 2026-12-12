@@ -18900,6 +18900,13 @@ function mycWeatherCfg() {
     if (typeof w.density === 'undefined') w.density = 45;
     if (!w.scope) w.scope = 'page';
 
+    /* یک‌بار: پیش‌فرض «کل صفحه» شود (اگر کاربر خودش انتخابی نکرده) */
+    if (!w.scopeV) {
+      w.scope = 'page';
+      w.scopeV = 1;
+      try { save(); } catch (e) { }
+    }
+
     return w;
   } catch (e) {
     return { enabled: true, type: 'auto', speed: 40, density: 45 };
@@ -18967,9 +18974,9 @@ function mycWeatherRefresh() {
 
       __mycWeatherFX = HQWeatherFX.start(layer, {
         type: type,
-        density: Math.round(dens * 1.6),
+        density: Math.round(dens * 2.2),
         speed: speed,
-        size: 1.05
+        size: 0.95
       });
 
       return;

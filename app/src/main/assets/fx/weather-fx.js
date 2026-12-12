@@ -95,7 +95,7 @@
 
     function baseSize() {
       var t = o.type;
-      if (t === "leaf") return 3.4 * o.size;
+      if (t === "leaf") return 2.55 * o.size;
       if (t === "petal") return 2.0 * o.size;
       if (t === "snow") return 1.9 * o.size;
       return 2.4 * o.size;
@@ -221,7 +221,7 @@
           /* برگ افرایی پاییزی */
                     /* برگ واقعی؛ اگر هنوز لود نشده، شکل نرم جایگزین */
           if (p.img && p.img.complete && p.img.naturalWidth) {
-            var wpx = p.r * 5.0;
+            var wpx = p.r * 3.7;
             var hpx = wpx * (p.img.naturalHeight / p.img.naturalWidth);
             ctx.drawImage(p.img, -wpx / 2, -hpx / 2, wpx, hpx);
           } else {
