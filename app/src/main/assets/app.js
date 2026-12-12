@@ -4320,12 +4320,12 @@ function renderCal() {
 
   const wk = $('calWeek');
   if (!wk.children.length) {
-    for (const n of WEEK_NAMES) {
-      const c = el('div', null, n);
+    WEEK_NAMES.forEach(function (n, wi) {
+      const c = el('div', wi === 6 ? 'cal-wd fri' : 'cal-wd', n);
       c.style.textAlign = 'center';
       c.style.whiteSpace = 'nowrap';
       wk.appendChild(c);
-    }
+    });
   }
 
   const grid = $('calGrid');
@@ -4378,6 +4378,7 @@ function renderCal() {
     const isFri = weekIndex(jdn) === 6;
     const isHol = isFri || allOcc(jdn).some(o => o.h);
     if (isHol) b.classList.add('hol');
+    if (isFri) b.classList.add('fri');
     if (jdn === todayJ) b.classList.add('today');
     if (jdn === calSel) b.classList.add('sel');
 

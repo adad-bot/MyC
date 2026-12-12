@@ -9706,3 +9706,33 @@ select option{text-align:center}
   margin:2px 0 0 !important;
   text-align:center !important;
 }
+
+
+/* =========================================================
+   تقویم: جمعه قرمز
+   ========================================================= */
+.cal-week > .cal-wd{color:var(--muted)}
+.cal-week > .cal-wd.fri{
+  color:var(--red) !important;
+  font-weight:800 !important;
+}
+/* روزهای جمعه در جدول ماه */
+.cal-cell.fri .cd{color:var(--red) !important}
+.cal-cell.fri .cnum .cg,
+.cal-cell.fri .cnum .ch{color:color-mix(in srgb, var(--red) 62%, var(--muted)) !important}
+.cal-cell.fri.today .cd{color:var(--red) !important}
+.cal-cell.fri.sel .cd{color:#fff !important}
+.cal-cell.fri.sel .cnum .cg,
+.cal-cell.fri.sel .cnum .ch{color:rgba(255,255,255,.85) !important}
+
+
+/* جمعه در تم تاریک (با #calGrid تا بر قواعد عمومی اولویت داشته باشد) */
+:root[data-theme="dark"] #calGrid .cal-week > .cal-wd.fri,
+:root[data-theme="dark"] .cal-week > .cal-wd.fri{color:var(--red) !important}
+:root[data-theme="dark"] #calGrid .cal-cell.fri .cd{color:var(--red) !important}
+:root[data-theme="dark"] #calGrid .cal-cell.fri .cnum .cg,
+:root[data-theme="dark"] #calGrid .cal-cell.fri .cnum .ch{
+  color:color-mix(in srgb, var(--red) 70%, #AFBDD4) !important;
+}
+:root[data-theme="dark"] #calGrid .cal-cell.fri.sel .cd{color:#fff !important}
+:root[data-theme="dark"] #calGrid .cal-cell.fri.today .cd{color:var(--red) !important}
