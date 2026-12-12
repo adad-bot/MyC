@@ -18,7 +18,7 @@
     auto: false,
     rabbana: false,
     adhan: 'adhan-1.mp3',
-    bgKind: 'pattern',
+    bgKind: 'solid',
     bgColor: '#F8FAFC',
     bgPattern: 'eslimi',
     vol: 100,
@@ -103,13 +103,15 @@
         if (typeof p[k] === 'undefined') p[k] = DEFAULTS[k];
       }
 
-      /* یک‌بار: طرح پیش‌فرض کارت → اسلیمی */
-      if (!p.bgV) {
-        p.bgPattern = 'eslimi';
-        if (!p.bgKind) p.bgKind = 'pattern';
-        p.bgV = 1;
+      /* یک‌بار: زمینهٔ پیش‌فرض کارت → سادهٔ روشن، بدون طرح */
+      if (!p.bgV || p.bgV < 2) {
+        p.bgKind = 'solid';
+        p.bgColor = '#F8FAFC';
+        if (!p.bgPattern) p.bgPattern = 'eslimi';
+        p.bgV = 2;
         try { saveCfg(); } catch (e) { }
       }
+
       return p;
     } catch (e) { return JSON.parse(JSON.stringify(DEFAULTS)); }
   }

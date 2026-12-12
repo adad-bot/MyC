@@ -6801,9 +6801,13 @@ label{
 .prayer-card .pr-ico{font-size:15px;line-height:1}
 .prayer-card .pr-title{font-size:13px;font-weight:900;color:var(--brand)}
 .prayer-card .pr-city{
-  margin-inline-start:auto;font-size:10.5px;font-weight:800;color:var(--muted);
-  background:var(--soft);padding:3px 9px;border-radius:999px;max-width:52%;
+  margin-inline-start:auto;font-size:13px;font-weight:900;color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 10%,var(--card));
+  border:1px solid color-mix(in srgb,var(--brand) 20%,transparent);
+  padding:5px 13px;border-radius:999px;max-width:60%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  letter-spacing:-.2px;
+  box-shadow:0 3px 9px color-mix(in srgb,var(--brand) 12%,transparent);
 }
 .prayer-card .pr-hint{
   margin-top:9px;padding:10px 12px;border-radius:12px;
@@ -8122,3 +8126,26 @@ select option{text-align:center}
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><g fill='none' stroke='%232DD4BF' stroke-opacity='.22' stroke-width='1.5' stroke-linecap='round'><path d='M80 12c22 20 22 48 0 68-22-20-22-48 0-68z'/><path d='M80 148c-22-20-22-48 0-68 22 20 22 48 0 68z'/><path d='M12 80c20-22 48-22 68 0-20 22-48 22-68 0z'/><path d='M148 80c-20 22-48 22-68 0 20-22 48-22 68 0z'/><circle cx='80' cy='80' r='17'/><circle cx='80' cy='80' r='10'/><path d='M80 56v-9M80 113v-9M56 80h-9M113 80h-9'/><path d='M0 0c14 6 22 14 28 28'/><path d='M160 0c-14 6-22 14-28 28'/><path d='M0 160c14-6 22-14 28-28'/><path d='M160 160c-14-6-22-14-28-28'/></g></svg>");
   background-size:168px 168px;
 }
+
+
+/* ===== کارت اوقات شرعی — فشرده‌تر ===== */
+.card.prayer-card{padding:10px 12px 9px !important;margin-bottom:10px !important}
+.prayer-card .pr-next{margin-top:7px !important;padding:7px 10px !important;border-radius:11px !important}
+.prayer-card .pr-next-name{font-size:12px !important}
+.prayer-card .pr-next-time{font-size:15px !important}
+.prayer-card .pr-next-cd{font-size:9.5px !important}
+.prayer-card .pr-grid{gap:4px !important;margin-top:6px !important}
+.prayer-card .pr-cell{padding:6px 2px !important;border-radius:9px !important;gap:2px !important}
+.prayer-card .pr-cell span{font-size:8.5px !important}
+.prayer-card .pr-cell b{font-size:11px !important}
+.prayer-card.mode-bar{padding:8px 11px 7px !important}
+.pr-bar{margin-top:5px !important}
+.pr-b{padding:6px 1px !important;gap:1px !important}
+.pr-b span{font-size:8px !important}
+.pr-b b{font-size:10px !important}
+.pr-bar-foot{margin-top:6px !important;gap:6px !important}
+.pr-bar-note{font-size:8.5px !important;line-height:1.5 !important}
+.pr-snd,.pr-mini-btn{width:27px !important;height:27px !important;font-size:13px !important}
+.prayer-card.mode-mini{padding:7px 10px 13px !important}
+.pr-hint{margin-top:7px !important;padding:8px 10px !important;font-size:10px !important}
+.pr-snd-chip{margin-top:6px !important;padding:7px 11px !important;font-size:10.5px !important}

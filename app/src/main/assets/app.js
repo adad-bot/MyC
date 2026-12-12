@@ -18879,12 +18879,12 @@ function mycPrayerBg() {
   try {
     if (!S.d.settings.prayer) S.d.settings.prayer = {};
     var p = S.d.settings.prayer;
-    if (!p.bgKind) p.bgKind = 'pattern';
+    if (!p.bgKind) p.bgKind = 'solid';
     if (!p.bgColor) p.bgColor = '#F8FAFC';
     if (!p.bgPattern) p.bgPattern = 'eslimi';
     return p;
   } catch (e) {
-    return { bgKind: 'pattern', bgColor: '#F8FAFC', bgPattern: 'eslimi' };
+    return { bgKind: 'solid', bgColor: '#F8FAFC', bgPattern: 'eslimi' };
   }
 }
 
