@@ -15891,6 +15891,12 @@ window.onAndroidBack = function () {
   }
 
   function openExportMenu() {
+    try {
+      document.querySelectorAll('dialog[open]').forEach(function (d) {
+        if (d.id && d.id !== 'expMenu') { try { d.close(); } catch (e) { } }
+      });
+    } catch (e) { }
+
     var dlg = document.getElementById('expMenu');
 
     if (!dlg) {
@@ -15946,7 +15952,6 @@ window.onAndroidBack = function () {
       var n1 = fileName('txt');
       var okTxt = saveText(n1, reportText());
       if (okTxt) successDialog('فایل متنی (TXT)', n1, 'text/plain'); else toast('ذخیرهٔ فایل متنی ناموفق بود');
-      try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n1, 'text/plain'); } catch (e) { }
       return;
     }
 
@@ -15955,14 +15960,29 @@ window.onAndroidBack = function () {
         exportSmartReportDocx();
         var n2 = fileName('docx');
         successDialog('فایل ورد (DOCX)', n2, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n2, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); } catch (e) { }
       } catch (e) { toast('صدور ورد ممکن نشد'); }
       return;
     }
 
     if (kind === 'img') {
       try {
-        var canvas = document.querySelector('#view canvas');
+        var srcCanvas = document.querySelector('#view canvas');
+        var canvas = null;
+
+        /* کپی سبک از نمودار با اندازهٔ محدود */
+        if (srcCanvas && srcCanvas.width) {
+          try {
+            var maxW = 1100;
+            var k = Math.min(1, maxW / srcCanvas.width);
+            canvas = document.createElement('canvas');
+            canvas.width = Math.round(srcCanvas.width * k);
+            canvas.height = Math.round(srcCanvas.height * k);
+            var gc = canvas.getContext('2d');
+            gc.fillStyle = '#ffffff';
+            gc.fillRect(0, 0, canvas.width, canvas.height);
+            gc.drawImage(srcCanvas, 0, 0, canvas.width, canvas.height);
+          } catch (e) { canvas = null; }
+        }
 
         /* اگر نموداری نیست، تصویر از متن گزارش ساخته شود */
         if (!canvas) {
@@ -15999,11 +16019,10 @@ window.onAndroidBack = function () {
 
         if (!canvas) { toast('نموداری برای تصویر نیست'); return; }
 
-        var url = canvas.toDataURL('image/png');
+        var url = canvas.toDataURL('image/jpeg', 0.86);
         var n3 = fileName('png');
         saveImage(n3, url);
         successDialog('تصویر (PNG)', n3, 'image/png');
-      try { if (window.AndroidAqsat && AndroidAqsat.openFile) AndroidAqsat.openFile(n3, 'image/png'); } catch (e) { }
       } catch (e) { toast('صدور تصویر ممکن نشد'); }
       return;
     }
@@ -16013,7 +16032,7 @@ window.onAndroidBack = function () {
         if (window.AndroidAqsat && typeof AndroidAqsat.printPdf === 'function') {
           var okPdf = false;
           try { okPdf = AndroidAqsat.printPdf(fileName('pdf')); } catch (e) { okPdf = false; }
-          if (okPdf) successDialog('سند PDF', fileName('pdf'), 'application/pdf'); else toast('باز کردن پنجرهٔ چاپ ناموفق بود');
+          if (okPdf) toast('پنجرهٔ چاپ باز شد — از آنجا PDF بگیر'); else toast('باز کردن پنجرهٔ چاپ ناموفق بود');
         } else {
           toast('این بخش روی گوشی کار می‌کند');
         }
