@@ -8399,3 +8399,137 @@ select option{text-align:center}
   margin-inline-end:24px !important;
 }
 .dc-y{margin-top:8px !important}
+
+
+/* =========================================================
+   آفتاب/ماه روی خط دایره + ابر گذری با سایه روی عدد
+   ========================================================= */
+.dc-circle{overflow:hidden !important;position:relative}
+
+/* آفتاب/ماه: نصف برابر بزرگ‌تر */
+.dc-sky{
+  right:0 !important;
+  top:-8px !important;
+  width:52px !important;
+  height:52px !important;
+  z-index:2 !important;
+}
+
+/* ابر از چپ می‌آید، از راست رد می‌شود */
+.dc-cloud-pass{
+  position:absolute;
+  top:6px;
+  left:-80px;
+  width:96px;
+  height:56px;
+  z-index:3;
+  pointer-events:none;
+  will-change:left,opacity;
+  animation:cloudAcross 18s cubic-bezier(.35,.02,.45,1) infinite;
+  filter:drop-shadow(0 2px 3px rgba(120,140,180,.18));
+}
+.dc-cloud-pass svg{width:100%;height:100%;display:block}
+
+@keyframes cloudAcross{
+  0%   {left:-90px; opacity:0}
+  6%   {opacity:1}
+  50%  {left:26px;  opacity:1}
+  56%  {left:38px;  opacity:1}
+  92%  {opacity:1}
+  100% {left:120px; opacity:0}
+}
+
+/* سایهٔ ابر روی عدد — هم‌زمان با عبور ابر از وسط */
+.dc-day{
+  animation:cloudShade 18s linear infinite;
+}
+
+@keyframes cloudShade{
+  0%, 40%   {color:#1f2437; text-shadow:none}
+  48%       {color:#2a3148; text-shadow:0 6px 12px rgba(70,90,130,.35), 0 2px 4px rgba(70,90,130,.22)}
+  56%       {color:#2a3148; text-shadow:0 6px 14px rgba(70,90,130,.42), 0 2px 5px rgba(70,90,130,.26)}
+  64%       {color:#1f2437; text-shadow:none}
+  100%      {color:#1f2437; text-shadow:none}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .dc-cloud-pass{display:none}
+  .dc-day{animation:none}
+}
+
+@media (max-width:360px){
+  .dc-sky{width:46px !important;height:46px !important}
+}
+
+
+/* ابر بزرگ‌تر و رفت‌وبرگشت کامل */
+.dc-cloud-pass{
+  top:-2px !important;
+  left:-110px;
+  width:118px !important;
+  height:72px !important;
+}
+@keyframes cloudAcross{
+  0%   {left:-120px; opacity:0}
+  8%   {opacity:1}
+  50%  {left:16px;  opacity:1}
+  58%  {left:30px;  opacity:1}
+  94%  {opacity:1}
+  100% {left:132px; opacity:0}
+}
+
+
+/* اصلاح: ابر و آفتاب بالاتر از همه لایه‌های حلقه */
+.dc-cloud-pass{z-index:9 !important}
+.dc-sky{z-index:8 !important}
+.dc-day,.dc-y{z-index:6 !important}
+
+/* آفتاب با هالهٔ روشن تا دیده شود */
+.dc-sky{
+  filter:drop-shadow(0 0 6px rgba(250,204,21,.55)) drop-shadow(0 2px 4px rgba(120,80,20,.18)) !important;
+}
+
+
+/* درست‌کردن موقعیت: آفتاب و ابر داخل مرز دایره بمانند */
+.dc-circle{overflow:hidden !important;position:relative !important}
+.dc-sky{
+  right:6px !important;
+  top:6px !important;
+  width:52px !important;
+  height:52px !important;
+  z-index:8 !important;
+}
+.dc-cloud-pass{
+  top:8px !important;
+  width:112px !important;
+  height:68px !important;
+  z-index:9 !important;
+}
+@keyframes cloudAcross{
+  0%   {left:-120px; opacity:0}
+  10%  {opacity:1}
+  45%  {left:40px;  opacity:1}
+  55%  {left:56px;  opacity:1}
+  90%  {opacity:1}
+  100% {left:140px; opacity:0}
+}
+
+
+/* ابر کوچک‌تر و کامل داخل حلقه؛ آفتاب بالای آن */
+.dc-cloud-pass{
+  top:22px !important;
+  width:76px !important;
+  height:44px !important;
+}
+@keyframes cloudAcross{
+  0%   {left:-70px; opacity:0}
+  8%   {opacity:1}
+  20%  {left:8px; opacity:1}
+  38%  {left:44px; opacity:1}
+  44%  {left:52px; opacity:1}
+  52%  {left:44px; opacity:1}
+  70%  {left:8px; opacity:1}
+  82%  {opacity:1}
+  100% {left:-70px; opacity:0}
+}
+.dc-sky{right:8px !important;top:2px !important}

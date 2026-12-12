@@ -3504,13 +3504,14 @@ function skyIconHtml() {
   var body = "";
 
   if (isDay) {
+    /* خورشید پشت ابر (بدنهٔ اصلی، بدون ابر) */
     body =
-      '<g stroke="#FBBF24" stroke-width="2.6" stroke-linecap="round" opacity=".95">' +
-      '<path d="M60 -2v5M60 27v5M45 12h5M70 12h5M49 1l2.8 2.8M71 1l-2.8 2.8"/>' +
+      '<g stroke="#FBBF24" stroke-width="2.8" stroke-linecap="round" opacity=".95">' +
+      '<path d="M60 0v5M60 32v5M43 15h5M72 15h5M48 3l3 3M72 3l-3 3"/>' +
       '</g>' +
-      '<circle cx="60" cy="12" r="15" fill="#FDE68A" opacity=".55"/>' +
-      '<circle cx="60" cy="12" r="12" fill="#FBBF24"/>' +
-      '<circle cx="60" cy="12" r="12" fill="url(#sunG)"/>';
+      '<circle cx="60" cy="15" r="17" fill="#FDE68A" opacity=".55"/>' +
+      '<circle cx="60" cy="15" r="14.5" fill="#FBBF24"/>' +
+      '<circle cx="60" cy="15" r="14.5" fill="url(#sunG)"/>';
   } else {
     var hd = 1;
     try { hd = Number(hijriDayNum(effToday())) || 1; } catch (e) { }
@@ -3519,40 +3520,48 @@ function skyIconHtml() {
     var f = hd <= 15 ? hd / 15 : (30 - hd + 1) / 15;
     f = Math.max(0.06, Math.min(1, f));
 
-    var R = 11.5;
+    var R = 15;
     var dx = (1 - f) * R * 2;
     var dir = hd <= 15 ? 1 : -1;
 
     body =
       '<g>' +
-      '<circle cx="60" cy="13" r="16" fill="#FDE68A" opacity=".45"/>' +
-      '<circle cx="60" cy="13" r="' + R + '" fill="#FBBF24"/>' +
-      '<circle cx="' + (60 + dx * dir).toFixed(2) + '" cy="13" r="' + R + '" fill="#F4F1FF" opacity=".95"/>' +
-      '<circle cx="57" cy="10" r="1.3" fill="#FDE68A" opacity=".9"/>' +
-      '<circle cx="61" cy="16" r="1" fill="#FDE68A" opacity=".8"/>' +
+      '<circle cx="60" cy="15" r="19" fill="#FDE68A" opacity=".42"/>' +
+      '<circle cx="60" cy="15" r="' + R + '" fill="#FBBF24"/>' +
+      '<circle cx="' + (60 + dx * dir).toFixed(2) + '" cy="15" r="' + R + '" fill="#F4F1FF"/>' +
+      '<circle cx="56" cy="11" r="1.6" fill="#FDE68A" opacity=".9"/>' +
+      '<circle cx="61" cy="19" r="1.2" fill="#FDE68A" opacity=".8"/>' +
       '</g>';
   }
 
-  var cloud =
-    '<g class="dc-cloud">' +
-    '<ellipse cx="60" cy="36" rx="20" ry="7.5" fill="#FFFFFF" opacity=".98"/>' +
-    '<circle cx="49" cy="34" r="7" fill="#FFFFFF"/>' +
-    '<circle cx="60" cy="32" r="8" fill="#FFFFFF"/>' +
-    '<circle cx="71" cy="34" r="6.5" fill="#FFFFFF"/>' +
-    '<ellipse cx="60" cy="37" rx="18" ry="5.5" fill="#EEF2F7" opacity=".45"/>' +
-    '</g>';
-
   return '<svg class="dc-sky" viewBox="0 0 120 120" data-day="' + (isDay ? "1" : "0") + '">' +
     '<defs><radialGradient id="sunG" cx="35%" cy="30%"><stop offset="0" stop-color="#FEF3C7"/><stop offset="1" stop-color="#F59E0B"/></radialGradient></defs>' +
-    body + cloud + '</svg>';
+    body + '</svg>';
 }
+
+/* ابرِ گذری + سایهٔ روی عدد */
+function skyCloudHtml() {
+  return '<div class="dc-cloud-pass" aria-hidden="true">' +
+    '<svg viewBox="0 0 140 84">' +
+    '<ellipse cx="70" cy="58" rx="58" ry="18" fill="#FFFFFF"/>' +
+    '<circle cx="30" cy="52" r="20" fill="#FFFFFF"/>' +
+    '<circle cx="70" cy="40" r="27" fill="#FFFFFF"/>' +
+    '<circle cx="112" cy="52" r="18" fill="#FFFFFF"/>' +
+    '<ellipse cx="70" cy="66" rx="50" ry="11" fill="#EEF2F7" opacity=".5"/>' +
+    '</svg>' +
+    '</div>';
+}
+
 
 /* به‌روزرسانی سبک آیکن بدون رندر کل صفحه */
 function refreshSkyIcon() {
   try {
     var box = document.querySelector('.dc-circle');
     if (!box) return;
-    var old = box.querySelector('.dc-sky');
+var old = box.querySelector('.dc-sky');
+    var oldC = box.querySelector('.dc-cloud-pass');
+    if (oldC) oldC.remove();
+    box.insertAdjacentHTML('beforeend', (function(){ try { return skyCloudHtml(); } catch(e){ return ''; } })());
     var html = skyIconHtml();
     if (old) old.outerHTML = html;
   } catch (e) { }
@@ -3573,8 +3582,10 @@ function buildDateHeader(jdn) {
   const circle = el('div', 'dc-circle');
   var __sky = "";
   try { __sky = skyIconHtml(); } catch (e) { __sky = ''; }
+  var __cloud = '';
+  try { __cloud = skyCloudHtml(); } catch (e) { __cloud = ''; }
 
-  circle.innerHTML = (__sky || DECOR[season]) +
+  circle.innerHTML = (__sky || DECOR[season]) + __cloud +
     '<span class="dc-day">' + fa(j.jd) + '</span>' +
     '<span class="dc-y">' + fa(j.jy) + '</span>';
 
