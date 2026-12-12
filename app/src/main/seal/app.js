@@ -1252,6 +1252,15 @@ function openRem(r) {
   } catch (e) { }
   $('remDelete').classList.toggle('hidden', !r);
   remIcon = (r && r.icon) || '⏰';
+
+  try {
+    var _on = !!(r && r.iconOn);
+    var _cb = $('remIcoOn');
+    if (_cb) _cb.checked = _on;
+    var _row = $('remIcoRow');
+    if (_row) _row.classList.toggle('hidden', !_on);
+  } catch (e) { }
+
   try { paintRemIcons(); } catch (e) { }
 
   $('remDlg').showModal();
@@ -1281,6 +1290,22 @@ function paintRemIcons() {
 }
 
 $('addRemBtn').addEventListener('click', () => openRem(null));
+
+/* تیک «شکلک روی صفحه»: انتخابگر شکلک باز/بسته می‌شود */
+try {
+  const _icoCb = $('remIcoOn');
+  if (_icoCb) {
+    _icoCb.addEventListener('change', function () {
+      const row = $('remIcoRow');
+      if (row) {
+        row.classList.toggle('hidden', !_icoCb.checked);
+        if (_icoCb.checked) {
+          try { row.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+        }
+      }
+    });
+  }
+} catch (e) { }
 $('remCancel').addEventListener('click', () => $('remDlg').close());
 
 $('remFrm').addEventListener('submit', ev => {
@@ -1296,7 +1321,8 @@ $('remFrm').addEventListener('submit', ev => {
     jm: remDateVal().jm,
     jd: remDateVal().jd,
     daysBefore: parseInt($('remBefore').value, 10) || 0,
-    icon: remIcon || '⏰',
+    iconOn: !!($('remIcoOn') && $('remIcoOn').checked),
+    icon: ($('remIcoOn') && $('remIcoOn').checked) ? (remIcon || '⏰') : '',
     sound: $('remSound').checked
   };
 
@@ -4064,7 +4090,8 @@ function buildDateCard() {
   if (rems.length) {
     const x = rems[0];
     const u = x.d <= 1 ? 'u-red' : x.d <= 3 ? 'u-yellow' : 'u-orange';
-    const chip = el('div', 'dc-occ rem ' + u, '⏰ ' + x.r.title + (x.d === 0 ? ' امروز' : ' · ' + fa(x.d) + ' روز'));
+    const __ico = (x.r.iconOn && x.r.icon) ? (x.r.icon + ' ') : '';
+    const chip = el('div', 'dc-occ rem ' + u, __ico + x.r.title + (x.d === 0 ? ' امروز' : ' · ' + fa(x.d) + ' روز'));
     chip.addEventListener('click', ev => { ev.stopPropagation(); openDateDlg(jdnOf(x.r)); });
     const w = el('div', 'dc-occ-wrap');
     w.appendChild(chip);
@@ -4234,7 +4261,7 @@ function renderDayRem() {
 
     const row = el('div', 'item');
 
-    const ico = el('div', 'ico', r.icon || '⏰');
+    const ico = (r.iconOn && r.icon) ? el('div', 'ico', r.icon) : null;
 
     const main = el('div', 'main');
     main.appendChild(el('div', 't', r.title || 'یادآوری'));
@@ -4248,7 +4275,7 @@ function renderDayRem() {
     if (r.note) m.appendChild(el('span', null, r.note));
     main.appendChild(m);
 
-    row.append(ico, main);
+    if (ico) row.append(ico, main); else row.append(main);
     row.style.cursor = 'pointer';
     row.addEventListener('click', function () {
       try { openRem(r); } catch (e) { }

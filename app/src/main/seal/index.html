@@ -568,7 +568,9 @@
 <dialog id="remDlg">
   <form id="remFrm">
     <h2 id="remTitleH">یادآور جدید</h2>
-    <div class="rem-ico-row">
+    <label class="chk"><input type="checkbox" id="remIcoOn"> شکلک روی صفحه با شمارنده</label>
+
+    <div class="rem-ico-row hidden" id="remIcoRow">
       <div class="rem-ico-lbl">شکلک یادآور</div>
       <div class="rem-ico-list" id="remIconPick"></div>
     </div>
@@ -1121,7 +1123,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=260"></script>
+<script src="app.js?v=261"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>
