@@ -8462,3 +8462,48 @@ select option{text-align:center}
   margin-bottom:0 !important;
 }
 :root[data-theme="dark"] .rings .ring-label{color:#A7B6CC !important}
+
+/* =========================================================
+   هالهٔ نورانی چرخان دور لوگو (زرد + رنگ‌های دیگر)
+   ========================================================= */
+.topbar .logo{position:relative !important;overflow:visible !important;isolation:isolate}
+
+.topbar .logo::before{
+  content:'' !important;
+  display:block !important;
+  position:absolute !important;
+  inset:-10px !important;
+  border-radius:19px !important;
+  z-index:-1 !important;
+  background:conic-gradient(from 0deg,#FACC15,#F59E0B,#FB7185,#E879F9,#818CF8,#22D3EE,#34D399,#FACC15) !important;
+  filter:blur(8px) saturate(1.2) !important;
+  opacity:.78 !important;
+  animation:logoSpin 13s linear infinite !important;
+  pointer-events:none !important;
+  will-change:transform,opacity !important;
+  transition:opacity .25s ease,filter .25s ease !important;
+}
+
+.topbar .logo::after{
+  content:'' !important;
+  display:block !important;
+  position:absolute !important;
+  inset:-3px !important;
+  bottom:-3px !important;
+  width:auto !important;
+  height:auto !important;
+  border-radius:15px !important;
+  z-index:-1 !important;
+  background:conic-gradient(from 120deg,rgba(250,204,21,.95),rgba(245,158,11,.92),rgba(251,113,133,.92),rgba(232,121,249,.92),rgba(129,140,248,.92),rgba(34,211,238,.92),rgba(52,211,153,.92),rgba(250,204,21,.95)) !important;
+  filter:blur(2.5px) !important;
+  opacity:.92 !important;
+  animation:logoSpin 13s linear infinite reverse !important;
+  pointer-events:none !important;
+}
+
+.topbar .logo.near::before{animation-duration:4.2s !important;opacity:1 !important;filter:blur(10px) saturate(1.4) !important}
+.topbar .logo.near::after{animation-duration:4.2s !important;opacity:1 !important}
+.topbar .logo.hot::before{animation-duration:1.7s !important;opacity:1 !important;filter:blur(12px) saturate(1.55) !important}
+.topbar .logo.hot::after{animation-duration:1.7s !important;opacity:1 !important}
+
+@keyframes logoSpin{to{transform:rotate(360deg)}}
