@@ -9412,3 +9412,153 @@ select option{text-align:center}
 .rings .ring.tomorrow:not(.is-empty) .ring-circle::after{
   animation:ringShine 3000ms linear infinite !important;
 }
+
+
+/* =========================================================
+   دیالوگ «درباره» — تایپوگرافی یکدست
+   ========================================================= */
+#aboutDlg{
+  width:min(470px, calc(100vw - 20px)) !important;
+  max-height:86vh !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:24px !important;
+  background:var(--card) !important;
+  color:var(--ink) !important;
+  overflow:hidden !important;
+}
+#aboutDlg form{
+  display:flex !important;
+  flex-direction:column !important;
+  gap:10px !important;
+  padding:16px 16px 12px !important;
+  margin:0 !important;
+  max-height:86vh !important;
+  overflow-y:auto !important;
+  font-family:inherit !important;
+  font-style:normal !important;
+  text-align:right !important;
+  line-height:1.9 !important;
+}
+
+/* سربرگ */
+#aboutDlg .ab-hero{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:6px 8px 14px;margin-bottom:2px;
+  border-bottom:1px solid var(--line);
+}
+#aboutDlg .ab-logo{
+  width:54px;height:54px;border-radius:16px;
+  display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--brand),var(--brand2));
+  color:#fff;font-size:26px;font-weight:900;letter-spacing:-1px;
+  box-shadow:0 10px 24px rgba(91,91,214,.32);
+  margin-bottom:8px;
+}
+#aboutDlg .ab-name{
+  font-size:19px;font-weight:900;letter-spacing:-.3px;color:var(--ink);
+  font-style:normal;
+}
+#aboutDlg .ab-tag{
+  font-size:12px;font-weight:600;color:var(--muted);font-style:normal;
+}
+#aboutDlg .ab-ver{
+  margin-top:6px;font-size:11px;font-weight:700;color:var(--brand);
+  background:var(--brand-soft);border-radius:999px;padding:3px 10px;
+  font-style:normal;
+}
+
+/* بخش‌ها */
+#aboutDlg .ab-sec{
+  background:var(--soft);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:12px 13px;
+}
+#aboutDlg .ab-h{
+  display:flex;align-items:center;gap:7px;
+  margin:0 0 9px !important;
+  font-size:13px !important;font-weight:800 !important;
+  color:var(--ink) !important;
+  font-style:normal !important;
+  line-height:1.6 !important;
+}
+#aboutDlg .ab-hi{font-size:14px;line-height:1}
+
+/* شبکهٔ ویژگی‌ها */
+#aboutDlg .ab-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:380px){ #aboutDlg .ab-grid{grid-template-columns:1fr} }
+#aboutDlg .ab-item{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:8px 9px;
+  display:flex;flex-direction:column;gap:3px;
+}
+#aboutDlg .ab-t{
+  font-size:12px !important;font-weight:800 !important;color:var(--ink) !important;
+  font-style:normal !important;line-height:1.6 !important;
+}
+#aboutDlg .ab-d{
+  font-size:11.5px !important;font-weight:500 !important;color:var(--muted) !important;
+  font-style:normal !important;line-height:1.8 !important;
+  text-align:right;
+}
+
+/* فهرست‌ها */
+#aboutDlg .ab-list{
+  margin:0 !important;padding-inline-start:18px !important;
+  display:flex;flex-direction:column;gap:5px;
+}
+#aboutDlg .ab-list li{
+  font-size:12px !important;font-weight:500 !important;
+  color:var(--muted) !important;
+  font-style:normal !important;line-height:1.85 !important;
+  text-align:right;
+}
+#aboutDlg .ab-list li::marker{color:var(--brand);font-weight:800}
+
+/* پاراگراف‌ها */
+#aboutDlg .ab-note{
+  margin:0 !important;
+  font-size:12px !important;font-weight:500 !important;
+  color:var(--muted) !important;
+  font-style:normal !important;line-height:1.95 !important;
+  text-align:right;
+}
+
+/* پدیدآورنده */
+#aboutDlg .ab-brand{
+  font-size:12.5px;font-weight:900;letter-spacing:.6px;color:var(--ink);
+  text-align:center;font-style:normal;
+}
+#aboutDlg .ab-brand-sub{
+  font-size:11.5px;font-weight:600;color:var(--muted);
+  text-align:center;margin-top:2px;font-style:normal;
+}
+#aboutDlg .ab-mail{
+  display:block;text-align:center;margin-top:6px;
+  font-size:11.5px;font-weight:700;color:var(--brand);
+  text-decoration:none;font-style:normal;
+}
+
+/* تمدید */
+#aboutDlg .ab-renew .btn{margin-top:8px}
+
+/* دکمهٔ بستن */
+#aboutDlg .dact{margin-top:2px}
+#aboutDlg .dact .primary{width:100%}
+
+/* تم شب */
+:root[data-theme="dark"] #aboutDlg .ab-sec{background:#141C2E;border-color:#2C3A57}
+:root[data-theme="dark"] #aboutDlg .ab-item{background:#1A2338;border-color:#2C3A57}
+:root[data-theme="dark"] #aboutDlg .ab-ver{background:#221F45;color:#B9A9FF}
+
+
+/* خوانایی AA برای متن‌های ثانویهٔ دیالوگ درباره (تم روشن) */
+:root:not([data-theme="dark"]) #aboutDlg .ab-d,
+:root:not([data-theme="dark"]) #aboutDlg .ab-list li,
+:root:not([data-theme="dark"]) #aboutDlg .ab-note,
+:root:not([data-theme="dark"]) #aboutDlg .ab-brand-sub{
+  color:#4F5D73 !important;
+}

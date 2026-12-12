@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=276">
+<link rel="stylesheet" href="styles.css?v=279">
 <script>
 (function () {
   try {
@@ -694,75 +694,111 @@
 
 <dialog id="aboutDlg">
   <form method="dialog">
+
     <div class="ab-hero">
-      <div class="ab-logo">M</div>
+      <div class="ab-logo" aria-hidden="true">M</div>
       <div class="ab-name">MyC</div>
       <div class="ab-tag">دفتر مالی شخصی</div>
       <div class="ab-ver">نسخهٔ <span id="buildTag">۲.۰</span></div>
     </div>
 
-    <div class="ab-sec">
-      <div class="ab-h">✨ چه کارهایی می‌کند</div>
+    <section class="ab-sec">
+      <h3 class="ab-h"><span class="ab-hi" aria-hidden="true">✨</span>چه کارهایی می‌ کند</h3>
       <div class="ab-grid">
-        <div class="ab-item"><b>اقساط و وام</b><i>تعریف وام، تعداد و تاریخ اقساط، مبلغ متفاوت هر قسط، ویرایش گروهی و علامت «تمام‌شده».</i></div>
-        <div class="ab-item"><b>چک</b><i>دریافتی و صادره با صیاد، شماره، بانک، تصویر چک و بخش جداگانهٔ «پاس / دریافت شده».</i></div>
-        <div class="ab-item"><b>طلب و بدهی</b><i>با وعدهٔ تسویه، نشان تسویه‌شده و گزارش جداگانه.</i></div>
-        <div class="ab-item"><b>هزینه و درآمد</b><i>ثبت روزانه با دسته، جستجوی هوشمند تاریخ (روز/ماه/سال نامعلوم) و بایگانی.</i></div>
-        <div class="ab-item"><b>گزارش هوشمند</b><i>نمودار و مقایسهٔ دوره‌ها، خروجی تصویر، PDF، ورد و متن — سریع و بدون لایهٔ اضافه.</i></div>
-        <div class="ab-item"><b>تقویم و مناسبت</b><i>تقویم شمسی، مناسبت‌های ملی/مذهبی و رویدادهای پیش‌رو.</i></div>
-        <div class="ab-item"><b>اوقات شرعی</b><i>افق و شهر، اذان با چند گوینده، ربنا، هشدار و زمینهٔ انتخابی کارت.</i></div>
-        <div class="ab-item"><b>یادآور</b><i>با شکلک دلخواه، پیش‌اعلان، ساعت و دایره‌های سررسید روی خانه.</i></div>
-        <div class="ab-item"><b>یادداشت دست‌نویس</b><i>چند صفحه، قلم و رنگ، ورود تصویر و PDF، خروجی تصویر و PDF.</i></div>
-        <div class="ab-item"><b>زیبایی و تم</b><i>تم روشن/تیره، رنگ‌بندی انتخابی، طرح اسلیمی و افکت فصل‌ها روی کل صفحه.</i></div>
-        <div class="ab-item"><b>پشتیبان‌گیری</b><i>ذخیرهٔ خودکار روزانه، بازیابی از فایل، و مدیریت نسخه‌های پشتیبان.</i></div>
-        <div class="ab-item"><b>امنیت داده</b><i>رمز ورود، قفل موقت بعد از چند خطا، و حذف ایمن با تأیید رمز و امکان واگرد.</i></div>
+        <div class="ab-item">
+          <span class="ab-t">اقساط و وام</span>
+          <span class="ab-d">تعریف وام، تعداد و تاریخ اقساط، مبلغ متفاوت برای هر قسط، ویرایش گروهی و علامت‌ گذاری تسویه‌ شده.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">چک</span>
+          <span class="ab-d">چک دریافتی و صادره با صیاد، شماره، بانک و تصویر؛ به‌ همراه بخش جداگانه برای چک‌ های پاس‌ شده.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">طلب و بدهی</span>
+          <span class="ab-d">با وعدهٔ تسویه، نشان تسویه‌ شده و گزارش جداگانه.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">هزینه و درآمد</span>
+          <span class="ab-d">ثبت روزانه با دسته، جست‌ وجوی هوشمند تاریخ و بایگانی.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">گزارش هوشمند</span>
+          <span class="ab-d">نمودار و مقایسهٔ دوره‌ ها، خروجی تصویر، پی‌ دی‌ اف، ورد و متن.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">تقویم و مناسبت</span>
+          <span class="ab-d">تقویم شمسی، مناسبت‌ های ملی و مذهبی، و رویدادهای پیش‌ رو.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">اوقات شرعی</span>
+          <span class="ab-d">انتخاب شهر و افق، اذان با چند گوینده، ربنا و هشدار.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">یادآور</span>
+          <span class="ab-d">با شکلک دلخواه، پیش‌ اعلان و ساعت دلخواه؛ دایره‌ های سررسید روی صفحهٔ خانه.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">یادداشت دست‌ نویس</span>
+          <span class="ab-d">چند صفحه، قلم و رنگ، ورود تصویر و پی‌ دی‌ اف، خروجی تصویر و پی‌ دی‌ اف.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">زیبایی و تم</span>
+          <span class="ab-d">تم روشن و تیره، رنگ‌ بندی انتخابی، طرح اسلیمی و افکت فصل‌ ها.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">پشتیبان‌ گیری</span>
+          <span class="ab-d">ذخیرهٔ خودکار روزانه، بازیابی از فایل و مدیریت نسخه‌ های پشتیبان.</span>
+        </div>
+        <div class="ab-item">
+          <span class="ab-t">امنیت داده</span>
+          <span class="ab-d">رمز ورود، قفل موقت پس از چند خطا، و حذف ایمن با تأیید رمز.</span>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <div class="ab-sec">
-      <div class="ab-h">🎯 در این نسخه</div>
+    <section class="ab-sec">
+      <h3 class="ab-h"><span class="ab-hi" aria-hidden="true">🎯</span>در این نسخه</h3>
       <ul class="ab-list">
-        <li>برگ‌ریزان افرایی واقعی با رنگ و اندازهٔ متنوع، روی کل صفحه یا فقط تقویم.</li>
-        <li>چک‌های پاس‌شده و حساب‌های تسویه‌شده با نشان ✔ و بخش اختصاصی.</li>
-        <li>حذف امن داده‌ها با انتخاب بخش، تأیید رمز و شمارش معکوس واگرد.</li>
-        <li>هالهٔ نورانی چرخان دور لوگو که نزدیک انگشت سریع‌تر و پرنورتر می‌شود.</li>
-        <li>خوانایی کامل متن‌ها در تم شب و بازگشت دقیق به همان نقطهٔ صفحه.</li>
+        <li>تم شب کامل با پالت رنگی مستقل و خوانایی بررسی‌ شده.</li>
+        <li>نوار نور زرد که هر سه ثانیه یک دور دور کادر لوگو می‌ گردد و نوار صیقل دوره‌ ای روی سطح آن.</li>
+        <li>دایره‌ های سررسید: نوار گردان برای گروه‌ های غیرخالی و صیقل برای «امروز» و «فردا».</li>
+        <li>تقویم با خورشید و ماه روی مسیر واقعی، ابرها و شاخهٔ فصلی.</li>
+        <li>برگ‌ های پاییزی واقعی با اندازه و رنگ متنوع، روی کل صفحه یا فقط تقویم.</li>
+        <li>چک‌ های پاس‌ شده و حساب‌ های تسویه‌ شده با نشان ✔ و بخش اختصاصی.</li>
       </ul>
-    </div>
+    </section>
 
-    <div class="ab-sec">
-      <div class="ab-h">🧭 راهنمای سریع</div>
+    <section class="ab-sec">
+      <h3 class="ab-h"><span class="ab-hi" aria-hidden="true">🧭</span>راهنمای سریع</h3>
       <ol class="ab-list">
-        <li>پایین صفحه: خانه، تراکنش‌ها، تعهدات، یادداشت و گزارش.</li>
-        <li>دکمهٔ <b>+</b> در هر بخش، فرم همان بخش را باز می‌کند.</li>
-        <li>در خانه، روی هر دایره بزن تا فهرست همان سررسیدها را ببینی.</li>
-        <li>برای هر تنظیمی، «تنظیمات» را باز کن؛ هر بخش دستهٔ خودش را دارد.</li>
-        <li>برای یادداشت دست‌نویس: تب «یادداشت» → + → اندازهٔ صفحه.</li>
+        <li>نوار پایین: خانه، تراکنش‌ ها، تعهدات، یادداشت و گزارش.</li>
+        <li>دکمهٔ + در هر بخش، فرم همان بخش را باز می‌ کند.</li>
+        <li>در صفحهٔ خانه روی هر دایره بزن تا فهرست همان سررسید را ببینی.</li>
+        <li>برای هر تنظیمی، «تنظیمات» را باز کن؛ هر بخش، دستهٔ خودش را دارد.</li>
+        <li>یادداشت دست‌ نویس: تب «یادداشت» ← + ← اندازهٔ صفحه.</li>
       </ol>
-    </div>
+    </section>
 
-    <div class="ab-sec">
-      <div class="ab-h">🔒 امنیت و حریم خصوصی</div>
-      <p class="ab-note">همهٔ داده‌ها فقط روی همین گوشی ذخیره می‌شوند و برنامه به اینترنت نیازی ندارد. هر چند وقت یک‌بار پشتیبان بگیر و فایلش را جای امنی نگه دار.</p>
-    </div>
+    <section class="ab-sec">
+      <h3 class="ab-h"><span class="ab-hi" aria-hidden="true">🔒</span>امنیت و حریم خصوصی</h3>
+      <p class="ab-note">همهٔ داده‌ ها فقط روی همین گوشی ذخیره می‌ شوند و برنامه به اینترنت نیازی ندارد. هر چند وقت یک‌ بار پشتیبان بگیر و فایل آن را جای امنی نگه دار.</p>
+    </section>
 
-    <div class="ab-sec ab-credit">
-      <div class="ab-h">🏛 پدیدآورنده</div>
-      <div class="ab-brand">KARANEH SEC TECH</div>
+    <section class="ab-sec">
+      <h3 class="ab-h"><span class="ab-hi" aria-hidden="true">🏛</span>پدیدآورنده</h3>
+      <div class="ab-brand" dir="ltr">KARANEH SEC TECH</div>
       <div class="ab-brand-sub">گروه فناوری و امنیت کرانه</div>
-      <div class="ab-mail" dir="ltr">Karaneh.SecTech@mail.ir</div>
-    </div>
+      <a class="ab-mail" dir="ltr" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>
+    </section>
 
-      <p><b>تمدید نرم‌افزار</b></p>
-      <p class="hint" id="aboutRenew">
-        این نرم‌افزار با تلاش تیم <b>گروه فناوری و امنیت کرانه</b> ساخته شده است.
-        تمدید شما هزینه نیست؛ حمایت از ساخت نسخه‌های بهتر برای شماست.
-        برای تمدید، کد دستگاه خود را در بخش «تمدید نرم‌افزار» بردارید و برای تیم پشتیبانی بفرستید.
-      </p>
-      <p class="hint" dir="ltr" style="text-align:center">Karaneh.SecTech@mail.ir</p>
-      <button type="button" class="btn primary block" id="aboutRenewBtn" style="margin:6px 0 4px">تمدید نرم‌افزار</button>
+    <section class="ab-sec ab-renew">
+      <h3 class="ab-h"><span class="ab-hi" aria-hidden="true">🔑</span>تمدید نرم‌ افزار</h3>
+      <p class="ab-note" id="aboutRenew">این نرم‌ افزار با تلاش تیم گروه فناوری و امنیت کرانه ساخته شده است. تمدید، هزینه نیست؛ حمایت از ساخت نسخه‌ های بهتر برای شماست. برای تمدید، کد دستگاه خود را از همین بخش بردار و برای تیم پشتیبانی بفرست.</p>
+      <button type="button" class="btn primary block" id="aboutRenewBtn">تمدید نرم‌ افزار</button>
+    </section>
 
-<div class="dact"><button type="button" class="primary" id="aboutClose">بستن</button></div>
+    <div class="dact"><button type="button" class="primary" id="aboutClose">بستن</button></div>
+
   </form>
 </dialog>
 
