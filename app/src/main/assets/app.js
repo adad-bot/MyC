@@ -18818,7 +18818,7 @@ var __mycWeatherFX = null;
 function mycWeatherCfg() {
   try {
     if (!S.d.settings.weather) {
-      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 45, scope: 'page' };
+      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 45, scope: 'card' };
     }
 
     var w = S.d.settings.weather;
@@ -18827,7 +18827,7 @@ function mycWeatherCfg() {
     if (!w.type) w.type = 'auto';
     if (typeof w.speed === 'undefined') w.speed = 40;
     if (typeof w.density === 'undefined') w.density = 45;
-    if (!w.scope) w.scope = 'page';
+    if (!w.scope) w.scope = 'card';
 
     return w;
   } catch (e) {
@@ -18860,6 +18860,11 @@ function mycWeatherSave() {
 
 function mycWeatherRefresh() {
   try {
+    var __old = document.getElementById('fxLayer');
+    if (__old) __old.remove();
+  } catch (e) { }
+
+  try {
     if (!window.HQWeatherFX) return;
 
     var card = document.querySelector('#app .datecard') || document.querySelector('.datecard');
@@ -18882,7 +18887,7 @@ function mycWeatherRefresh() {
     var dens = Math.round(6 + ((Number(c.density) || 45) / 100) * 34);
 
     /* گستره: کل صفحه (پیش‌فرض) یا فقط کارت تقویم */
-    if ((c.scope || 'page') === 'page') {
+    if (false) {
       var layer = document.getElementById('fxLayer');
       if (!layer) {
         layer = document.createElement('div');

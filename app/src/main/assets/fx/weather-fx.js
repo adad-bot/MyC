@@ -14,70 +14,71 @@
   };
 
 
-  /* ---------------- برگ افرایی (پنج لوب، نوک‌تیز، رگبرگ و دمبرگ) ---------------- */
-  var MAPLE = [
-    [0.00, -1.00], [0.24, -0.74], [0.52, -1.02], [0.50, -0.42],
-    [1.06, -0.54], [0.62, -0.06], [1.00, 0.30], [0.44, 0.26],
-    [0.42, 0.82], [0.00, 0.44], [-0.42, 0.82], [-0.44, 0.26],
-    [-1.00, 0.30], [-0.62, -0.06], [-1.06, -0.54], [-0.50, -0.42],
-    [-0.52, -1.02], [-0.24, -0.74]
-  ];
-
+  /* ---------------- برگ پهن نرم با رگبرگ ---------------- */
   function drawMaple(ctx, r, col, col2) {
-    var sc = r * 1.15;
-    var wx = 1.45;  /* پهنا */
-    var wy = 1.12;  /* درازا */
+    var sc = r * 1.25;
 
-    /* سایهٔ نرم */
-    ctx.save();
-    ctx.globalAlpha *= 0.9;
-
-    /* بدنهٔ برگ با گرادیان */
     var g = ctx.createLinearGradient(-sc, -sc, sc, sc);
     g.addColorStop(0, col);
     g.addColorStop(1, col2 || col);
-
     ctx.fillStyle = g;
+
     ctx.beginPath();
-    for (var i = 0; i < MAPLE.length; i++) {
-      var px = MAPLE[i][0] * sc * wx;
-      var py = MAPLE[i][1] * sc * wy;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
+    ctx.moveTo(0, -sc * 1.45);
+    ctx.bezierCurveTo(sc * 1.75, -sc * 0.85, sc * 1.62, sc * 0.75, 0, sc * 1.35);
+    ctx.bezierCurveTo(-sc * 1.62, sc * 0.75, -sc * 1.75, -sc * 0.85, 0, -sc * 1.45);
     ctx.closePath();
     ctx.fill();
 
-    /* خط دور ملایم */
-    ctx.strokeStyle = "rgba(120,50,15,.18)";
+    ctx.strokeStyle = "rgba(120,55,20,.16)";
     ctx.lineWidth = Math.max(0.4, r * 0.06);
     ctx.stroke();
 
-    /* رگبرگ‌ها */
-    ctx.strokeStyle = "rgba(90,40,10,.30)";
-    ctx.lineWidth = Math.max(0.4, r * 0.08);
+    /* رگبرگ میانی + کناری */
+    ctx.strokeStyle = "rgba(90,45,15,.28)";
+    ctx.lineWidth = Math.max(0.45, r * 0.11);
     ctx.lineCap = "round";
 
-    var veins = [[0, -0.95], [0.78, -0.42], [0.72, 0.4], [-0.78, -0.42], [-0.72, 0.4]];
-    for (var v = 0; v < veins.length; v++) {
-      ctx.beginPath();
-      ctx.moveTo(0, sc * 0.18);
-      ctx.lineTo(veins[v][0] * sc * 0.92 * wx, veins[v][1] * sc * 0.92 * wy);
-      ctx.stroke();
-    }
-
-    /* دمبرگ */
-    ctx.strokeStyle = "rgba(110,60,20,.55)";
-    ctx.lineWidth = Math.max(0.5, r * 0.14);
     ctx.beginPath();
-    ctx.moveTo(0, sc * 0.42 * wy);
-    ctx.lineTo(0, sc * 1.28 * wy);
+    ctx.moveTo(0, -sc * 1.15);
+    ctx.lineTo(0, sc * 1.05);
     ctx.stroke();
 
-    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(0, -sc * 0.35); ctx.lineTo(sc * 0.78, sc * 0.05);
+    ctx.moveTo(0, -sc * 0.35); ctx.lineTo(-sc * 0.78, sc * 0.05);
+    ctx.moveTo(0, sc * 0.25); ctx.lineTo(sc * 0.6, sc * 0.75);
+    ctx.moveTo(0, sc * 0.25); ctx.lineTo(-sc * 0.6, sc * 0.75);
+    ctx.stroke();
   }
 
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  /* ---------------- برگ‌های واقعی پاییزی ---------------- */
+  var LEAF_IDS = [6, 8, 10, 11, 12, 13, 14, 15, 18];
+  var LEAF_HOT = [8, 10, 12, 13, 14, 15];   /* بیشتر استفاده شوند */
+  var LEAF_IMG = {};
+
+  function leafPath(id) {
+    return 'fx/leaves/leaf-' + (id < 10 ? '0' + id : id) + '.png';
+  }
+
+  function preloadLeaves() {
+    LEAF_IDS.forEach(function (id) {
+      if (LEAF_IMG[id]) return;
+      var im = new Image();
+      im.src = leafPath(id);
+      LEAF_IMG[id] = im;
+    });
+  }
+
+  function pickLeaf() {
+    var hot = Math.random() < 0.78;
+    var pool = hot ? LEAF_HOT : LEAF_IDS.filter(function (x) { return LEAF_HOT.indexOf(x) < 0; });
+    var id = pool[Math.floor(Math.random() * pool.length)];
+    return LEAF_IMG[id] || null;
+  }
 
   function start(container, opts) {
     if (!container) return null;
@@ -94,7 +95,7 @@
 
     function baseSize() {
       var t = o.type;
-      if (t === "leaf") return 4.2 * o.size;
+      if (t === "leaf") return 3.4 * o.size;
       if (t === "petal") return 2.0 * o.size;
       if (t === "snow") return 1.9 * o.size;
       return 2.4 * o.size;
@@ -128,6 +129,7 @@
         vr: rnd(-0.004, 0.004),
         col: pick(PALETTE[t] || PALETTE.leaf),
         col2: pick(PALETTE[t] || PALETTE.leaf),
+        img: t === 'leaf' ? pickLeaf() : null,
         pulse: rnd(0.6, 1.4)
       };
 
@@ -217,7 +219,14 @@
           ctx.stroke();
         } else {
           /* برگ افرایی پاییزی */
-          drawMaple(ctx, p.r, p.col, p.col2 || p.col);
+                    /* برگ واقعی؛ اگر هنوز لود نشده، شکل نرم جایگزین */
+          if (p.img && p.img.complete && p.img.naturalWidth) {
+            var wpx = p.r * 5.0;
+            var hpx = wpx * (p.img.naturalHeight / p.img.naturalWidth);
+            ctx.drawImage(p.img, -wpx / 2, -hpx / 2, wpx, hpx);
+          } else {
+            drawMaple(ctx, p.r, p.col, p.col2 || p.col);
+          }
         }
 
         ctx.restore();
@@ -226,6 +235,7 @@
       raf = requestAnimationFrame(draw);
     }
 
+    preloadLeaves();
     resize();
     raf = requestAnimationFrame(draw);
 
