@@ -8248,3 +8248,59 @@ select option{text-align:center}
 :root[data-theme="dark"] textarea::placeholder{
   color:#8698B0;
 }
+
+/* =========================================================
+   دکمهٔ «افزودن یادآور» در تقویم — طراحی‌شده
+   ========================================================= */
+.add-rem{
+  width:100%;display:flex;align-items:center;gap:10px;
+  margin-top:10px;padding:12px 13px;border-radius:16px;
+  border:1.4px solid color-mix(in srgb,var(--brand) 24%,transparent);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 12%,var(--card)),color-mix(in srgb,var(--brand) 4%,var(--card)));
+  box-shadow:0 10px 22px color-mix(in srgb,var(--brand) 14%,transparent);
+  font-family:inherit;text-align:right;cursor:pointer;
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.add-rem:active{transform:scale(.985);box-shadow:0 5px 14px color-mix(in srgb,var(--brand) 16%,transparent)}
+.add-rem .ar-ico{
+  flex:0 0 38px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  font-size:18px;background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;box-shadow:0 6px 14px color-mix(in srgb,var(--brand) 30%,transparent);
+}
+.add-rem .ar-tx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.add-rem .ar-tx b{font-size:12.5px;font-weight:900;color:var(--ink)}
+.add-rem .ar-tx i{font-style:normal;font-size:10px;font-weight:800;color:var(--muted)}
+.add-rem .ar-plus{
+  flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand);
+  font-size:16px;font-weight:900;line-height:1;
+}
+
+/* انتخاب شکلک در پنجرهٔ یادآور */
+.rem-ico-row{margin:2px 0 10px}
+.rem-ico-lbl{font-size:11px;font-weight:800;color:var(--muted);margin-bottom:6px}
+.rem-ico-list{
+  display:grid;grid-template-columns:repeat(8,1fr);gap:6px;
+  padding:8px;border-radius:14px;background:var(--soft);border:1px solid var(--line);
+}
+.rem-ico-btn{
+  width:100%;aspect-ratio:1;border-radius:10px;border:1.4px solid transparent;
+  background:var(--card);font-size:17px;line-height:1;display:grid;place-items:center;
+  cursor:pointer;transition:transform .12s ease,border-color .12s ease,background .12s ease;
+}
+.rem-ico-btn:active{transform:scale(.92)}
+.rem-ico-btn.on{
+  border-color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 14%,var(--card));
+  box-shadow:0 4px 10px color-mix(in srgb,var(--brand) 22%,transparent);
+}
+
+:root[data-theme="dark"] .add-rem{
+  background:linear-gradient(135deg,#20293a,#17202e);
+  border-color:#3a4766;
+}
+:root[data-theme="dark"] .add-rem .ar-tx b{color:#E7EDF6}
+:root[data-theme="dark"] .add-rem .ar-tx i{color:#A7B6CC}
+:root[data-theme="dark"] .rem-ico-list{background:#1a2230;border-color:#2c3a52}
+:root[data-theme="dark"] .rem-ico-btn{background:#141a24}
+:root[data-theme="dark"] .rem-ico-btn.on{background:#232c40;border-color:#8b8cf8}

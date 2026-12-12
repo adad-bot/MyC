@@ -1250,8 +1250,33 @@ function openRem(r) {
     $('remMinute').value = String(Math.floor((r && r.minute != null ? r.minute : now.getMinutes()) / 5) * 5);
   } catch (e) { }
   $('remDelete').classList.toggle('hidden', !r);
+  remIcon = (r && r.icon) || '⏰';
+  try { paintRemIcons(); } catch (e) { }
+
   $('remDlg').showModal();
   setTimeout(() => $('remTitle').focus(), 80);
+}
+
+/* ---------- شکلک یادآور ---------- */
+var remIcon = '⏰';
+var REM_ICONS = ['⏰','🔔','🎂','🎉','💊','💧','📞','✈️','🛒','💰','📚','🏃','❤️','🏠','🚗','⚠️'];
+
+function paintRemIcons() {
+  var box = document.getElementById('remIconPick');
+  if (!box) return;
+  box.textContent = '';
+
+  REM_ICONS.forEach(function (ic) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rem-ico-btn' + (remIcon === ic ? ' on' : '');
+    b.textContent = ic;
+    b.addEventListener('click', function () {
+      remIcon = ic;
+      paintRemIcons();
+    });
+    box.appendChild(b);
+  });
 }
 
 $('addRemBtn').addEventListener('click', () => openRem(null));
@@ -1270,6 +1295,7 @@ $('remFrm').addEventListener('submit', ev => {
     jm: remDateVal().jm,
     jd: remDateVal().jd,
     daysBefore: parseInt($('remBefore').value, 10) || 0,
+    icon: remIcon || '⏰',
     sound: $('remSound').checked
   };
 
@@ -3670,7 +3696,7 @@ function renderDayRem() {
 
     const row = el('div', 'item');
 
-    const ico = el('div', 'ico', '⏰');
+    const ico = el('div', 'ico', r.icon || '⏰');
 
     const main = el('div', 'main');
     main.appendChild(el('div', 't', r.title || 'یادآوری'));

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=195">
+<link rel="stylesheet" href="styles.css?v=196">
 <script>
 (function () {
   try {
@@ -490,6 +490,10 @@
 <dialog id="remDlg">
   <form id="remFrm">
     <h2 id="remTitleH">یادآور جدید</h2>
+    <div class="rem-ico-row">
+      <div class="rem-ico-lbl">شکلک یادآور</div>
+      <div class="rem-ico-list" id="remIconPick"></div>
+    </div>
     <label>عنوان
       <input id="remTitle" type="text" maxlength="60" placeholder="مثلاً پرداخت اجاره" required>
     </label>
@@ -737,7 +741,11 @@
         <button type="button" class="crm-btn" id="crmAll">همهٔ یادآوری‌ها</button>
         <button type="button" class="crm-btn ghost" id="crmPast">یادآوری‌های گذشته</button>
       </div>
-      <button type="button" class="btn block" id="addRemBtn" style="margin-top:8px">+ افزودن یادآور</button>
+      <button type="button" class="add-rem" id="addRemBtn">
+        <span class="ar-ico">✨</span>
+        <span class="ar-tx"><b>افزودن یادآور</b><i>شکلک، ساعت و پیش‌اعلان</i></span>
+        <span class="ar-plus">+</span>
+      </button>
     </div>
     <div class="dact">
       <button type="button" class="primary" id="datePick">این روز</button>
@@ -935,7 +943,7 @@
 <script src="fx/reminder-core.js"></script>
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
-<script src="app.js?v=209"></script>
+<script src="app.js?v=210"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>
