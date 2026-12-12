@@ -68,6 +68,7 @@
     LEAF_IDS.forEach(function (id) {
       if (LEAF_IMG[id]) return;
       var im = new Image();
+      im.onerror = function () { try { delete LEAF_IMG[id]; } catch (e) { LEAF_IMG[id] = null; } };
       im.src = leafPath(id);
       LEAF_IMG[id] = im;
     });
@@ -220,7 +221,7 @@
         } else {
           /* برگ افرایی پاییزی */
                     /* برگ واقعی؛ اگر هنوز لود نشده، شکل نرم جایگزین */
-          if (p.img && p.img.complete && p.img.naturalWidth) {
+          if (p.img && p.img.complete && p.img.naturalWidth > 0) {
             var wpx = p.r * 3.7;
             var hpx = wpx * (p.img.naturalHeight / p.img.naturalWidth);
             ctx.drawImage(p.img, -wpx / 2, -hpx / 2, wpx, hpx);
