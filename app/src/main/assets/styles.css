@@ -8175,3 +8175,76 @@ select option{text-align:center}
   font-size:11.5px !important;
   font-weight:900 !important;
 }
+
+
+/* =========================================================
+   خوانایی در تم شب — متن‌های کم‌کنتراست
+   ========================================================= */
+:root[data-theme="dark"]{
+  --muted:#9FB0C7;
+}
+
+/* دکمهٔ مرتب‌سازی فعال: پس‌زمینهٔ تیره‌تر با متن روشن */
+:root[data-theme="dark"] .sortbtn.on,
+:root[data-theme="dark"] .seg button.on,
+:root[data-theme="dark"] .pr-modes button.on{
+  background:linear-gradient(135deg,#5B54E8,#7C6BF0) !important;
+  color:#ffffff !important;
+  text-shadow:0 1px 1px rgba(0,0,0,.25);
+}
+
+/* برچسب قرمز «نمایش نزولی» */
+:root[data-theme="dark"] .sortbtn.on .lbl,
+:root[data-theme="dark"] .lbl{
+  color:#FCA5A5 !important;
+}
+
+/* عنوان گرادیانی گزارش‌ها روشن‌تر */
+:root[data-theme="dark"] #view .sr-title{
+  background:linear-gradient(135deg,#A5B4FC,#C4B5FD 60%,#F0ABFC) !important;
+  -webkit-background-clip:text !important;
+  background-clip:text !important;
+  -webkit-text-fill-color:transparent !important;
+  color:transparent !important;
+}
+
+/* متن‌های کم‌رنگ عمومی */
+:root[data-theme="dark"] .hint,
+:root[data-theme="dark"] .k,
+:root[data-theme="dark"] .bk-row span,
+:root[data-theme="dark"] .pr-bar-note,
+:root[data-theme="dark"] .sayad-warn,
+:root[data-theme="dark"] .lic-hint{
+  color:#A7B6CC !important;
+}
+
+/* اعداد و برچسب‌های کارت‌های آماری */
+:root[data-theme="dark"] .stat .k,
+:root[data-theme="dark"] .stat-sub{
+  color:#A7B6CC !important;
+}
+
+/* چیپ‌های اطلاعاتی */
+:root[data-theme="dark"] .pill.info{
+  background:#26324A !important;
+  color:#CBD5E1 !important;
+}
+:root[data-theme="dark"] .pill.ok{
+  background:#14342A !important;
+  color:#6EE7B7 !important;
+}
+:root[data-theme="dark"] .pill.late{
+  background:#3A1D22 !important;
+  color:#FCA5A5 !important;
+}
+
+/* فیلدهای ورودی در تم شب */
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea{
+  color:#E7EDF6;
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder{
+  color:#8698B0;
+}
