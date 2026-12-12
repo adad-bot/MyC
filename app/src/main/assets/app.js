@@ -3542,12 +3542,12 @@ function skyIconHtml() {
 /* ابرِ گذری + سایهٔ روی عدد */
 function skyCloudHtml() {
   return '<div class="dc-cloud-pass" aria-hidden="true">' +
-    '<svg viewBox="0 0 120 66">' +
-    '<ellipse cx="60" cy="44" rx="46" ry="15" fill="#FFFFFF"/>' +
-    '<circle cx="28" cy="38" r="16" fill="#FFFFFF"/>' +
-    '<circle cx="60" cy="28" r="21" fill="#FFFFFF"/>' +
-    '<circle cx="92" cy="38" r="15" fill="#FFFFFF"/>' +
-    '<ellipse cx="60" cy="52" rx="38" ry="8" fill="#EEF2F7" opacity=".55"/>' +
+    '<svg viewBox="0 0 120 70">' +
+    '<ellipse cx="60" cy="46" rx="48" ry="16" fill="#FFFFFF"/>' +
+    '<circle cx="27" cy="40" r="17" fill="#FFFFFF"/>' +
+    '<circle cx="60" cy="29" r="22" fill="#FFFFFF"/>' +
+    '<circle cx="93" cy="40" r="16" fill="#FFFFFF"/>' +
+    '<ellipse cx="60" cy="54" rx="40" ry="9" fill="#E9EEF6" opacity=".6"/>' +
     '</svg>' +
     '</div>';
 }

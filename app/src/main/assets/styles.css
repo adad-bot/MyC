@@ -8001,496 +8001,128 @@ select option{text-align:center}
 :root[data-theme="dark"] .rem-ico-list{background:#1a2230;border-color:#2c3a52}
 :root[data-theme="dark"] .rem-ico-btn{background:#141a24}
 :root[data-theme="dark"] .rem-ico-btn.on{background:#232c40;border-color:#8b8cf8}
-
-
-
 /* =========================================================
-   لوگوی MyC — دو افکت لوکس و مستقل
-   ۱) رشته نور دور حاشیه (۳ ثانیه/دور)
-   ۲) عبور نور صیقلی روی سطح (هر ۳ ثانیه، ۶۰۰ms)
-   ========================================================= */
-.topbar .logo{
-  position:relative !important;
-  overflow:visible !important;
-  isolation:isolate;
-  transform:translateZ(0);
-}
-
-/* ---------- ۱) رشته نور دور حاشیه ---------- */
-.topbar .logo::before{
-  content:'' !important;
-  display:block !important;
-  position:absolute !important;
-  inset:-2px !important;
-  border-radius:15px !important;
-  padding:1.8px !important;
-  background:conic-gradient(
-    from 0deg,
-    rgba(255,255,255,0) 0deg,
-    rgba(255,255,255,0) 300deg,
-    rgba(255,236,170,.55) 322deg,
-    #FFF7D6 340deg,
-    #FFFFFF 346deg,
-    rgba(196,181,253,.55) 352deg,
-    rgba(255,255,255,0) 360deg
-  ) !important;
-  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
-  -webkit-mask-composite:xor !important;
-  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0) !important;
-  mask-composite:exclude !important;
-  animation:logoBeam 3s linear infinite !important;
-  pointer-events:none !important;
-  z-index:3 !important;
-  will-change:transform;
-}
-
-@keyframes logoBeam{
-  from{transform:rotate(0deg)}
-  to{transform:rotate(360deg)}
-}
-
-/* ---------- ۲) نور صیقلی روی سطح لوگو ---------- */
-.topbar .logo::after{
-  content:'' !important;
-  display:block !important;
-  position:absolute !important;
-  inset:0 !important;
-  width:auto !important;
-  height:auto !important;
-  border-radius:12px !important;
-  background:linear-gradient(
-    30deg,
-    rgba(255,255,255,0) 38%,
-    rgba(255,255,255,.30) 45%,
-    rgba(255,255,255,.72) 50%,
-    rgba(255,255,255,.30) 55%,
-    rgba(255,255,255,0) 62%
-  ) !important;
-  background-size:260% 260% !important;
-  background-repeat:no-repeat !important;
-  mix-blend-mode:screen;
-  opacity:0;
-  animation:logoShine 3s linear infinite !important;
-  pointer-events:none !important;
-  z-index:2 !important;
-  will-change:background-position,opacity;
-  clip-path:inset(0 round 12px);
-}
-
-@keyframes logoShine{
-  0%   {opacity:0; background-position:-140% 140%}
-  2%   {opacity:1}
-  20%  {opacity:1; background-position:240% -140%}
-  22%  {opacity:0; background-position:240% -140%}
-  100% {opacity:0; background-position:-140% 140%}
-}
-
-/* لوگوهای دیگر دست نخورده بمانند */
-.topbar .logo svg{position:relative !important;z-index:4 !important}
-
-/* احترام به کاهش حرکت */
-@media (prefers-reduced-motion: reduce){
-  .topbar .logo::before{animation:none !important;opacity:.35}
-  .topbar .logo::after{animation:none !important;opacity:0}
-}
-
-/* تم شب */
-:root[data-theme="dark"] .topbar .logo::before{
-  background:conic-gradient(
-    from 0deg,
-    rgba(255,255,255,0) 0deg,
-    rgba(255,255,255,0) 300deg,
-    rgba(255,240,190,.5) 322deg,
-    #FFF3C4 340deg,
-    #FFFFFF 346deg,
-    rgba(196,181,253,.5) 352deg,
-    rgba(255,255,255,0) 360deg
-  ) !important;
-}
-
-
-/* =========================================================
-   نمای پویای تقویم — گزینهٔ تنظیمات + حالت ساده
-   ========================================================= */
-.dyn-cal-row{margin:8px 0 4px !important}
-.dyn-cal-hint{
-  font-size:10px;font-weight:700;color:var(--muted);
-  line-height:1.8;margin:0 2px 10px;text-align:right;
-}
-:root[data-theme="dark"] .dyn-cal-hint{color:#A7B6CC}
-
-/* حالت ساده و ثابت: عدد در مرکز، سال پایین */
-.dc-circle.dc-static{
-  display:grid !important;
-  place-items:center !important;
-  grid-auto-flow:row !important;
-  gap:2px !important;
-  overflow:hidden !important;
-}
-.dc-static .dc-day{
-  position:static !important;
-  margin:0 !important;
-  font-size:41px !important;
-  font-weight:800 !important;
-  line-height:1 !important;
-  animation:none !important;
-  text-shadow:none !important;
-}
-.dc-static .dc-y{
-  position:static !important;
-  margin:0 !important;
-  font-size:13px !important;
-  font-weight:800 !important;
-  opacity:.72 !important;
-  animation:none !important;
-}
-
-
-/* =========================================================
-   دایرهٔ تقویم — نسخهٔ تازه
+   دایرهٔ تقویم — دکوراسیون (خورشید/ماه، ابر، شاخه، بلبل)
    ========================================================= */
 .dc-circle{
   position:relative !important;
-  width:116px !important;
-  height:116px !important;
-  border-radius:50% !important;
-  overflow:hidden !important;
   display:flex !important;
   flex-direction:column !important;
   align-items:center !important;
   justify-content:center !important;
+  overflow:hidden !important;
+  border-radius:50% !important;
+  width:112px !important;
+  height:112px !important;
+  box-sizing:border-box !important;
+  padding:0 !important;
+  gap:1px !important;
   background:radial-gradient(circle at 32% 26%,#ffffff,#f4f1ff 72%) !important;
+  box-shadow:0 10px 24px rgba(16,24,40,.16), inset 0 0 0 1px rgba(255,255,255,.8) !important;
+  border:none !important;
 }
 
-/* ---- حالت پویا ---- */
-.dc-circle.dc-dyn{
-  justify-content:flex-start !important;
-  padding-top:6px !important;
-}
-
-/* خورشید / ماه: بالای دایره، کمی سمت راست */
-.dc-sky{
-  position:absolute !important;
-  top:-9px !important;
-  right:14px !important;
-  width:44px !important;
-  height:44px !important;
-  z-index:6 !important;
-  pointer-events:none !important;
-  filter:drop-shadow(0 0 5px rgba(250,204,21,.45));
-}
-
-/* عدد روز: درست زیر خورشید، همیشه کامل دیده شود */
-.dc-circle.dc-dyn .dc-day{
+/* عدد روز: مرکز دایره، بزرگ و خوانا */
+.dc-circle .dc-day{
   position:relative !important;
   z-index:5 !important;
-  margin:26px 0 0 !important;
-  font-size:34px !important;
+  margin:0 !important;
+  font-size:42px !important;
   font-weight:800 !important;
   line-height:1 !important;
   color:#1f2437 !important;
-  animation:none !important;
-  text-shadow:none !important;
+  text-align:center !important;
+  animation:dcCloudShadow 11s linear infinite !important;
 }
 
-/* شاخه و بلبل: ثابت و خوانا، بالای سال */
+/* سال شمسی: پایین عدد */
+.dc-circle .dc-y{
+  position:relative !important;
+  z-index:5 !important;
+  margin:0 !important;
+  font-size:13px !important;
+  font-weight:900 !important;
+  line-height:1 !important;
+  color:#31405a !important;
+  opacity:1 !important;
+}
+
+/* خورشید یا ماه: بالای دایره، سمت راست */
+.dc-sky{
+  position:absolute !important;
+  top:-6px !important;
+  right:8px !important;
+  width:46px !important;
+  height:46px !important;
+  z-index:6 !important;
+  pointer-events:none !important;
+  filter:drop-shadow(0 1px 4px rgba(250,190,30,.55));
+}
+
+/* شاخه و بلبل: بین عدد و سال */
 .dc-branch{
   position:relative !important;
   z-index:5 !important;
+  display:block !important;
   width:66px !important;
   height:23px !important;
-  margin:2px auto 1px !important;
-  display:block !important;
+  margin:0 auto !important;
   pointer-events:none !important;
 }
 
-/* ابر: از سمت راست به چپ(=چپ تصویر) عبور می‌کند و از خورشید می‌گذرد */
+/* ابر: از چپ وارد و از راست خارج می‌شود، پیوسته */
 .dc-cloud-pass{
   position:absolute !important;
-  top:-6px !important;
-  left:30px !important;
-  width:62px !important;
-  height:34px !important;
+  top:2px !important;
+  left:0 !important;
+  width:70px !important;
+  height:38px !important;
   z-index:7 !important;
   pointer-events:none !important;
   opacity:0;
-  animation:dcCloudGo 12s ease-in-out infinite !important;
+  animation:dcCloudCross 11s linear infinite !important;
   will-change:transform,opacity;
 }
 
-@keyframes dcCloudGo{
-  0%   {transform:translateX(-58px); opacity:0}
+@keyframes dcCloudCross{
+  0%   {transform:translateX(-80px); opacity:0}
   12%  {opacity:1}
-  45%  {transform:translateX(0);     opacity:1}
-  60%  {transform:translateX(16px);  opacity:1}
-  90%  {opacity:1}
-  100% {transform:translateX(-58px); opacity:0}
+  50%  {transform:translateX(34px);  opacity:1}
+  88%  {opacity:1}
+  100% {transform:translateX(120px); opacity:0}
 }
 
-/* سایهٔ ابر روی عدد، هم‌زمان با عبور آن از بالای عدد */
-.dc-circle.dc-dyn .dc-day{
-  animation:dcCloudShade 12s ease-in-out infinite !important;
-}
-
-@keyframes dcCloudShade{
-  0%,28%   {color:#1f2437; text-shadow:none}
-  40%      {color:#2b3247; text-shadow:0 6px 12px rgba(70,90,130,.32), 0 2px 4px rgba(70,90,130,.20)}
-  52%      {color:#2b3247; text-shadow:0 7px 14px rgba(70,90,130,.40), 0 2px 5px rgba(70,90,130,.24)}
-  64%      {color:#1f2437; text-shadow:none}
+/* سایهٔ ابر روی عدد، هم‌زمان با عبور ابر */
+@keyframes dcCloudShadow{
+  0%, 34%  {color:#1f2437; text-shadow:none}
+  46%      {color:#2c3448; text-shadow:0 7px 14px rgba(70,90,130,.35), 0 2px 5px rgba(70,90,130,.22)}
+  54%      {color:#2c3448; text-shadow:0 8px 16px rgba(70,90,130,.42), 0 2px 6px rgba(70,90,130,.26)}
+  66%      {color:#1f2437; text-shadow:none}
   100%     {color:#1f2437; text-shadow:none}
 }
 
-/* سال شمسی: پایین دایره */
-.dc-circle.dc-dyn .dc-y{
-  position:relative !important;
-  z-index:5 !important;
-  margin:4px 0 0 !important;
-  font-size:13px !important;
-  font-weight:800 !important;
-  opacity:.7 !important;
-}
-
-/* ---- حالت ساده و ثابت ---- */
-.dc-circle.dc-static{
-  justify-content:center !important;
-  gap:2px !important;
-}
-.dc-static .dc-day{
-  position:static !important;
-  margin:0 !important;
-  font-size:40px !important;
-  font-weight:800 !important;
-  line-height:1 !important;
-  color:#1f2437 !important;
-  animation:none !important;
-  text-shadow:none !important;
-}
-.dc-static .dc-y{
-  position:static !important;
-  margin:0 !important;
-  font-size:13px !important;
-  font-weight:800 !important;
-  opacity:.72 !important;
-}
+/* حالت خاموش: ساده و ثابت */
+.dc-circle.dc-static .dc-day{animation:none !important; text-shadow:none !important}
 
 @media (prefers-reduced-motion: reduce){
-  .dc-cloud-pass{animation:none !important;opacity:0 !important}
-  .dc-circle.dc-dyn .dc-day{animation:none !important;text-shadow:none !important}
+  .dc-cloud-pass{animation:none !important; opacity:0 !important}
+  .dc-circle .dc-day{animation:none !important; text-shadow:none !important}
 }
 
 
-/* =========================================================
-   اصلاح نهایی دایره: خورشید داخل کادر، عدد وسط، ابر آشکار
-   ========================================================= */
-.dc-circle.dc-dyn{
-  justify-content:flex-start !important;
-  align-items:center !important;
-  padding:4px 6px 6px !important;
-  box-sizing:border-box !important;
+/* درخشش هاله‌مانند دایره با پس‌زمینهٔ اصلی حفظ شود */
+.dc-circle{
+  background:radial-gradient(circle at 32% 26%,#ffffff,#f1edff 70%,#e7e1ff 100%) !important;
+  box-shadow:0 12px 26px rgba(79,70,229,.18), inset 0 0 0 1px rgba(255,255,255,.9) !important;
 }
 
-/* خورشید/ماه: کامل داخل کادر، بالا-سمت راست */
+
+/* خورشید/ماه دوباره روی خط دایره (بدون کلیپ) */
 .dc-sky{
-  top:3px !important;
-  right:8px !important;
-  width:40px !important;
-  height:40px !important;
-  z-index:8 !important;
-  filter:drop-shadow(0 0 6px rgba(250,204,21,.55)) drop-shadow(0 2px 3px rgba(120,80,20,.18)) !important;
+  top:-8px !important;
+  right:6px !important;
+  width:48px !important;
+  height:48px !important;
 }
-
-/* عدد: وسط دایره و پایین‌تر از خورشید */
-.dc-circle.dc-dyn .dc-day{
-  margin:30px 18px 0 0 !important;
-  font-size:33px !important;
-}
-
-/* شاخه و بلبل: بالای سال، داخل عرض دایره */
-.dc-branch{
-  width:62px !important;
-  height:22px !important;
-  margin:0 auto 0 !important;
-}
-
-/* ابر: کمی پایین‌تر تا کامل و آشکار دیده شود */
-.dc-cloud-pass{
-  top:2px !important;
-  left:34px !important;
-  width:58px !important;
-  height:32px !important;
-  z-index:9 !important;
-}
-
-@keyframes dcCloudGo{
-  0%   {transform:translateX(-46px); opacity:0}
-  12%  {opacity:1}
-  46%  {transform:translateX(0);     opacity:1}
-  60%  {transform:translateX(10px);  opacity:1}
-  88%  {opacity:1}
-  100% {transform:translateX(-46px); opacity:0}
-}
-
-.dc-circle.dc-dyn .dc-y{
-  margin-top:2px !important;
-  font-size:12.5px !important;
-}
-
-
-/* =========================================================
-   بازگرداندن ظاهر تقویم هفته/ماه زیر دایره (هماهنگ با تم)
-   ========================================================= */
-#calGrid.cal-grid{
-  display:grid !important;
-  grid-template-columns:repeat(7,1fr) !important;
-  grid-auto-rows:auto !important;
-  gap:6px 4px !important;
-  margin:2px 0 12px !important;
-  padding:0 2px !important;
-}
-
-#calGrid .cal-cell{
-  position:relative !important;
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:center !important;
-  justify-content:center !important;
-  gap:2px !important;
-  width:100% !important;
-  height:auto !important;
-  min-height:74px !important;
-  aspect-ratio:auto !important;
-  padding:7px 3px 6px !important;
-  box-sizing:border-box !important;
-  overflow:hidden !important;
-  border-radius:14px !important;
-  border:1px solid var(--line) !important;
-  background:var(--card) !important;
-  color:var(--ink) !important;
-  box-shadow:0 2px 6px rgba(16,24,40,.05) !important;
-  transition:transform .1s ease, box-shadow .15s ease !important;
-}
-
-/* عدد شمسی */
-#calGrid .cal-cell .cd{
-  font-size:15px !important;
-  font-weight:800 !important;
-  line-height:1.15 !important;
-  color:var(--ink) !important;
-}
-
-/* میلادی و قمری */
-#calGrid .cal-cell .cg{
-  font-size:7.5px !important;
-  font-weight:700 !important;
-  color:var(--muted) !important;
-  direction:ltr !important;
-  line-height:1 !important;
-  opacity:.9 !important;
-}
-#calGrid .cal-cell .ch{
-  font-size:8px !important;
-  font-weight:700 !important;
-  color:var(--muted) !important;
-  line-height:1 !important;
-  opacity:.85 !important;
-}
-#calGrid .cal-cell .cnum{
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  gap:3px !important;
-  line-height:1 !important;
-}
-#calGrid .cal-cell .ctag{
-  display:flex !important;
-  gap:3px !important;
-  max-width:100% !important;
-  overflow:hidden !important;
-}
-#calGrid .cal-cell .ctag .th{color:var(--muted) !important;font-size:7px !important}
-#calGrid .cal-cell .ctag .tg{color:var(--brand) !important;font-size:6.8px !important}
-
-/* جمعه و تعطیل */
-#calGrid .cal-cell.fri .cd,
-#calGrid .cal-cell.hol .cd{color:var(--red) !important}
-#calGrid .cal-cell.hol .cg,
-#calGrid .cal-cell.hol .ch{color:color-mix(in srgb,var(--red) 62%,var(--muted)) !important}
-
-/* امروز */
-#calGrid .cal-cell.today{
-  background:var(--brand-soft) !important;
-  border-color:color-mix(in srgb,var(--brand) 35%,var(--line)) !important;
-  box-shadow:inset 0 0 0 1.6px var(--brand), 0 4px 12px rgba(79,70,229,.12) !important;
-}
-#calGrid .cal-cell.today .cd{color:var(--brand) !important}
-
-/* روز انتخاب‌شده */
-#calGrid .cal-cell.sel{
-  background:linear-gradient(135deg,var(--brand),var(--brand2)) !important;
-  border-color:transparent !important;
-  box-shadow:0 10px 20px rgba(79,70,229,.30) !important;
-  transform:none !important;
-}
-#calGrid .cal-cell.sel .cd,
-#calGrid .cal-cell.sel .cg,
-#calGrid .cal-cell.sel .ch,
-#calGrid .cal-cell.sel .ctag *{
-  color:#fff !important;
-  -webkit-text-fill-color:#fff !important;
-}
-#calGrid .cal-cell.sel .cg,
-#calGrid .cal-cell.sel .ch{opacity:.9 !important}
-
-/* خانه‌های خالی */
-#calGrid .cal-cell.empty{visibility:hidden !important;border:0 !important;background:transparent !important}
-
-/* نقطهٔ یادآور */
-#calGrid .cal-cell.hasrem::after{
-  content:'' !important;
-  position:absolute !important;
-  top:5px !important;
-  inset-inline-end:5px !important;
-  width:6px !important;
-  height:6px !important;
-  border-radius:50% !important;
-  background:var(--brand) !important;
-}
-#calGrid .cal-cell.sel.hasrem::after{background:#fff !important}
-
-/* روی انگشت */
-#calGrid .cal-cell:active{transform:scale(.96) !important}
-
-/* تم شب */
-:root[data-theme="dark"] #calGrid .cal-cell{
-  background:#171E2E !important;
-  border-color:#2A3550 !important;
-  box-shadow:0 2px 8px rgba(0,0,0,.30) !important;
-}
-:root[data-theme="dark"] #calGrid .cal-cell .cd{color:#EAF1FB !important}
-:root[data-theme="dark"] #calGrid .cal-cell .cg,
-:root[data-theme="dark"] #calGrid .cal-cell .ch{color:#A7B6CC !important}
-:root[data-theme="dark"] #calGrid .cal-cell.fri .cd,
-:root[data-theme="dark"] #calGrid .cal-cell.hol .cd{color:#FCA5A5 !important}
-:root[data-theme="dark"] #calGrid .cal-cell.today{
-  background:#1E2740 !important;
-  border-color:#4F46E5 !important;
-}
-:root[data-theme="dark"] #calGrid .cal-cell.today .cd{color:#A5B4FC !important}
-:root[data-theme="dark"] #calGrid .cal-cell.sel{
-  background:linear-gradient(135deg,#5B54E8,#7C6BF0) !important;
-}
-
-/* ردیف روزهای هفته */
-.cal-week{
-  font-weight:800 !important;
-  font-size:10px !important;
-  margin-bottom:6px !important;
-  padding:0 2px !important;
-}
-.cal-week > div{
-  font-size:10px !important;
-  font-weight:800 !important;
-  color:var(--muted) !important;
-  text-align:center !important;
-}
-:root[data-theme="dark"] .cal-week > div{color:#98A7BE !important}
+.dc-circle{overflow:visible !important}
+.dc-cloud-pass{top:2px !important; left:4px !important; width:64px !important; height:34px !important}
