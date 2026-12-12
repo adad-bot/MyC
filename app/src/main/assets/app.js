@@ -3542,12 +3542,12 @@ function skyIconHtml() {
 /* ابرِ گذری + سایهٔ روی عدد */
 function skyCloudHtml() {
   return '<div class="dc-cloud-pass" aria-hidden="true">' +
-    '<svg viewBox="0 0 140 84">' +
-    '<ellipse cx="70" cy="58" rx="58" ry="18" fill="#FFFFFF"/>' +
-    '<circle cx="30" cy="52" r="20" fill="#FFFFFF"/>' +
-    '<circle cx="70" cy="40" r="27" fill="#FFFFFF"/>' +
-    '<circle cx="112" cy="52" r="18" fill="#FFFFFF"/>' +
-    '<ellipse cx="70" cy="66" rx="50" ry="11" fill="#EEF2F7" opacity=".5"/>' +
+    '<svg viewBox="0 0 120 66">' +
+    '<ellipse cx="60" cy="44" rx="46" ry="15" fill="#FFFFFF"/>' +
+    '<circle cx="28" cy="38" r="16" fill="#FFFFFF"/>' +
+    '<circle cx="60" cy="28" r="21" fill="#FFFFFF"/>' +
+    '<circle cx="92" cy="38" r="15" fill="#FFFFFF"/>' +
+    '<ellipse cx="60" cy="52" rx="38" ry="8" fill="#EEF2F7" opacity=".55"/>' +
     '</svg>' +
     '</div>';
 }
@@ -3570,35 +3570,25 @@ var old = box.querySelector('.dc-sky');
 /* ---------- شاخهٔ کوچک با بلبل (بین عدد و سال) ---------- */
 function branchBirdHtml() {
   return '<svg class="dc-branch" viewBox="0 0 120 44" aria-hidden="true">' +
-
-    /* شاخه */
-    '<path d="M2 36 C 26 32, 50 26, 76 20 S 108 11, 118 7" fill="none" stroke="#7C4A21" stroke-width="3.4" stroke-linecap="round"/>' +
-    '<path d="M34 30 C 40 22, 46 18, 54 16" fill="none" stroke="#8B5A2B" stroke-width="2" stroke-linecap="round"/>' +
-
-    /* برگ‌ها */
-    '<ellipse cx="26" cy="26" rx="7.5" ry="3.4" fill="#4CAF6E" transform="rotate(-26 26 26)"/>' +
-    '<ellipse cx="92" cy="14" rx="7" ry="3.2" fill="#3E9B5F" transform="rotate(-16 92 14)"/>' +
-    '<ellipse cx="106" cy="8" rx="6" ry="2.8" fill="#57BC7C" transform="rotate(-10 106 8)"/>' +
-    '<ellipse cx="44" cy="24" rx="6" ry="2.8" fill="#5BC47F" transform="rotate(-30 44 24)"/>' +
-
-    /* گل‌ها */
-    '<g fill="#F9A8D4"><circle cx="60" cy="12" r="3.2"/><circle cx="64.5" cy="9" r="2.8"/><circle cx="56.5" cy="8.5" r="2.5"/><circle cx="61" cy="6" r="2.1"/></g>' +
-    '<circle cx="60.5" cy="9" r="1.3" fill="#FDE68A"/>' +
-    '<g fill="#FBCFE8"><circle cx="80" cy="8" r="2.6"/><circle cx="83" cy="5.5" r="2.2"/><circle cx="77.5" cy="5" r="2"/></g>' +
-    '<circle cx="80" cy="6" r="1.1" fill="#FDE68A"/>' +
-
-    /* بلبل */
+    '<path d="M2 36 C 26 32, 50 26, 76 20 S 108 11, 118 7" fill="none" stroke="#8B5A2B" stroke-width="3.2" stroke-linecap="round"/>' +
+    '<ellipse cx="24" cy="26" rx="7" ry="3.2" fill="#4CAF6E" transform="rotate(-26 24 26)"/>' +
+    '<ellipse cx="94" cy="14" rx="6.5" ry="3" fill="#3E9B5F" transform="rotate(-16 94 14)"/>' +
+    '<ellipse cx="107" cy="8" rx="5.5" ry="2.6" fill="#57BC7C" transform="rotate(-10 107 8)"/>' +
+    '<g fill="#F9A8D4"><circle cx="44" cy="15" r="3"/><circle cx="48" cy="12" r="2.6"/><circle cx="40.5" cy="12" r="2.3"/></g>' +
+    '<circle cx="44.5" cy="13" r="1.2" fill="#FDE68A"/>' +
+    '<g fill="#FBCFE8"><circle cx="84" cy="9" r="2.5"/><circle cx="87" cy="6.5" r="2.1"/><circle cx="81" cy="6" r="1.9"/></g>' +
+    '<circle cx="84" cy="7" r="1" fill="#FDE68A"/>' +
     '<g>' +
-    '  <ellipse cx="70" cy="18" rx="11" ry="9" fill="#F6C544"/>' +
-    '  <ellipse cx="70" cy="22" rx="8" ry="5.6" fill="#E9A93B"/>' +
-    '  <circle cx="78" cy="12" r="6.2" fill="#1F2433"/>' +
-    '  <path d="M78 9 a6 6 0 0 0 -3 10 z" fill="#F6C544"/>' +
-    '  <circle cx="75.5" cy="13" r="2.3" fill="#FFFFFF" opacity=".95"/>' +
-    '  <circle cx="75.5" cy="13" r="1.1" fill="#111827"/>' +
-    '  <path d="M83.6 13 l6 1.3 -5.8 1.6 z" fill="#374151"/>' +
-    '  <path d="M61 15 C 50 13, 45 20, 52 25" fill="none" stroke="#243044" stroke-width="2.8" stroke-linecap="round"/>' +
-    '  <path d="M61 24 l1.2 3.4" stroke="#374151" stroke-width="1.8" stroke-linecap="round"/>' +
-    '  <path d="M68 25 l.6 3.4" stroke="#374151" stroke-width="1.8" stroke-linecap="round"/>' +
+    '  <ellipse cx="64" cy="22" rx="11" ry="8.5" fill="#F6C544"/>' +
+    '  <ellipse cx="64" cy="26" rx="7.5" ry="4.6" fill="#E9A93B"/>' +
+    '  <circle cx="72" cy="16" r="6" fill="#1F2433"/>' +
+    '  <path d="M72 13 a6 6 0 0 0 -2.6 9.6 z" fill="#F6C544"/>' +
+    '  <circle cx="69.6" cy="17" r="2.2" fill="#FFFFFF" opacity=".95"/>' +
+    '  <circle cx="69.6" cy="17" r="1" fill="#111827"/>' +
+    '  <path d="M77.6 17 l5.6 1.2 -5.4 1.5 z" fill="#374151"/>' +
+    '  <path d="M55 19 C 45 17, 41 24, 47 28" fill="none" stroke="#243044" stroke-width="2.6" stroke-linecap="round"/>' +
+    '  <path d="M55 27 l1 3" stroke="#374151" stroke-width="1.7" stroke-linecap="round"/>' +
+    '  <path d="M62 28 l.5 3" stroke="#374151" stroke-width="1.7" stroke-linecap="round"/>' +
     '</g>' +
   '</svg>';
 }
