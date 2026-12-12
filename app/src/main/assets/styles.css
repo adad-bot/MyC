@@ -9691,3 +9691,18 @@ select option{text-align:center}
 }
 :root[data-theme="dark"] .oc-item{background:#1A2338 !important;border-color:#2C3A57 !important;color:#ECF2FC !important}
 :root[data-theme="dark"] .oc-date{background:#1A2338 !important;color:#AFBDD4 !important}
+
+
+/* =========================================================
+   عدد قمری کنار دایره: هم‌اندازه و هم‌کلفتی با عدد میلادی
+   ========================================================= */
+/* عدد قمری: همان فونت برنامه تا اندازه و کلفتی‌اش با عدد میلادی یکی شود */
+.datecard .dc-left .dc-subnum.arab{
+  font-family:inherit !important;
+  font-size:17.5px !important;
+  font-weight:800 !important;
+  line-height:1.4 !important;
+  letter-spacing:0 !important;
+  margin:2px 0 0 !important;
+  text-align:center !important;
+}
