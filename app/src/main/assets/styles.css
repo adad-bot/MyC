@@ -8356,3 +8356,8 @@ select option{text-align:center}
 .dc-sky.is-moon{ opacity:var(--sun-op) !important; }
 
 .dc-cloud svg{width:100% !important;height:100% !important;display:block !important;overflow:visible !important}
+
+/* ماه: جداسازی ظریف از دایرهٔ سفید (بدون تغییر اندازه) */
+.dc-sky.is-moon{
+  filter:drop-shadow(0 1px 3px rgba(120,105,70,.42)) drop-shadow(0 0 6px rgba(255,248,226,calc(var(--moon-glow) * 2)));
+}

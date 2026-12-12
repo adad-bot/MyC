@@ -3716,9 +3716,9 @@ function moonBodyHtml(K, waxing, uid) {
     '<stop offset="100%" stop-color="#FFF8E4" stop-opacity="0"/>' +
     '</radialGradient>' +
     '<radialGradient id="' + lid + '" cx="40%" cy="34%" r="66%">' +
-    '<stop offset="0" stop-color="#FFFEFA"/>' +
-    '<stop offset="62%" stop-color="#F7F1DE"/>' +
-    '<stop offset="100%" stop-color="#E4DCC6"/>' +
+    '<stop offset="0" stop-color="#FFF8E2"/>' +
+    '<stop offset="62%" stop-color="#F2E7C8"/>' +
+    '<stop offset="100%" stop-color="#D9C9A2"/>' +
     '</radialGradient>' +
     '<clipPath id="' + pid + '"><path d="' + lit + '" transform="translate(50 50)' + flip + '"/></clipPath>' +
     '</defs>' +
