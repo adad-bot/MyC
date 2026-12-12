@@ -3504,52 +3504,86 @@ function skyIconHtml() {
   var body = "";
 
   if (isDay) {
-    /* خورشید پشت ابر (بدنهٔ اصلی، بدون ابر) */
+    /* خورشید: هالهٔ نرم، قرص طلایی، شعاع‌های تیز */
     body =
-      '<g stroke="#FBBF24" stroke-width="2.8" stroke-linecap="round" opacity=".95">' +
-      '<path d="M60 0v5M60 32v5M43 15h5M72 15h5M48 3l3 3M72 3l-3 3"/>' +
+      '<defs>' +
+      '<radialGradient id="sh-g" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="54%" stop-color="#FFF4B8" stop-opacity=".95"/>' +
+      '<stop offset="74%" stop-color="#FDE68A" stop-opacity=".5"/>' +
+      '<stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="sh-c" cx="42%" cy="38%" r="62%">' +
+      '<stop offset="0" stop-color="#FFFAE0"/>' +
+      '<stop offset="45%" stop-color="#FDE047"/>' +
+      '<stop offset="100%" stop-color="#F5B70B"/>' +
+      '</radialGradient>' +
+      '</defs>' +
+      '<circle cx="50" cy="50" r="49" fill="url(#sh-g)"/>' +
+      '<g stroke="#F8C835" stroke-width="3.4" stroke-linecap="round">' +
+      '<path d="M50 3v9M50 88v9M3 50h9M88 50h9"/>' +
+      '<path d="M16.5 16.5l6.4 6.4M83.5 16.5l-6.4 6.4M16.5 83.5l6.4-6.4M83.5 83.5l-6.4-6.4"/>' +
       '</g>' +
-      '<circle cx="60" cy="15" r="17" fill="#FDE68A" opacity=".55"/>' +
-      '<circle cx="60" cy="15" r="14.5" fill="#FBBF24"/>' +
-      '<circle cx="60" cy="15" r="14.5" fill="url(#sunG)"/>';
+      '<circle cx="50" cy="50" r="28.5" fill="url(#sh-c)"/>' +
+      '<circle cx="50" cy="50" r="28.5" fill="none" stroke="#FDD34A" stroke-width="1.1" opacity=".75"/>';
   } else {
     var hd = 1;
     try { hd = Number(hijriDayNum(effToday())) || 1; } catch (e) { }
     if (hd > 30) hd = 30;
-
     var f = hd <= 15 ? hd / 15 : (30 - hd + 1) / 15;
-    f = Math.max(0.06, Math.min(1, f));
-
-    var R = 15;
+    f = Math.max(0.05, Math.min(1, f));
+    var R = 28.5;
     var dx = (1 - f) * R * 2;
     var dir = hd <= 15 ? 1 : -1;
 
     body =
-      '<g>' +
-      '<circle cx="60" cy="15" r="19" fill="#FDE68A" opacity=".42"/>' +
-      '<circle cx="60" cy="15" r="' + R + '" fill="#FBBF24"/>' +
-      '<circle cx="' + (60 + dx * dir).toFixed(2) + '" cy="15" r="' + R + '" fill="#F4F1FF"/>' +
-      '<circle cx="56" cy="11" r="1.6" fill="#FDE68A" opacity=".9"/>' +
-      '<circle cx="61" cy="19" r="1.2" fill="#FDE68A" opacity=".8"/>' +
-      '</g>';
+      '<defs>' +
+      '<radialGradient id="mo-g" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="54%" stop-color="#EFEBFF" stop-opacity=".95"/>' +
+      '<stop offset="78%" stop-color="#EDE9FE" stop-opacity=".45"/>' +
+      '<stop offset="100%" stop-color="#EDE9FE" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="mo-c" cx="40%" cy="36%" r="64%">' +
+      '<stop offset="0" stop-color="#FFFEFA"/>' +
+      '<stop offset="62%" stop-color="#FBEFC4"/>' +
+      '<stop offset="100%" stop-color="#E8C86A"/>' +
+      '</radialGradient>' +
+      '</defs>' +
+      '<circle cx="50" cy="50" r="49" fill="url(#mo-g)"/>' +
+      '<circle cx="50" cy="50" r="' + R + '" fill="url(#mo-c)"/>' +
+      '<circle cx="46" cy="43" r="4" fill="#E6CE86" opacity=".4"/>' +
+      '<circle cx="55" cy="57" r="2.8" fill="#E6CE86" opacity=".35"/>' +
+      '<circle cx="' + (50 + dx * dir).toFixed(2) + '" cy="50" r="' + R + '" fill="#F4F2FF"/>';
   }
 
-  return '<svg class="dc-sky" viewBox="0 0 120 120" data-day="' + (isDay ? "1" : "0") + '">' +
-    '<defs><radialGradient id="sunG" cx="35%" cy="30%"><stop offset="0" stop-color="#FEF3C7"/><stop offset="1" stop-color="#F59E0B"/></radialGradient></defs>' +
-    body + '</svg>';
+  return '<svg class="dc-sky" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" data-day="' + (isDay ? "1" : "0") + '">' + body + '</svg>';
 }
 
 /* ابرِ گذری + سایهٔ روی عدد */
+function cloudSvg(size, uid) {
+  /* ابر سه‌بخشی با حجم و لبهٔ مشخص — viewBox ثابت 100x62 */
+  return '<svg viewBox="0 0 100 62" preserveAspectRatio="none">' +
+    '<defs>' +
+    '<linearGradient id="cl' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#FFFFFF"/>' +
+    '<stop offset="55%" stop-color="#FBFCFE"/>' +
+    '<stop offset="100%" stop-color="#E6EBF3"/>' +
+    '</linearGradient>' +
+    '</defs>' +
+    '<path d="M14 52 a14 14 0 0 1 1-27 a19 19 0 0 1 33-14 a17 17 0 0 1 30 8 a14 14 0 0 1 12 33 z" ' +
+    '  fill="url(#cl' + uid + ')" stroke="#D7DEE9" stroke-width="1.1" stroke-linejoin="round"/>' +
+    '<path d="M18 46 a12 12 0 0 1 9-21" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity=".85"/>' +
+    '<path d="M6 56 h90" stroke="#DCE3ED" stroke-width="2" stroke-linecap="round" opacity=".9"/>' +
+    '</svg>';
+}
+
 function skyCloudHtml() {
-  return '<div class="dc-cloud-pass" aria-hidden="true">' +
-    '<svg viewBox="0 0 120 70">' +
-    '<ellipse cx="60" cy="46" rx="48" ry="16" fill="#FFFFFF"/>' +
-    '<circle cx="27" cy="40" r="17" fill="#FFFFFF"/>' +
-    '<circle cx="60" cy="29" r="22" fill="#FFFFFF"/>' +
-    '<circle cx="93" cy="40" r="16" fill="#FFFFFF"/>' +
-    '<ellipse cx="60" cy="54" rx="40" ry="9" fill="#E9EEF6" opacity=".6"/>' +
-    '</svg>' +
-    '</div>';
+  /* دو ابر: یکی بزرگ/متوسط و یکی کوچک در ارتفاع متفاوت */
+  var uid1 = "c1" + Math.random().toString(36).slice(2, 6);
+  var uid2 = "c2" + Math.random().toString(36).slice(2, 6);
+  var big = Math.random() < 0.5 ? 'cl-m' : 'cl-l';
+  var delay2 = (Math.random() * 1.2).toFixed(2);
+  return '<div class="dc-cloud dc-cloud-a ' + big + '" aria-hidden="true">' + cloudSvg(big, uid1) + '</div>' +
+    '<div class="dc-cloud dc-cloud-b cl-s" style="animation-delay:-' + delay2 + 's" aria-hidden="true">' + cloudSvg("cl-s", uid2) + '</div>';
 }
 
 
@@ -3569,26 +3603,35 @@ var old = box.querySelector('.dc-sky');
 
 /* ---------- شاخهٔ کوچک با بلبل (بین عدد و سال) ---------- */
 function branchBirdHtml() {
-  return '<svg class="dc-branch" viewBox="0 0 120 44" aria-hidden="true">' +
-    '<path d="M2 36 C 26 32, 50 26, 76 20 S 108 11, 118 7" fill="none" stroke="#8B5A2B" stroke-width="3.2" stroke-linecap="round"/>' +
-    '<ellipse cx="24" cy="26" rx="7" ry="3.2" fill="#4CAF6E" transform="rotate(-26 24 26)"/>' +
-    '<ellipse cx="94" cy="14" rx="6.5" ry="3" fill="#3E9B5F" transform="rotate(-16 94 14)"/>' +
-    '<ellipse cx="107" cy="8" rx="5.5" ry="2.6" fill="#57BC7C" transform="rotate(-10 107 8)"/>' +
-    '<g fill="#F9A8D4"><circle cx="44" cy="15" r="3"/><circle cx="48" cy="12" r="2.6"/><circle cx="40.5" cy="12" r="2.3"/></g>' +
-    '<circle cx="44.5" cy="13" r="1.2" fill="#FDE68A"/>' +
-    '<g fill="#FBCFE8"><circle cx="84" cy="9" r="2.5"/><circle cx="87" cy="6.5" r="2.1"/><circle cx="81" cy="6" r="1.9"/></g>' +
-    '<circle cx="84" cy="7" r="1" fill="#FDE68A"/>' +
+  return '<svg class="dc-branch" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">' +
+
+    /* شاخهٔ اصلی: از لبهٔ چپ، افقی با انحنای طبیعی */
+    '<path d="M1 21 C 24 19, 48 17, 70 15 S 94 12, 100 11" fill="none" stroke="#8A5A31" stroke-width="2.8" stroke-linecap="round"/>' +
+    '<path d="M42 18 C 50 21, 58 24, 68 26" fill="none" stroke="#8A5A31" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<path d="M76 14 C 82 15, 87 17, 91 19" fill="none" stroke="#8A5A31" stroke-width="1.4" stroke-linecap="round"/>' +
+
+    /* شکوفه‌ها: پنج گلبرگ با مرکز صورتی */
     '<g>' +
-    '  <ellipse cx="64" cy="22" rx="11" ry="8.5" fill="#F6C544"/>' +
-    '  <ellipse cx="64" cy="26" rx="7.5" ry="4.6" fill="#E9A93B"/>' +
-    '  <circle cx="72" cy="16" r="6" fill="#1F2433"/>' +
-    '  <path d="M72 13 a6 6 0 0 0 -2.6 9.6 z" fill="#F6C544"/>' +
-    '  <circle cx="69.6" cy="17" r="2.2" fill="#FFFFFF" opacity=".95"/>' +
-    '  <circle cx="69.6" cy="17" r="1" fill="#111827"/>' +
-    '  <path d="M77.6 17 l5.6 1.2 -5.4 1.5 z" fill="#374151"/>' +
-    '  <path d="M55 19 C 45 17, 41 24, 47 28" fill="none" stroke="#243044" stroke-width="2.6" stroke-linecap="round"/>' +
-    '  <path d="M55 27 l1 3" stroke="#374151" stroke-width="1.7" stroke-linecap="round"/>' +
-    '  <path d="M62 28 l.5 3" stroke="#374151" stroke-width="1.7" stroke-linecap="round"/>' +
+    '  <g transform="translate(44 17) scale(.95)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FCE7EF"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
+    '  <g transform="translate(66 25) scale(.9)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FDE3EA"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
+    '  <g transform="translate(84 13) scale(.85)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FCE7EF"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
+    '  <g transform="translate(97 9) scale(.75)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FDE3EA"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
+    '  <g transform="translate(28 19) scale(.8)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FCE7EF"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
+    '</g>' +
+
+    /* پرنده: سینهٔ زرد، سر و دم سرمه‌ای، بال آبی — بخش چپ شاخه */
+    '<g transform="translate(11 2)">' +
+    '  <ellipse cx="8" cy="11" rx="8.6" ry="6.6" fill="#EFCF54"/>' +
+    '  <ellipse cx="7" cy="13.4" rx="6.2" ry="3.6" fill="#F7E68D"/>' +
+    '  <circle cx="15" cy="7" r="5.4" fill="#22385A"/>' +
+    '  <path d="M15 4.4 a5.2 5.2 0 0 0 -2.4 8.6 z" fill="#EFCF54"/>' +
+    '  <circle cx="12.7" cy="7.6" r="2.1" fill="#FFFFFF"/>' +
+    '  <circle cx="12.7" cy="7.6" r="0.95" fill="#101828"/>' +
+    '  <path d="M19.7 7.6 l5 1.1 -4.8 1.3 z" fill="#22385A"/>' +
+    '  <path d="M8 9.6 C 3 10.8, 1.4 14.8, 4.6 17.4 C 7 15.6, 8.6 13, 8 9.6 Z" fill="#3E6FA3"/>' +
+    '  <path d="M2 15.4 C -1.4 17, -0.6 20.4, 2.6 20.4 C 4.2 18.8, 3.4 16.8, 2 15.4 Z" fill="#22385A"/>' +
+    '  <path d="M6.4 16.4 l-.5 3" stroke="#9C7B2E" stroke-width="1.3" stroke-linecap="round"/>' +
+    '  <path d="M9.6 17 l.3 2.9" stroke="#9C7B2E" stroke-width="1.3" stroke-linecap="round"/>' +
     '</g>' +
   '</svg>';
 }
@@ -3614,10 +3657,14 @@ function buildDateHeader(jdn) {
     try { __sky = skyIconHtml(); } catch (e) { __sky = ''; }
     var __cloud = '';
     try { __cloud = skyCloudHtml(); } catch (e) { __cloud = ''; }
+    var __branch = "";
+    try { __branch = branchBirdHtml(); } catch (e) { __branch = ''; }
 
-    circle.innerHTML = (__sky || DECOR[season]) + __cloud +
+    circle.innerHTML =
+      (__sky || "") +
+      __cloud +
       '<span class="dc-day">' + fa(j.jd) + '</span>' +
-      branchBirdHtml() +
+      __branch +
       '<span class="dc-y">' + fa(j.jy) + '</span>';
   } else {
     /* نمای ساده و ثابت */

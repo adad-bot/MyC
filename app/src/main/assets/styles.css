@@ -424,22 +424,6 @@ legend{font-size:12px;color:var(--muted);font-weight:600;padding:0;margin-bottom
 .dc-right{text-align:right}
 .dc-left{text-align:left}
 .dc-month{font-size:18px;font-weight:800;letter-spacing:-.3px}
-.dc-year{font-size:12.5px;opacity:.7;font-weight:600}
-.dc-weekday{font-size:15px;font-weight:800}
-.dc-hijri{font-size:11px;opacity:.72;margin-top:2px;line-height:1.6}
-
-.dc-circle:active{transform:scale(.97)}
-.dc-week .wn{font-size:9px;opacity:.75}
-.dc-week .wd{font-size:12.5px;font-weight:700}
-.dc-week button.on{background:#fff;box-shadow:0 4px 10px rgba(15,23,42,.15)}
-:root[data-theme="dark"] .dc-week button{background:rgba(255,255,255,.08)}
-:root[data-theme="dark"] .dc-week button.on{background:rgba(255,255,255,.22)}
-
-.dc-act{display:flex;gap:8px;margin-top:10px}
-.dc-act button{
-  flex:1;border:1px solid rgba(15,23,42,.14);background:rgba(255,255,255,.5);color:inherit;
-  border-radius:11px;padding:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;
-}
 :root[data-theme="dark"] .dc-act button{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.08)}
 
 /* ---------- تقویم ماهانه ---------- */
@@ -8004,110 +7988,21 @@ select option{text-align:center}
 /* =========================================================
    دایرهٔ تقویم — دکوراسیون (خورشید/ماه، ابر، شاخه، بلبل)
    ========================================================= */
-.dc-circle{
-  position:relative !important;
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:center !important;
-  justify-content:center !important;
-  overflow:hidden !important;
-  border-radius:50% !important;
-  width:112px !important;
-  height:112px !important;
-  box-sizing:border-box !important;
-  padding:0 !important;
-  gap:1px !important;
-  background:radial-gradient(circle at 32% 26%,#ffffff,#f4f1ff 72%) !important;
-  box-shadow:0 10px 24px rgba(16,24,40,.16), inset 0 0 0 1px rgba(255,255,255,.8) !important;
-  border:none !important;
-}
 
 /* عدد روز: مرکز دایره، بزرگ و خوانا */
-.dc-circle .dc-day{
-  position:relative !important;
-  z-index:5 !important;
-  margin:0 !important;
-  font-size:42px !important;
-  font-weight:800 !important;
-  line-height:1 !important;
-  color:#1f2437 !important;
-  text-align:center !important;
-  animation:dcCloudShadow 11s linear infinite !important;
-}
 
 /* سال شمسی: پایین عدد */
-.dc-circle .dc-y{
-  position:relative !important;
-  z-index:5 !important;
-  margin:0 !important;
-  font-size:13px !important;
-  font-weight:900 !important;
-  line-height:1 !important;
-  color:#31405a !important;
-  opacity:1 !important;
-}
 
 /* خورشید یا ماه: بالای دایره، سمت راست */
-.dc-sky{
-  position:absolute !important;
-  top:-6px !important;
-  right:8px !important;
-  width:46px !important;
-  height:46px !important;
-  z-index:6 !important;
-  pointer-events:none !important;
-  filter:drop-shadow(0 1px 4px rgba(250,190,30,.55));
-}
 
 /* شاخه و بلبل: بین عدد و سال */
-.dc-branch{
-  position:relative !important;
-  z-index:5 !important;
-  display:block !important;
-  width:66px !important;
-  height:23px !important;
-  margin:0 auto !important;
-  pointer-events:none !important;
-}
 
 /* ابر: از چپ وارد و از راست خارج می‌شود، پیوسته */
-.dc-cloud-pass{
-  position:absolute !important;
-  top:2px !important;
-  left:0 !important;
-  width:70px !important;
-  height:38px !important;
-  z-index:7 !important;
-  pointer-events:none !important;
-  opacity:0;
-  animation:dcCloudCross 11s linear infinite !important;
-  will-change:transform,opacity;
-}
 
-@keyframes dcCloudCross{
-  0%   {transform:translateX(-80px); opacity:0}
-  12%  {opacity:1}
-  50%  {transform:translateX(34px);  opacity:1}
-  88%  {opacity:1}
-  100% {transform:translateX(120px); opacity:0}
-}
 
 /* سایهٔ ابر روی عدد، هم‌زمان با عبور ابر */
-@keyframes dcCloudShadow{
-  0%, 34%  {color:#1f2437; text-shadow:none}
-  46%      {color:#2c3448; text-shadow:0 7px 14px rgba(70,90,130,.35), 0 2px 5px rgba(70,90,130,.22)}
-  54%      {color:#2c3448; text-shadow:0 8px 16px rgba(70,90,130,.42), 0 2px 6px rgba(70,90,130,.26)}
-  66%      {color:#1f2437; text-shadow:none}
-  100%     {color:#1f2437; text-shadow:none}
-}
 
 /* حالت خاموش: ساده و ثابت */
-.dc-circle.dc-static .dc-day{animation:none !important; text-shadow:none !important}
-
-@media (prefers-reduced-motion: reduce){
-  .dc-cloud-pass{animation:none !important; opacity:0 !important}
-  .dc-circle .dc-day{animation:none !important; text-shadow:none !important}
-}
 
 
 /* درخشش هاله‌مانند دایره با پس‌زمینهٔ اصلی حفظ شود */
@@ -8268,3 +8163,147 @@ select option{text-align:center}
 :root[data-theme="dark"] .datecard .dc-week button:not(.on) .wg{color:#8d9ab0 !important}
 :root[data-theme="dark"] .datecard .dc-week button.fri:not(.on) .wn,
 :root[data-theme="dark"] .datecard .dc-week button.fri:not(.on) .wd{color:#fca5a5 !important}
+
+
+/* =========================================================
+   دایرهٔ تقویم — نسبت‌های مبتنی بر قطر دایره (--dc)
+   ========================================================= */
+.dc-circle{
+  --dc:112px;
+  position:relative !important;
+  width:var(--dc) !important;
+  height:var(--dc) !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  border-radius:50% !important;
+  background:radial-gradient(circle at 32% 26%,#ffffff,#f3f0ff 70%,#e9e4ff 100%) !important;
+  box-shadow:0 12px 26px rgba(79,70,229,.18), inset 0 0 0 1px rgba(255,255,255,.9) !important;
+  border:none !important;
+  overflow:visible !important;   /* بند ۱۳ */
+  box-sizing:border-box !important;
+}
+
+/* ۱) عدد روز در مرکز هندسی */
+.dc-circle .dc-day{
+  position:absolute !important;
+  left:50% !important;
+  top:50% !important;
+  transform:translate(-50%,-50%) !important;
+  z-index:5 !important;
+  margin:0 !important;
+  font-size:calc(var(--dc) * .375) !important;
+  font-weight:800 !important;
+  line-height:1 !important;
+  color:#1f2437 !important;
+  animation:none !important;
+  text-shadow:none !important;
+}
+
+/* سال شمسی: پایین دایره */
+.dc-circle .dc-y{
+  position:absolute !important;
+  left:50% !important;
+  bottom:calc(var(--dc) * .055) !important;
+  transform:translateX(-50%) !important;
+  z-index:5 !important;
+  margin:0 !important;
+  font-size:calc(var(--dc) * .116) !important;
+  font-weight:900 !important;
+  line-height:1 !important;
+  color:#31405a !important;
+  opacity:1 !important;
+}
+
+/* ۲/۳) خورشید و ماه: قطر ۲۱٪، مرکز در X=0.85 و Y=0.12 */
+.dc-sky{
+  position:absolute !important;
+  left:calc(0.85 * var(--dc) - 0.105 * var(--dc)) !important;
+  top:calc(0.12 * var(--dc) - 0.105 * var(--dc)) !important;
+  width:calc(var(--dc) * 0.21) !important;
+  height:calc(var(--dc) * 0.21) !important;
+  z-index:8 !important;
+  pointer-events:none !important;
+  overflow:visible !important;
+  filter:drop-shadow(0 2px 6px rgba(245,180,20,.35));
+}
+
+/* ۴/۵) ابرها: عرض نسبی، سایه زیر-چپ، حرکت چپ → راست */
+.dc-cloud{
+  position:absolute !important;
+  z-index:7 !important;
+  pointer-events:none !important;
+  height:calc(var(--dc) * 0.20) !important;
+  opacity:0;
+  animation:dcCloudFly 26s linear infinite !important;
+  will-change:transform,opacity;
+  filter:drop-shadow(-5px 7px 6px rgba(96,118,150,.26));
+}
+.dc-cloud svg{width:100%;height:100%;display:block;overflow:visible}
+
+.dc-cloud.cl-s{width:calc(var(--dc) * 0.22) !important}
+.dc-cloud.cl-m{width:calc(var(--dc) * 0.30) !important}
+.dc-cloud.cl-l{width:calc(var(--dc) * 0.40) !important}
+
+/* ابر اول: بالای دایره */
+.dc-cloud-a{top:calc(var(--dc) * 0.035) !important}
+/* ابر دوم: پایین‌تر و عقب‌تر */
+.dc-cloud-b{
+  top:calc(var(--dc) * 0.075) !important;
+  height:calc(var(--dc) * 0.15) !important;
+  animation-duration:34s !important;
+  filter:drop-shadow(-4px 6px 5px rgba(96,118,150,.22));
+}
+
+@keyframes dcCloudFly{
+  0%   {transform:translateX(calc(-1 * var(--dc) * 0.62)); opacity:0}
+  10%  {opacity:1}
+  55%  {transform:translateX(calc(var(--dc) * 0.16)); opacity:1}
+  88%  {opacity:1}
+  100% {transform:translateX(calc(var(--dc) * 0.95)); opacity:0}
+}
+
+/* ۱۱/۱۲) شاخه: از لبهٔ چپ، افقی و منحنی، بین عدد و سال — طول ۸۵٪ */
+.dc-branch{
+  position:absolute !important;
+  left:calc(var(--dc) * 0.03) !important;
+  top:calc(var(--dc) * 0.615) !important;
+  width:calc(var(--dc) * 0.88) !important;
+  height:calc(var(--dc) * 0.30) !important;
+  z-index:6 !important;
+  pointer-events:none !important;
+  overflow:visible !important;
+}
+
+/* ۱۳) فقط سایهٔ ابرها داخل دایره بریده شود */
+.dc-shade-clip{
+  position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none;z-index:1;
+}
+
+/* حالت ساده */
+.dc-circle.dc-static .dc-day,
+.dc-circle.dc-static .dc-y{animation:none !important}
+
+@media (prefers-reduced-motion: reduce){
+  .dc-cloud{animation:none !important;opacity:0 !important}
+}
+
+
+/* تنظیم نهایی: شاخه و بلبل جمع‌وجور و بدون چسبیدن به سال */
+.dc-circle .dc-branch{
+  top:calc(var(--dc) * 0.585) !important;
+  height:calc(var(--dc) * 0.25) !important;
+  left:calc(var(--dc) * 0.04) !important;
+  width:calc(var(--dc) * 0.88) !important;
+}
+
+/* خورشید: هالهٔ ملایم‌تر و طبیعی‌تر */
+.dc-sky{
+  filter:drop-shadow(0 0 3px rgba(250,204,21,.55)) !important;
+}
+
+/* سایهٔ ابرها کمی نرم‌تر و به سمت پایین-چپ */
+.dc-cloud{
+  filter:drop-shadow(-6px 8px 6px rgba(96,118,150,.28)) !important;
+}
