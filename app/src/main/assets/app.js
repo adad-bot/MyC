@@ -13113,15 +13113,16 @@ function drainQueue() {
 
     /* جمع‌آوری کنترل‌ها بر اساس شناسه */
     var map = {
-      backup: ['backupStatus', 'exportBtn', 'importBtn', 'shareBackupBtn', 'autoFileBtn', 'autoRestoreBtn'],
-      appearance: ['weatherBtn', 'styleBtn', 'seasonChk', 'fxChk', 'sharpChk', 'wordPath', 'scrollChk', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg', 'welcomeChk'],
-      security: ['changePinBtn', 'changeMasterBtn', 'bioRow', 'resetDataBtn', 'demoSeedBtn', 'chqDays', 'genDays', 'soundChk'],
+      backup: ['backupStatus', 'exportBtn', 'importBtn', 'shareBackupBtn', 'autoFileBtn', 'autoRestoreBtn', 'bkManagerBtn', 'dataDelBtn', 'resetDataBtn'],
+      calendar: ['dynamicCalChk', 'dynCalHint', 'seasonChk', 'fxChk', 'scrollChk', 'welcomeChk'],
+      appearance: ['weatherBtn', 'styleBtn', 'sharpChk', 'wordPath', 'tapModeSeg', 'tapHintChk', 'paletteGrid', 'fsRange', 'themeSeg'],
+      security: ['changePinBtn', 'changeMasterBtn', 'bioRow', 'demoSeedBtn', 'chqDays', 'genDays', 'soundChk'],
       renew: ['renewFooter'],
       learn: ['demoTools'],
       profile: ['userName', 'userNameSave']
     };
 
-    var groups = { backup: [], appearance: [], security: [], renew: [], learn: [], profile: [] };
+    var groups = { backup: [], calendar: [], appearance: [], security: [], renew: [], learn: [], profile: [] };
 
     Object.keys(map).forEach(function (key) {
       map[key].forEach(function (id) {
@@ -13161,9 +13162,10 @@ function drainQueue() {
     menu.id = 'stMenu';
 
     var cats = [
-      ['backup', '💾', 'پشتیبان‌گیری و بازیابی', 'ذخیره، بازیابی و نسخهٔ خودکار'],
-      ['appearance', '🎨', 'ظاهر و تم', 'رنگ‌ها، فونت، انیمیشن و لمس'],
-      ['security', '🔐', 'امنیت و قفل', 'رمز، اثر انگشت و پاک‌سازی'],
+      ['calendar', '🗓', 'تقویم و نمایش', 'نمای پویا، فصل‌ها، انیمیشن و اسکرول'],
+      ['appearance', '🎨', 'ظاهر و تم', 'رنگ‌ها، فونت، طرح و لمس'],
+      ['backup', '💾', 'داده‌ها و پشتیبان', 'پشتیبان‌گیری، بازیابی و حذف داده'],
+      ['security', '🔐', 'امنیت و اعلان‌ها', 'رمز، اثر انگشت و هشدارها'],
       ['profile', '👤', 'نام و مشخصات', 'نام نمایشی و تنظیمات پایه']
     ];
 
@@ -13212,6 +13214,31 @@ function drainQueue() {
 
     form.insertBefore(menu, closeRow);
 
+    function reorderBackup() {
+      var bp = panes.backup;
+      if (!bp) return;
+      var dd = bp.querySelector('#dataDelBtn');
+      var rd = bp.querySelector('#resetDataBtn');
+      if (!dd) return;
+
+      function topIn(el) {
+        var r = el;
+        while (r && r.parentNode && r.parentNode !== bp) r = r.parentNode;
+        return r;
+      }
+
+      var sub = bp.querySelector('.st-sub-move');
+      if (!sub) {
+        sub = document.createElement('div');
+        sub.className = 'st-sub st-sub-move';
+        sub.textContent = 'پاک‌سازی داده‌ها';
+      }
+
+      bp.appendChild(sub);
+      bp.appendChild(topIn(dd));
+      if (rd) bp.appendChild(topIn(rd));
+    }
+
     function showMenu() {
       menu.style.display = '';
       Object.keys(panes).forEach(function (k) { panes[k].classList.remove('on'); });
@@ -13226,6 +13253,8 @@ function drainQueue() {
         panes[k].classList.toggle('on', k === key);
       });
 
+      if (key === 'backup') { setTimeout(function () { try { reorderBackup(); } catch (e) { } }, 60); }
+
       var box = panes[key];
       if (box) box.scrollTop = 0;
 
@@ -13238,6 +13267,11 @@ function drainQueue() {
         setTimeout(function () { try { openPane('renew'); } catch (e) { } }, 60);
       }
     });
+
+    try {
+      var _dd = document.getElementById('dataDelBtn');
+      if (_dd) _dd.classList.add('sty-danger');
+    } catch (e) { }
 
     dlg.dataset.menu = '1';
     showMenu();

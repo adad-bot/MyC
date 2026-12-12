@@ -9736,3 +9736,59 @@ select option{text-align:center}
 }
 :root[data-theme="dark"] #calGrid .cal-cell.fri.sel .cd{color:#fff !important}
 :root[data-theme="dark"] #calGrid .cal-cell.fri.today .cd{color:var(--red) !important}
+
+
+/* =========================================================
+   پنل‌های تنظیمات: چیدمان تمیز و کارت حذف داده‌ها
+   ========================================================= */
+#settingsDlg .st-pane .st-in-pane{margin:0 0 8px !important}
+
+/* راهنمای زیر کلید «نمای پویای تقویم» */
+#settingsDlg .dyn-cal-hint{
+  font-size:10.5px !important;
+  font-weight:500 !important;
+  color:var(--muted) !important;
+  line-height:1.85 !important;
+  margin:-2px 2px 10px !important;
+  padding:0 4px !important;
+  display:block !important;
+}
+
+/* کلیدهای نمایشی داخل پنل */
+#settingsDlg .st-pane .wx-sw{margin-bottom:0 !important}
+#settingsDlg .st-pane .wx-sw b{font-size:12px !important}
+
+/* کارت «حذف داده‌ها»: قالب خطر، هماهنگ با تم */
+#settingsDlg .sty-entry.sty-danger{
+  border-color:color-mix(in srgb, var(--red) 34%, var(--line)) !important;
+  background:linear-gradient(135deg,
+    color-mix(in srgb, var(--red) 10%, var(--card)),
+    var(--card)) !important;
+  margin-top:6px !important;
+}
+#settingsDlg .sty-entry.sty-danger .sty-entry-ico{
+  background:color-mix(in srgb, var(--red) 16%, var(--soft)) !important;
+  color:var(--red) !important;
+}
+#settingsDlg .sty-entry.sty-danger b{color:var(--red) !important}
+#settingsDlg .sty-entry.sty-danger i{color:color-mix(in srgb, var(--red) 55%, var(--muted)) !important}
+#settingsDlg .sty-entry.sty-danger .sty-entry-go{color:var(--red) !important;opacity:.75}
+
+/* دکمهٔ پاک‌سازی کامل داده‌ها */
+#settingsDlg #resetDataBtn{
+  border-radius:14px !important;
+  margin-top:2px !important;
+  font-weight:800 !important;
+}
+
+
+/* عنوان زیربخش داخل پنل‌های تنظیمات */
+#settingsDlg .st-sub{
+  font-size:11.5px !important;
+  font-weight:800 !important;
+  color:var(--muted) !important;
+  margin:12px 2px 2px !important;
+  padding-top:10px !important;
+  border-top:1px dashed var(--line) !important;
+  text-align:right !important;
+}
