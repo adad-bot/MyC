@@ -2711,7 +2711,7 @@ dialog.renew-dlg{
 .clock-row{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--muted)}
 .clock-row b{
   font-size:17px;font-weight:900;color:var(--brand);letter-spacing:1px;
-  font-variant-numeric:tabular-nums;direction:ltr;
+  letter-spacing:.9px;direction:ltr;
 }
 .clock-live{font-size:12px !important;color:var(--ink) !important}
 
@@ -9791,4 +9791,154 @@ select option{text-align:center}
   padding-top:10px !important;
   border-top:1px dashed var(--line) !important;
   text-align:right !important;
+}
+
+
+/* =========================================================
+   صفحهٔ سازنده (پاسخ مخفی صفحهٔ درباره)
+   ========================================================= */
+#creatorDlg{
+  width:min(400px, calc(100vw - 28px)) !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:26px !important;
+  background:transparent !important;
+  overflow:visible !important;
+}
+#creatorDlg::backdrop{
+  background:radial-gradient(circle at 50% 30%, rgba(84,68,196,.32), rgba(8,10,18,.72) 60%) !important;
+  backdrop-filter:blur(5px);
+}
+#creatorDlg form{
+  position:relative;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:0 !important;
+  padding:26px 20px 16px !important;
+  margin:0 !important;
+  font-family:inherit !important;
+  text-align:center !important;
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--brand) 16%, var(--card)), var(--card) 62%),
+    var(--card);
+  border:1px solid color-mix(in srgb, var(--brand) 26%, var(--line));
+  border-radius:26px;
+  box-shadow:0 26px 60px rgba(12,16,34,.42), 0 0 0 1px rgba(255,255,255,.06) inset;
+  overflow:hidden;
+  animation:crIn .42s cubic-bezier(.2,.9,.25,1.05);
+}
+@keyframes crIn{
+  from{opacity:0;transform:translateY(10px) scale(.96)}
+  to{opacity:1;transform:none}
+}
+#creatorDlg form::before{
+  content:'';
+  position:absolute; inset:-40% -20% auto -20%; height:70%;
+  background:radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--brand) 40%, transparent), transparent 70%);
+  opacity:.55; pointer-events:none;
+}
+
+/* نشان گرد */
+#creatorDlg .cr-hero{
+  position:relative; width:88px; height:88px; margin:2px 0 12px;
+  display:grid; place-items:center;
+}
+#creatorDlg .cr-avatar{
+  width:78px; height:78px; border-radius:50%;
+  display:grid; place-items:center;
+  background:linear-gradient(145deg, var(--brand), var(--brand2));
+  color:#fff; font-size:34px; font-weight:900; letter-spacing:0; line-height:1;
+  box-shadow:0 14px 30px rgba(91,91,214,.42), 0 0 0 6px color-mix(in srgb, var(--brand) 14%, transparent);
+  position:relative; z-index:1;
+}
+#creatorDlg .cr-hero::after{
+  content:'';
+  position:absolute; inset:-6px; border-radius:50%;
+  background:conic-gradient(from 200deg, transparent 0 68%, color-mix(in srgb, var(--brand2) 85%, white) 82%, transparent 95%);
+  -webkit-mask:radial-gradient(circle, transparent 62%, #000 64%);
+  mask:radial-gradient(circle, transparent 62%, #000 64%);
+  animation:crRing 5.5s linear infinite;
+  opacity:.85;
+}
+@keyframes crRing{to{transform:rotate(360deg)}}
+
+/* نام و نقش */
+#creatorDlg .cr-name{
+  margin:0 !important;
+  font-size:19px !important;
+  font-weight:900 !important;
+  letter-spacing:-.3px !important;
+  color:var(--ink) !important;
+  line-height:1.6 !important;
+}
+#creatorDlg .cr-role{
+  margin:5px 0 0 !important;
+  font-size:11.5px !important;
+  font-weight:600 !important;
+  color:var(--muted) !important;
+  line-height:1.9 !important;
+}
+
+/* کارت شمارهٔ تماس */
+#creatorDlg .cr-phone{
+  display:flex !important;
+  align-items:center; gap:11px;
+  width:100%;
+  margin:16px 0 0 !important;
+  padding:11px 13px !important;
+  border-radius:16px !important;
+  border:1px solid color-mix(in srgb, var(--brand) 26%, var(--line)) !important;
+  background:linear-gradient(135deg, color-mix(in srgb, var(--brand) 12%, var(--card)), var(--card)) !important;
+  text-decoration:none !important;
+  cursor:pointer;
+  transition:transform .14s ease, box-shadow .2s ease;
+  box-shadow:0 6px 16px rgba(79,70,229,.12);
+}
+#creatorDlg .cr-phone:active{transform:scale(.985)}
+#creatorDlg .cr-phone-ico{
+  flex:0 0 38px; height:38px; border-radius:12px;
+  display:grid; place-items:center; font-size:17px;
+  background:linear-gradient(145deg, var(--brand), var(--brand2));
+  color:#fff; box-shadow:0 6px 14px rgba(91,91,214,.35);
+}
+#creatorDlg .cr-phone-txt{
+  flex:1; display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+}
+#creatorDlg .cr-phone-txt b{
+  font-size:16px !important; font-weight:900 !important;
+  color:var(--ink) !important; letter-spacing:.6px;
+  font-variant-numeric:tabular-nums;
+}
+#creatorDlg .cr-phone-txt i{
+  font-size:10px !important; font-weight:700 !important;
+  color:var(--brand) !important; font-style:normal !important;
+}
+#creatorDlg .cr-phone-go{
+  color:var(--brand); font-size:19px; opacity:.5; line-height:1;
+}
+
+#creatorDlg .cr-note{
+  margin:13px 0 0 !important;
+  font-size:10.5px !important;
+  font-weight:500 !important;
+  color:var(--muted) !important;
+  line-height:1.9 !important;
+  opacity:.9;
+}
+
+#creatorDlg .dact{width:100%; margin-top:14px !important}
+#creatorDlg .dact .primary{width:100%}
+
+/* تم تاریک */
+:root[data-theme="dark"] #creatorDlg form{
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(133,116,245,.22), #151D31 62%),
+    #151D31;
+  border-color:color-mix(in srgb, var(--brand) 40%, #2C3A57);
+  box-shadow:0 26px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.05) inset;
+}
+:root[data-theme="dark"] #creatorDlg .cr-phone{
+  background:linear-gradient(135deg, rgba(133,116,245,.16), #1A2338) !important;
+  border-color:rgba(133,116,245,.34) !important;
 }

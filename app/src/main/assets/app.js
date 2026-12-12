@@ -20599,3 +20599,64 @@ function mycNoteNeedTitle() {
     });
   } catch (e) { }
 })();
+
+
+/* ---------- پاسخ مخفی: پنج کلیک روی لوگو یا متن پایین «درباره» ---------- */
+(function () {
+  function init() {
+    if (window.__creatorEgg) return;
+    window.__creatorEgg = true;
+
+    var about = document.getElementById('aboutDlg');
+    var cr = document.getElementById('creatorDlg');
+    if (!about || !cr) return;
+
+    var count = 0;
+    var last = 0;
+    var timer = null;
+
+    function reset() {
+      count = 0;
+      if (timer) { clearTimeout(timer); timer = null; }
+    }
+
+    function bump() {
+      var now = Date.now();
+      if (now - last > 1500) count = 0;
+      last = now;
+      count += 1;
+
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(reset, 1500);
+
+      if (count >= 5) {
+        reset();
+        try { about.close(); } catch (e) { }
+        setTimeout(function () { try { cr.showModal(); } catch (e) { } }, 90);
+      }
+    }
+
+    ['ab-logo', 'ab-brand', 'ab-brand-sub'].forEach(function (cls) {
+      var el = about.querySelector('.' + cls);
+      if (!el) return;
+      el.style.cursor = 'default';
+      el.addEventListener('click', function (ev) {
+        try { ev.stopPropagation(); } catch (e) { }
+        bump();
+      });
+    });
+
+    var cb = document.getElementById('creatorClose');
+    if (cb) {
+      cb.addEventListener('click', function () {
+        try { cr.close(); } catch (e) { }
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
