@@ -3491,71 +3491,275 @@ function hijriMonthLabel(jdn) {
 }
 
 /* ---------- آفتاب / ماه پشت ابر ---------- */
-function skyIconHtml() {
+/* ---------- موقعیت خورشید روی نیم‌دایرهٔ بالایی بر پایهٔ اوقات شرعی ---------- */
+/* ---------- موتور زمان‌های آسمان: خورشید، گرگ‌ومیش، شب و سپیده ---------- */
+function skyTimes() {
   var t = null;
   try { t = (window.MYC_PRAYER && window.MYC_PRAYER.times) ? window.MYC_PRAYER.times() : null; } catch (e) { }
+  return t;
+}
 
+function hourToDate(h, base) {
+  var d = new Date(base.getTime());
+  var hh = Math.floor(h);
+  var mm = Math.round((h - hh) * 60);
+  d.setHours(hh, mm, 0, 0);
+  return d;
+}
+
+/* فاز نجومی ماه: طول دایرةالبروجی خورشید و ماه (تقریب میوس) */
+function moonPhase(date) {
+  var D2R = Math.PI / 180;
+  var J = date.getTime() / 86400000 + 2440587.5;
+  var T = (J - 2451545.0) / 36525.0;
+
+  function n360(x) { x = x % 360; return x < 0 ? x + 360 : x; }
+
+  var L0 = n360(280.46646 + 36000.76983 * T);
+  var Ms = n360(357.52911 + 35999.05029 * T);
+  var C = (1.914602 - 0.004817 * T) * Math.sin(Ms * D2R) +
+          0.019993 * Math.sin(2 * Ms * D2R) +
+          0.000289 * Math.sin(3 * Ms * D2R);
+  var sunLon = n360(L0 + C);
+
+  var Lp = n360(218.3164477 + 481267.88123421 * T);
+  var Dd = n360(297.8501921 + 445267.1114034 * T);
+  var Mp = n360(134.9633964 + 477198.8675055 * T);
+  var F = n360(93.2720950 + 483202.0175233 * T);
+
+  var moonLon = n360(Lp
+    + 6.288774 * Math.sin(Mp * D2R)
+    - 1.274027 * Math.sin((2 * Dd - Mp) * D2R)
+    + 0.658314 * Math.sin(2 * Dd * D2R)
+    + 0.213618 * Math.sin(2 * Mp * D2R)
+    - 0.185116 * Math.sin(Ms * D2R)
+    - 0.114332 * Math.sin(2 * F * D2R));
+
+  var elong = n360(moonLon - sunLon);
+  var K = (1 - Math.cos(elong * D2R)) / 2;
+  var P = 29.530588853;
+  var age = (((J - 2451550.1) % P) + P) % P;
+
+  return {
+    elong: elong,
+    K: Math.max(0, Math.min(1, K)),
+    illumPct: K * 100,
+    waxing: elong < 180,
+    age: age,
+    phaseAngle: elong
+  };
+}
+
+/* وضعیت خورشید: مسیر نیم‌دایره از طلوع تا غروب */
+function sunState() {
+  var t = skyTimes();
   var now = new Date();
   var cur = now.getHours() + now.getMinutes() / 60;
 
-  var isDay = true;
-  if (t && t.sunrise != null && t.isha != null) isDay = (cur >= t.sunrise && cur < t.isha);
-
-  var body = "";
-
-  if (isDay) {
-    /* خورشید: هالهٔ نرم، قرص طلایی، شعاع‌های تیز */
-    body =
-      '<defs>' +
-      '<radialGradient id="sh-g" cx="50%" cy="50%" r="50%">' +
-      '<stop offset="54%" stop-color="#FFF4B8" stop-opacity=".95"/>' +
-      '<stop offset="74%" stop-color="#FDE68A" stop-opacity=".5"/>' +
-      '<stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>' +
-      '</radialGradient>' +
-      '<radialGradient id="sh-c" cx="42%" cy="38%" r="62%">' +
-      '<stop offset="0" stop-color="#FFFAE0"/>' +
-      '<stop offset="45%" stop-color="#FDE047"/>' +
-      '<stop offset="100%" stop-color="#F5B70B"/>' +
-      '</radialGradient>' +
-      '</defs>' +
-      '<circle cx="50" cy="50" r="49" fill="url(#sh-g)"/>' +
-      '<g stroke="#F8C835" stroke-width="3.4" stroke-linecap="round">' +
-      '<path d="M50 3v9M50 88v9M3 50h9M88 50h9"/>' +
-      '<path d="M16.5 16.5l6.4 6.4M83.5 16.5l-6.4 6.4M16.5 83.5l6.4-6.4M83.5 83.5l-6.4-6.4"/>' +
-      '</g>' +
-      '<circle cx="50" cy="50" r="28.5" fill="url(#sh-c)"/>' +
-      '<circle cx="50" cy="50" r="28.5" fill="none" stroke="#FDD34A" stroke-width="1.1" opacity=".75"/>';
-  } else {
-    var hd = 1;
-    try { hd = Number(hijriDayNum(effToday())) || 1; } catch (e) { }
-    if (hd > 30) hd = 30;
-    var f = hd <= 15 ? hd / 15 : (30 - hd + 1) / 15;
-    f = Math.max(0.05, Math.min(1, f));
-    var R = 28.5;
-    var dx = (1 - f) * R * 2;
-    var dir = hd <= 15 ? 1 : -1;
-
-    body =
-      '<defs>' +
-      '<radialGradient id="mo-g" cx="50%" cy="50%" r="50%">' +
-      '<stop offset="54%" stop-color="#EFEBFF" stop-opacity=".95"/>' +
-      '<stop offset="78%" stop-color="#EDE9FE" stop-opacity=".45"/>' +
-      '<stop offset="100%" stop-color="#EDE9FE" stop-opacity="0"/>' +
-      '</radialGradient>' +
-      '<radialGradient id="mo-c" cx="40%" cy="36%" r="64%">' +
-      '<stop offset="0" stop-color="#FFFEFA"/>' +
-      '<stop offset="62%" stop-color="#FBEFC4"/>' +
-      '<stop offset="100%" stop-color="#E8C86A"/>' +
-      '</radialGradient>' +
-      '</defs>' +
-      '<circle cx="50" cy="50" r="49" fill="url(#mo-g)"/>' +
-      '<circle cx="50" cy="50" r="' + R + '" fill="url(#mo-c)"/>' +
-      '<circle cx="46" cy="43" r="4" fill="#E6CE86" opacity=".4"/>' +
-      '<circle cx="55" cy="57" r="2.8" fill="#E6CE86" opacity=".35"/>' +
-      '<circle cx="' + (50 + dx * dir).toFixed(2) + '" cy="50" r="' + R + '" fill="#F4F2FF"/>';
+  if (!t || t.sunrise == null || t.sunset == null || t.dhuhr == null) {
+    return { mode: 'day', p: 0.5, x: 0.85, y: 0.12, sx: -7, sy: 9, op: 1 };
   }
 
-  return '<svg class="dc-sky" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" data-day="' + (isDay ? "1" : "0") + '">' + body + '</svg>';
+  var sr = t.sunrise, noon = t.dhuhr, ss = t.sunset;
+  var mg = (t.maghrib != null) ? t.maghrib : ss + 0.25;
+  var fj = (t.fajr != null) ? t.fajr : sr - 1.2;
+
+  var mode;
+  if (cur >= sr && cur < ss) mode = 'day';
+  else if (cur >= ss && cur < mg) mode = 'twilight';
+  else if (cur >= mg || cur < fj) mode = 'night';
+  else mode = 'dawn';
+
+  var p;
+  if (cur <= noon) p = 0.5 * (cur - sr) / Math.max(0.01, noon - sr);
+  else p = 0.5 + 0.5 * (cur - noon) / Math.max(0.01, ss - noon);
+  p = Math.max(0, Math.min(1, p));
+
+  var th = Math.PI * p;
+  var x = 0.5 + 0.525 * Math.cos(th);
+  var y = 0.5 - 0.525 * Math.sin(th);
+
+  var sx = +((0.5 - x) * 20).toFixed(1);
+  var sy = +(6 + Math.max(0, 0.5 - y) * 8).toFixed(1);
+
+  var frac = (cur - sr) / Math.max(0.01, ss - sr);
+  var op = frac > 0.94 ? Math.max(0, (1 - frac) / 0.06) : 1;
+
+  return { mode: mode, p: p, x: x, y: y, sx: sx, sy: sy, op: Math.max(0, Math.min(1, op)) };
+}
+
+/* وضعیت ماه: شب از اذان مغرب تا اذان صبح روز بعد */
+function moonState() {
+  var t = skyTimes();
+  var now = new Date();
+  if (!t || t.maghrib == null || t.fajr == null) return null;
+
+  var fajrToday = hourToDate(t.fajr, now);
+  var maghribToday = hourToDate(t.maghrib, now);
+
+  var start, end;
+  if (now < fajrToday) {
+    start = new Date(maghribToday.getTime() - 86400000);
+    end = fajrToday;
+  } else if (now >= maghribToday) {
+    start = maghribToday;
+    end = new Date(fajrToday.getTime() + 86400000);
+  } else {
+    return null;
+  }
+
+  var span = Math.max(60000, end.getTime() - start.getTime());
+  var p = (now.getTime() - start.getTime()) / span;
+  p = Math.max(0, Math.min(1, p));
+
+  var th = Math.PI * p;
+  var x = 0.5 + 0.525 * Math.cos(th);
+  var y = 0.5 - 0.525 * Math.sin(th);
+
+  var ph = moonPhase(now);
+  var K = ph.K;
+
+  /* سایهٔ ابرها: از ماه به سمت مرکز دایره */
+  var vx = 0.5 - x, vy = 0.5 - y;
+  var len = Math.sqrt(vx * vx + vy * vy) || 1;
+  var L = 12;
+  var shx = +((vx / len) * L).toFixed(1);
+  var shy = +((vy / len) * L).toFixed(1);
+
+  /* محو شدن در پایان شب */
+  var op = p > 0.92 ? Math.max(0, (1 - p) / 0.08) : 1;
+
+  return {
+    p: p, x: x, y: y, K: K, waxing: ph.waxing, illumPct: ph.illumPct, age: ph.age,
+    sx: shx, sy: shy, shadowOp: +(0.12 * K).toFixed(3), op: Math.max(0, Math.min(1, op))
+  };
+}
+
+/* اعمال متغیرهای CSS برای موقعیت و سایه */
+function __sunModeSafe() {
+  try { return sunState().mode; } catch (e) { return 'day'; }
+}
+
+function applySunVars() {
+  try {
+    var c = document.querySelector('.dc-circle');
+    if (!c) return;
+
+    var st = sunState();
+    var mn = (st.mode === 'night') ? moonState() : null;
+
+    if (st.mode === 'night' && mn) {
+      c.style.setProperty('--sun-x', mn.x.toFixed(4));
+      c.style.setProperty('--sun-y', mn.y.toFixed(4));
+      c.style.setProperty('--sun-op', mn.op.toFixed(3));
+      c.style.setProperty('--sh-x', mn.sx + 'px');
+      c.style.setProperty('--sh-y', mn.sy + 'px');
+      c.style.setProperty('--sh-op', mn.shadowOp.toFixed(3));
+      c.style.setProperty('--moon-glow', (0.25 * mn.K).toFixed(3));
+    } else {
+      c.style.setProperty('--sun-x', st.x.toFixed(4));
+      c.style.setProperty('--sun-y', st.y.toFixed(4));
+      c.style.setProperty('--sun-op', (st.mode === 'day' ? st.op : 0).toFixed(3));
+      c.style.setProperty('--sh-x', st.sx + 'px');
+      c.style.setProperty('--sh-y', st.sy + 'px');
+      c.style.setProperty('--sh-op', '0.30');
+      c.style.setProperty('--moon-glow', '0');
+    }
+  } catch (e) { }
+}
+
+/* ---------- قرص خورشید (بدون تغییر شکل) ---------- */
+function sunBodyHtml() {
+  return '<defs>' +
+    '<radialGradient id="sh-g" cx="50%" cy="50%" r="50%">' +
+    '<stop offset="54%" stop-color="#FFF4B8" stop-opacity=".95"/>' +
+    '<stop offset="74%" stop-color="#FDE68A" stop-opacity=".5"/>' +
+    '<stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="sh-c" cx="42%" cy="38%" r="62%">' +
+    '<stop offset="0" stop-color="#FFFAE0"/>' +
+    '<stop offset="45%" stop-color="#FDE047"/>' +
+    '<stop offset="100%" stop-color="#F5B70B"/>' +
+    '</radialGradient>' +
+    '</defs>' +
+    '<circle cx="50" cy="50" r="49" fill="url(#sh-g)"/>' +
+    '<g stroke="#F8C835" stroke-width="3.4" stroke-linecap="round">' +
+    '<path d="M50 3v9M50 88v9M3 50h9M88 50h9"/>' +
+    '<path d="M16.5 16.5l6.4 6.4M83.5 16.5l-6.4 6.4M16.5 83.5l6.4-6.4M83.5 83.5l-6.4-6.4"/>' +
+    '</g>' +
+    '<circle cx="50" cy="50" r="28.5" fill="url(#sh-c)"/>' +
+    '<circle cx="50" cy="50" r="28.5" fill="none" stroke="#FDD34A" stroke-width="1.1" opacity=".75"/>';
+}
+
+/* ---------- قرص ماه با فاز نجومی: یک قرص ثابت + ماسک روشنایی ---------- */
+function moonBodyHtml(K, waxing, uid) {
+  var R = 28.5;                       /* همان قطر قرص خورشید */
+  var c = 1 - 2 * K;                  /* ضریب ترمیناتور */
+  var rx = Math.abs(c) * R;
+  if (rx < 0.02) rx = 0.02;
+  var sweep2 = (c >= 0) ? 0 : 1;
+
+  /* نیم‌دایرهٔ سمت راست + کمان ترمیناتور (قرص ثابت، فقط بخش روشن تغییر می‌کند) */
+  var lit = 'M0,-' + R +
+            ' A ' + R + ',' + R + ' 0 0 1 0,' + R +
+            ' A ' + rx.toFixed(2) + ',' + R + ' 0 0 ' + sweep2 + ' 0,-' + R + ' Z';
+
+  var flip = waxing ? '' : ' scale(-1,1)';
+  var gid = 'mg' + uid;
+  var lid = 'ml' + uid;
+  var pid = 'mp' + uid;
+
+  return '<defs>' +
+    '<radialGradient id="' + gid + '" cx="50%" cy="50%" r="50%">' +
+    '<stop offset="62%" stop-color="#FFFDF2" stop-opacity=".85"/>' +
+    '<stop offset="78%" stop-color="#FFF8E4" stop-opacity=".35"/>' +
+    '<stop offset="100%" stop-color="#FFF8E4" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="' + lid + '" cx="40%" cy="34%" r="66%">' +
+    '<stop offset="0" stop-color="#FFFEFA"/>' +
+    '<stop offset="62%" stop-color="#F7F1DE"/>' +
+    '<stop offset="100%" stop-color="#E4DCC6"/>' +
+    '</radialGradient>' +
+    '<clipPath id="' + pid + '"><path d="' + lit + '" transform="translate(50 50)' + flip + '"/></clipPath>' +
+    '</defs>' +
+
+    /* هالهٔ نرم، شدت آن با K کنترل می‌شود */
+    '<circle cx="50" cy="50" r="43" fill="url(#' + gid + ')" opacity="' + (0.25 * K).toFixed(3) + '"/>' +
+
+    /* قرص پایه: بسیار کم‌رنگ (سمت تاریک تقریباً نامرئی) */
+    '<circle cx="50" cy="50" r="' + R + '" fill="#F3EFE2" opacity=".12"/>' +
+
+    /* بخش روشن + بافت طبیعی سطح ماه */
+    '<g transform="translate(50 50)' + flip + '">' +
+    '  <path d="' + lit + '" fill="url(#' + lid + ')"/>' +
+    '  <g clip-path="url(#' + pid + ')" opacity=".5">' +
+    '    <circle cx="-9" cy="-7" r="5.4" fill="#DED5BE" opacity=".55"/>' +
+    '    <circle cx="6" cy="9" r="4.2" fill="#DED5BE" opacity=".45"/>' +
+    '    <circle cx="12" cy="-11" r="3.2" fill="#E3DAC4" opacity=".5"/>' +
+    '    <circle cx="-14" cy="9" r="2.6" fill="#E3DAC4" opacity=".4"/>' +
+    '  </g>' +
+    '  <path d="' + lit + '" fill="none" stroke="#FFFDF5" stroke-width=".7" opacity=".35"/>' +
+    '</g>';
+}
+
+function skyIconHtml() {
+  var st = sunState();
+  var mode = st.mode;
+
+  if (mode === 'twilight' || mode === 'dawn') return '';
+
+  if (mode === 'day') {
+    return '<svg class="dc-sky" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" data-day="1">' + sunBodyHtml() + '</svg>';
+  }
+
+  var mn = moonState();
+  if (!mn) return '';
+
+  var K = mn.K;
+  var waxFlg = mn.waxing;
+  var uid = String(Date.now() % 100000) + String(Math.floor(Math.random() * 1000));
+
+  return '<svg class="dc-sky is-moon" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" data-day="0" data-illum="' + mn.illumPct.toFixed(1) + '">' + moonBodyHtml(K, waxFlg, uid) + '</svg>';
 }
 
 /* ابرِ گذری + سایهٔ روی عدد */
@@ -3576,14 +3780,61 @@ function cloudSvg(size, uid) {
     '</svg>';
 }
 
+/* ---------- ابرها: تولید تصادفی با زمان‌بندی و لایه ---------- */
+var __cloudTimer = null;
+
+function cloudLayerChoose() {
+  /* خورشید در بالا-راست است؛ ابر در لایهٔ بالا می‌تواند از جلوی آن بگذرد */
+  return Math.random() < 0.5 ? 'top' : 'bottom';
+}
+
+function cloudHtmlOne(size, layer, idx) {
+  var cls = 'dc-cloud dc-cloud-' + layer + ' ' + size;
+  var uid = 'c' + idx + Math.random().toString(36).slice(2, 6);
+  var dur = (18 + Math.random() * 10).toFixed(1);
+  var delay = (-Math.random() * 4).toFixed(2);
+  return '<div class="' + cls + '" style="animation-duration:' + dur + 's;animation-delay:' + delay + 's" aria-hidden="true">' + cloudSvg(size, uid) + '</div>';
+}
+
 function skyCloudHtml() {
-  /* دو ابر: یکی بزرگ/متوسط و یکی کوچک در ارتفاع متفاوت */
-  var uid1 = "c1" + Math.random().toString(36).slice(2, 6);
-  var uid2 = "c2" + Math.random().toString(36).slice(2, 6);
-  var big = Math.random() < 0.5 ? 'cl-m' : 'cl-l';
-  var delay2 = (Math.random() * 1.2).toFixed(2);
-  return '<div class="dc-cloud dc-cloud-a ' + big + '" aria-hidden="true">' + cloudSvg(big, uid1) + '</div>' +
-    '<div class="dc-cloud dc-cloud-b cl-s" style="animation-delay:-' + delay2 + 's" aria-hidden="true">' + cloudSvg("cl-s", uid2) + '</div>';
+  /* ۰ تا ۳ ابر در هر چرخه؛ گاهی هیچ ابری نیست */
+  var r = Math.random();
+  var count = r < 0.18 ? 0 : (r < 0.55 ? 1 : (r < 0.85 ? 2 : 3));
+  if (!count) return '';
+
+  var sizes = ['cl-s', 'cl-m', 'cl-l'];
+  var html = '';
+  for (var k = 0; k < count; k++) {
+    var rr = Math.random();
+    var size = rr < 0.45 ? 'cl-s' : (rr < 0.82 ? 'cl-m' : 'cl-l');
+    var layer = cloudLayerChoose();
+    html += cloudHtmlOne(size, layer, k);
+  }
+  return html;
+}
+
+/* بازتولید دوره‌ای ابرها با فواصل تصادفی (۵ تا ۱۴ ثانیه) */
+var __cloudGen = function () {
+  try {
+    var box = document.querySelector('.dc-circle.dc-dyn');
+    if (!box) return;
+    box.querySelectorAll('.dc-cloud').forEach(function (n) { n.remove(); });
+    var html = skyCloudHtml();
+    if (html) box.insertAdjacentHTML('beforeend', html);
+  } catch (e) { }
+  __cloudTimer = setTimeout(__cloudGen, 14000 + Math.random() * 10000);
+};
+
+function startCloudCycle() {
+  try {
+    stopCloudCycle();
+    if (typeof dynamicCalOn === 'function' && !dynamicCalOn()) return;
+    __cloudTimer = setTimeout(__cloudGen, 800);
+  } catch (e) { }
+}
+
+function stopCloudCycle() {
+  try { if (__cloudTimer) { clearTimeout(__cloudTimer); __cloudTimer = null; } } catch (e) { }
 }
 
 
@@ -3592,34 +3843,69 @@ function refreshSkyIcon() {
   try {
     var box = document.querySelector('.dc-circle');
     if (!box) return;
-var old = box.querySelector('.dc-sky');
-    var oldC = box.querySelector('.dc-cloud-pass');
-    if (oldC) oldC.remove();
-    box.insertAdjacentHTML('beforeend', (function(){ try { return skyCloudHtml(); } catch(e){ return ''; } })());
+
+    try { applySunVars(); } catch (e) { }
+
+    var st = sunState();
+    var old = box.querySelector('.dc-sky');
     var html = skyIconHtml();
-    if (old) old.outerHTML = html;
+
+    if (old) {
+      if (html) old.outerHTML = html; else old.remove();
+    } else if (html) {
+      box.insertAdjacentHTML('afterbegin', html);
+    }
+
+    var neo = box.querySelector('.dc-sky');
+    if (neo && st.mode !== 'day') neo.classList.add('is-moon');
   } catch (e) { }
 }
 
-/* ---------- شاخهٔ کوچک با بلبل (بین عدد و سال) ---------- */
+/* ---------- شاخه و بلبل: لایه‌های مستقل با تزیینات فصلی ---------- */
 function branchBirdHtml() {
-  return '<svg class="dc-branch" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">' +
-
-    /* شاخهٔ اصلی: از لبهٔ چپ، افقی با انحنای طبیعی */
+  /* فصل از ماه شمسی: ۱-۳ بهار، ۴-۶ تابستان، ۷-۹ پاییز، ۱۰-۱۲ زمستان */
+  var jm = 1;
+  try { jm = d2j(effToday()).jm; } catch (e) { }
+  var season = jm <= 3 ? 'spring' : jm <= 6 ? 'summer' : jm <= 9 ? 'autumn' : 'winter';
+  /* Layer 1: شاخهٔ چوبی (بدون تغییر از نسخهٔ تأییدشده) */
+  var L1 =
     '<path d="M1 21 C 24 19, 48 17, 70 15 S 94 12, 100 11" fill="none" stroke="#8A5A31" stroke-width="2.8" stroke-linecap="round"/>' +
     '<path d="M42 18 C 50 21, 58 24, 68 26" fill="none" stroke="#8A5A31" stroke-width="1.8" stroke-linecap="round"/>' +
-    '<path d="M76 14 C 82 15, 87 17, 91 19" fill="none" stroke="#8A5A31" stroke-width="1.4" stroke-linecap="round"/>' +
-
-    /* شکوفه‌ها: پنج گلبرگ با مرکز صورتی */
-    '<g>' +
-    '  <g transform="translate(44 17) scale(.95)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FCE7EF"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
-    '  <g transform="translate(66 25) scale(.9)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FDE3EA"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
-    '  <g transform="translate(84 13) scale(.85)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FCE7EF"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
-    '  <g transform="translate(97 9) scale(.75)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FDE3EA"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
-    '  <g transform="translate(28 19) scale(.8)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FCE7EF"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
-    '</g>' +
-
-    /* پرنده: سینهٔ زرد، سر و دم سرمه‌ای، بال آبی — بخش چپ شاخه */
+    '<path d="M76 14 C 82 15, 87 17, 91 19" fill="none" stroke="#8A5A31" stroke-width="1.4" stroke-linecap="round"/>';
+  /* Layer 2: جوانه‌ها (۰.۰۱D تا ۰.۰۲D) */
+  var L2 = '';
+  /* Layer 3: برگ‌های کوچک (طول ۰.۰۲D تا ۰.۰۴D) */
+  var L3 = '';
+  /* Layer 4: شکوفه‌ها (قطر ۰.۰۲D تا ۰.۰۳D) */
+  var L4 = '';
+  /* Layer 5: برف شاخه */
+  var L5 = '';
+  if (season === 'spring') {
+    /* ۴ مجموعه کوچک: ۲ جوانه + ۲ شکوفه */
+    L2 ='<ellipse cx="22" cy="19.2" rx="0.9" ry="1.15" fill="#9BD48A" transform="rotate(-18 22 19.2)"/>' +
+       '<ellipse cx="58" cy="16.6" rx="0.85" ry="1.1" fill="#9BD48A" transform="rotate(-12 58 16.6)"/>';
+    L3 ='<ellipse cx="34" cy="18.4" rx="1.5" ry="0.7" fill="#7EC46F" transform="rotate(-24 34 18.4)"/>' +
+       '<ellipse cx="70" cy="14.6" rx="1.4" ry="0.65" fill="#8FD07C" transform="rotate(-16 70 14.6)"/>';
+    L4 ='<g transform="translate(46 20.6) scale(.26)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FCE7EF"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FCE7EF" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>' +
+       '<g transform="translate(87 17.2) scale(.23)"><ellipse cx="0" cy="-3.8" rx="2.3" ry="3.2" fill="#FDE3EA"/><ellipse cx="3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(72)"/><ellipse cx="2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(144)"/><ellipse cx="-2.3" cy="3.1" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(216)"/><ellipse cx="-3.6" cy="-1.2" rx="2.3" ry="3.2" fill="#FDE3EA" transform="rotate(288)"/><circle r="1.3" fill="#F3AEC0"/></g>';
+  } else if (season === 'summer') {
+    /* ۶ برگ + ۲ جوانه، بدون تراکم */
+    L2 ='<ellipse cx="26" cy="18.8" rx="0.9" ry="1.15" fill="#8FC97C" transform="rotate(-18 26 18.8)"/>' +
+       '<ellipse cx="74" cy="14.4" rx="0.85" ry="1.1" fill="#8FC97C" transform="rotate(-12 74 14.4)"/>';
+    L3 ='<ellipse cx="18" cy="19" rx="1.6" ry="0.72" fill="#5C9E4E" transform="rotate(-22 18 19)"/>' +
+       '<ellipse cx="34" cy="17.4" rx="1.5" ry="0.68" fill="#6BB35A" transform="rotate(-16 34 17.4)"/>' +
+       '<ellipse cx="52" cy="16.4" rx="1.5" ry="0.68" fill="#5C9E4E" transform="rotate(-12 52 16.4)"/>' +
+       '<ellipse cx="68" cy="14.6" rx="1.4" ry="0.64" fill="#6BB35A" transform="rotate(-10 68 14.6)"/>' +
+       '<ellipse cx="86" cy="12.6" rx="1.35" ry="0.6" fill="#5C9E4E" transform="rotate(-8 86 12.6)"/>' +
+       '<ellipse cx="62" cy="24.6" rx="1.4" ry="0.62" fill="#6BB35A" transform="rotate(14 62 24.6)"/>';
+  } else if (season === 'winter') {
+    /* برف: ۳ تکهٔ کوتاه روی سطح بالایی شاخه */
+    L5 ='<path d="M8 20.1 q7 -1.5 15 -2.1" fill="none" stroke="#FFFFFF" stroke-width="1.15" stroke-linecap="round" opacity=".95"/>' +
+       '<path d="M40 17.6 q5 -1.1 10 -1.5" fill="none" stroke="#FFFFFF" stroke-width="1.15" stroke-linecap="round" opacity=".95"/>' +
+       '<path d="M78 14 q5 -.9 9 -1.2" fill="none" stroke="#FFFFFF" stroke-width="1.15" stroke-linecap="round" opacity=".95"/>';
+  }
+  /* Layer 6: بلبل — بدون تغییر */
+  var BIRD =
     '<g transform="translate(11 2)">' +
     '  <ellipse cx="8" cy="11" rx="8.6" ry="6.6" fill="#EFCF54"/>' +
     '  <ellipse cx="7" cy="13.4" rx="6.2" ry="3.6" fill="#F7E68D"/>' +
@@ -3632,7 +3918,22 @@ function branchBirdHtml() {
     '  <path d="M2 15.4 C -1.4 17, -0.6 20.4, 2.6 20.4 C 4.2 18.8, 3.4 16.8, 2 15.4 Z" fill="#22385A"/>' +
     '  <path d="M6.4 16.4 l-.5 3" stroke="#9C7B2E" stroke-width="1.3" stroke-linecap="round"/>' +
     '  <path d="M9.6 17 l.3 2.9" stroke="#9C7B2E" stroke-width="1.3" stroke-linecap="round"/>' +
-    '</g>' +
+    '</g>';
+  /* Layer 7: برف روی بلبل (زمستان) */
+  var L7 = '';
+  if (season === 'winter') {
+    L7 ='<ellipse cx="14.4" cy="2.4" rx="1.15" ry="0.34" fill="#FFFFFF" opacity=".95"/>' +
+       '<ellipse cx="6.2" cy="7.1" rx="1.5" ry="0.42" fill="#FFFFFF" opacity=".9" transform="rotate(-14 6.2 7.1)"/>' +
+       '<ellipse cx="8.4" cy="9.4" rx="1.1" ry="0.34" fill="#FFFFFF" opacity=".85" transform="rotate(-8 8.4 9.4)"/>';
+  }
+  return '<svg class="dc-branch" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">' +
+    '<g class="br-layer br-branch">' + L1 + '</g>' +
+    (L2 ? '<g class="br-layer br-buds">' + L2 + '</g>' : '') +
+    (L3 ? '<g class="br-layer br-leaves">' + L3 + '</g>' : '') +
+    (L4 ? '<g class="br-layer br-blooms">' + L4 + '</g>' : '') +
+    (L5 ? '<g class="br-layer br-snow">' + L5 + '</g>' : '') +
+    '<g class="br-layer br-bird">' + BIRD + '</g>' +
+    (L7 ? '<g class="br-layer br-birdsnow">' + L7 + '</g>' : '') +
   '</svg>';
 }
 
@@ -3666,6 +3967,12 @@ function buildDateHeader(jdn) {
       '<span class="dc-day">' + fa(j.jd) + '</span>' +
       __branch +
       '<span class="dc-y">' + fa(j.jy) + '</span>';
+
+    try {
+      var __mm = sunState().mode;
+      var __sk = circle.querySelector('.dc-sky');
+      if (__sk && __mm !== 'day') __sk.classList.add('is-moon');
+    } catch (e) { }
   } else {
     /* نمای ساده و ثابت */
     circle.classList.add('dc-static');
@@ -5286,6 +5593,11 @@ function render() {
   } catch (e) { }
 
   setTimeout(function () { try { updateScrollNav(); } catch (e) { } }, 60);
+  /* ابرها: چرخهٔ تصادفی فقط در صفحهٔ خانه و نمای پویا */
+  try {
+    if (S.tab === 'home' && dynamicCalOn()) startCloudCycle(); else stopCloudCycle();
+    try { applySunVars(); } catch (e) { }
+  } catch (e) { }
 }
 
 function renderCore() {
@@ -19014,6 +19326,7 @@ function setDynamicCal(on) {
     S.d.settings.dynamicCal = !!on;
     try { save(); } catch (e) { }
     try { render(); } catch (e) { }
+    try { if (on) startCloudCycle(); else stopCloudCycle(); } catch (e) { }
   } catch (e) { }
 }
 
@@ -19921,7 +20234,7 @@ window.onAndroidBack = function () {
 window.mycBack = __mycBack;
 
 /* تازه‌سازی آفتاب/ماه هر دقیقه */
-setInterval(function () { try { if (S && S.tab === 'home' && dynamicCalOn()) refreshSkyIcon(); } catch (e) { } }, 60000);
+setInterval(function () { try { if (S && S.tab === 'home' && dynamicCalOn()) { applySunVars(); refreshSkyIcon(); } } catch (e) { } }, 60000);
 
 
 /* ثبت snapshot قبل از هر رندر */
