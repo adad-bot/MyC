@@ -96,18 +96,19 @@
         p.alarm = false;
         p.rabbana = false;
         p.vibrate = false;
-    /* پیش‌فرض تازه: طرح اسلیمی (یک‌بار برای پروفایل‌های قدیمی) */
-    if (!d.bgV) {
-      d.bgPattern = 'eslimi';
-      if (!d.bgKind) d.bgKind = 'pattern';
-      d.bgV = 1;
-      try { saveCfg(); } catch (e) { }
-    }
 
       }
       for (var k in DEFAULTS) {
         if (!DEFAULTS.hasOwnProperty(k)) continue;
         if (typeof p[k] === 'undefined') p[k] = DEFAULTS[k];
+      }
+
+      /* یک‌بار: طرح پیش‌فرض کارت → اسلیمی */
+      if (!p.bgV) {
+        p.bgPattern = 'eslimi';
+        if (!p.bgKind) p.bgKind = 'pattern';
+        p.bgV = 1;
+        try { saveCfg(); } catch (e) { }
       }
       return p;
     } catch (e) { return JSON.parse(JSON.stringify(DEFAULTS)); }
