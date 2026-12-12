@@ -136,7 +136,12 @@
   /* ---------------- یادآورهای فعال ---------------- */
   function activeReminders() {
     try {
-      var list = (S.d.reminders || []).filter(function (r) { return r && r.tagOn === true; });
+      var list = (S.d.reminders || []).filter(function (r) {
+        if (!r) return false;
+        if (r.tagOn === true) return true;          /* تیک خورده */
+        if (r.tagOn === false) return false;        /* صریحاً خاموش */
+        return true;                                /* یادآورهای قدیمی: مثل قبل */
+      });
 
       list.sort(function (a, b) {
         try { return window.jdnOf(a) - window.jdnOf(b); } catch (e) { return 0; }
@@ -256,6 +261,7 @@
     tag.addEventListener('pointerdown', function (ev) {
       if (ev.button !== undefined && ev.button !== 0) return;
 
+      tag.dataset.moved = '0';
       ev.preventDefault();
       ev.stopPropagation();
 
@@ -278,7 +284,7 @@
       var dx = ev.clientX - startX;
       var dy = ev.clientY - startY;
 
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+      if (Math.abs(dx) > 9 || Math.abs(dy) > 9) moved = true;
 
       var W = window.innerWidth;
       var H = window.innerHeight;
@@ -368,6 +374,8 @@
           '  <div class="te-group"><label class="te-check"><input id="teHide" type="checkbox"> نمایش نده</label></div>' +
           '</div>' +
           '<div class="te-foot">' +
+          '  <button type="button" class="te-btn primary" id="teEditRem">ویرایش یادآور</button>' +
+          '  <button type="button" class="te-btn" id="teHideBtn">عدم نمایش</button>' +
           '  <button type="button" class="te-btn danger" id="teDelete">حذف یادآور</button>' +
           '  <button type="button" class="te-btn" id="teClose">بستن</button>' +
           '</div>' +
@@ -482,6 +490,33 @@
       dlg.querySelector('#teCountdown').textContent = countdown(rem) + ' · ' + (window.dateLabel ? window.dateLabel(rem) : '');
 
       dlg.querySelector('#teClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+      /* ویرایش خود یادآور */
+      var edBtn = dlg.querySelector('#teEditRem');
+      if (edBtn) {
+        edBtn.onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          setTimeout(function () {
+            try { if (typeof openRem === 'function') openRem(rem); } catch (e) { }
+          }, 120);
+        };
+      }
+
+      /* عدم نمایش شکلک روی صفحه */
+      var hideBtn = dlg.querySelector('#teHideBtn');
+      if (hideBtn) {
+        hideBtn.onclick = function () {
+          try {
+            c.hidden[id] = true;
+            rem.tagOn = false;
+            saveCfg();
+            try { save(); } catch (e) { }
+            render();
+            try { dlg.close(); } catch (e) { }
+            toast('شکلک این یادآور پنهان شد');
+          } catch (e) { }
+        };
+      }
 
       dlg.querySelector('#teDelete').onclick = function () {
         mycConfirm('این یادآور حذف شود؟', function () {
