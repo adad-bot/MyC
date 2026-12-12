@@ -8319,57 +8319,149 @@ function openEditor(note) {
   $('editor').classList.remove('hide');
   updatePageLbl();
   setTimeout(edRender, 30);
+
+  /* عکس لحظهٔ شروع برای تشخیص تغییرات ذخیره‌نشده */
+  try {
+    ED.orig = JSON.parse(JSON.stringify(note));
+    ED.snap = edSig();
+  } catch (e) { ED.orig = null; ED.snap = null; }
+}
+
+/* امضای وضعیت فعلی دفترچه */
+function edSig() {
+  try {
+    var n = ED.note;
+    if (!n) return '';
+    var st = 0;
+    (n.pages || []).forEach(function (pg) { st += (pg.strokes ? pg.strokes.length : 0); });
+    return [($('edTitle').value || '').trim(), (n.pages || []).length, st].join('|');
+  } catch (e) { return ''; }
+}
+
+function edDirty() {
+  if (!ED.note || ED.snap == null) return false;
+  return edSig() !== ED.snap;
 }
 
 function closeEditor(silent) {
-  if (ED.note) {
-    const title = $('edTitle').value.trim();
-    const strokes = ED.note.pages && ED.note.pages[0] ? ED.note.pages[0].strokes.length : 0;
+  /* بستن مستقیم (بدون پرسش) — ذخیرهٔ عنوان و بستن صفحه */
+  try {
+    if (ED.note) {
+      var title = ($('edTitle').value || '').trim();
+      var strokes = ED.note.pages && ED.note.pages[0] ? ED.note.pages[0].strokes.length : 0;
 
-    if (!title) {
-      if (strokes > 0) {
-        var __hasTitle = !!title;
-
-        mycAskDiscard(function (act) {
-          if (act === 'save') {
-            try { $( 'edSave' ).click(); } catch (e) { }
-            return;
-          }
-
-          const i2 = S.d.notes.findIndex(n => n.id === ED.note.id);
-          if (i2 >= 0) S.d.notes.splice(i2, 1);
-          ED.note = null;
-          $('editor').classList.add('hide');
-          save();
-          if (!silent) render();
-          toast('یادداشت دور انداخته شد');
-        }, function () {
-          try { $('edTitle').focus(); } catch (e) { }
-        });
-        return;
-        setTimeout(() => { try { $('edTitle').focus(); } catch (e) { } }, 120);
-        toast('برای یادداشت یک نام بنویس');
+      /* یادداشت کاملاً خالی → نگه ندار */
+      if (!title && strokes === 0) {
+        var ix = (S.d.notes || []).findIndex(function (n) { return n.id === ED.note.id; });
+        if (ix >= 0) S.d.notes.splice(ix, 1);
+        ED.note = null;
+        save();
+        $('editor').classList.add('hide');
+        if (!silent) render();
         return;
       }
 
-      const i = S.d.notes.findIndex(n => n.id === ED.note.id);
-      if (i >= 0) S.d.notes.splice(i, 1);
-      ED.note = null;
-      $('editor').classList.add('hide');
+      ED.note.title = title;
+      ED.note.updated = Date.now();
+      ED.note.thumb = makeThumb(ED.note);
       save();
-      if (!silent) render();
-      toast('یادداشت خالی ذخیره نشد');
-      return;
     }
+  } catch (e) { }
 
-    ED.note.title = title;
-    ED.note.updated = Date.now();
-    ED.note.thumb = makeThumb(ED.note);
-    save();
-  }
   $('editor').classList.add('hide');
   if (!silent) render();
 }
+
+/* ---------------- خروج از دفترچه با پیام طراحی‌شده ---------------- */
+function edExitDialog(onSave, onDiscard, onStay) {
+  var dlg = document.getElementById('edExitDlg');
+
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'edExitDlg';
+    dlg.className = 'discard-dlg ed-exit-dlg';
+    dlg.innerHTML =
+      '<form method="dialog">' +
+      '<div class="dc-hero mc-warn">' +
+      '  <div class="dc-ico">✎</div>' +
+      '  <div class="dc-title">تغییرات ذخیره نشده</div>' +
+      '  <div class="dc-sub">یادداشت را ذخیره کنم یا بدون ذخیره ببندم؟</div>' +
+      '</div>' +
+      '<div class="dc-body" style="flex-direction:column;gap:8px">' +
+      '  <button type="button" class="dc-btn primary block" id="edExSave">ذخیره و بستن</button>' +
+      '  <button type="button" class="dc-btn block" id="edExDiscard">بستن بدون ذخیره</button>' +
+      '  <button type="button" class="dc-btn block" id="edExStay">ادامهٔ ویرایش</button>' +
+      '</div>' +
+      '</form>';
+    document.body.appendChild(dlg);
+  }
+
+  var bS = dlg.querySelector('#edExSave');
+  var bD = dlg.querySelector('#edExDiscard');
+  var bT = dlg.querySelector('#edExStay');
+
+  bS.onclick = function () { try { dlg.close(); } catch (e) { } if (onSave) onSave(); };
+  bD.onclick = function () { try { dlg.close(); } catch (e) { } if (onDiscard) onDiscard(); };
+  bT.onclick = function () { try { dlg.close(); } catch (e) { } if (onStay) onStay(); };
+
+  if (!dlg.open) dlg.showModal();
+}
+
+function requestCloseEditor() {
+  try {
+    var ed = $('editor');
+    if (!ED.note) { if (ed) ed.classList.add('hide'); return; }
+
+    var title = ($('edTitle').value || '').trim();
+    var parts = edSig().split('|');
+    var strokes = Number(parts[2] || 0);
+
+    /* چیزی تغییر نکرده یا یادداشت خالی است → همان‌جا ببند */
+    if (!edDirty() || (!title && strokes === 0)) {
+      closeEditor(true);
+      return;
+    }
+
+    edExitDialog(
+      function () {
+        /* ذخیره و بستن */
+        try {
+          if (!ED.note) return;
+          ED.note.title = ($('edTitle').value || '').trim();
+          ED.note.updated = Date.now();
+          ED.note.thumb = makeThumb(ED.note);
+          save();
+        } catch (e) { }
+        closeEditor(true);
+        try { render(); } catch (e) { }
+        try { toast('یادداشت ذخیره شد'); } catch (e) { }
+      },
+      function () {
+        /* بستن بدون ذخیره */
+        try {
+          var arr = S.d.notes || [];
+          var idx = arr.findIndex(function (n) { return ED.note && n.id === ED.note.id; });
+
+          if (ED.orig && idx >= 0) arr[idx] = JSON.parse(JSON.stringify(ED.orig));
+          else if (idx >= 0) arr.splice(idx, 1);
+          save();
+        } catch (e) { }
+        ED.note = null;
+        $('editor').classList.add('hide');
+        try { render(); } catch (e) { }
+        try { toast('تغییرات دور انداخته شد'); } catch (e) { }
+      },
+      function () {
+        try { edRender(); } catch (e) { }
+      }
+    );
+  } catch (e) { }
+}
+
+/* در دسترس بودن برای دکمهٔ بستن و کلید بازگشت */
+try { window.requestCloseEditor = requestCloseEditor; } catch (e) { }
+try { window.edSig = edSig; } catch (e) { }
+try { window.edDirty = edDirty; } catch (e) { }
 
 function makeThumb(note) {
   try {
@@ -19159,6 +19251,43 @@ function mycConfirm(message, onYes, onNo, opts) {
   } catch (e) { }
 }
 
+
+/* ---------- دکمهٔ «بستن» دفترچهٔ یادداشت + کلید بازگشت ---------- */
+(function () {
+  try {
+    if (window.__mycNoteExit) return;
+    window.__mycNoteExit = true;
+
+    function bind() {
+      var b = document.getElementById('edClose');
+      if (!b || b.dataset.bound === '1') return;
+      b.dataset.bound = '1';
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        try { (window.requestCloseEditor || requestCloseEditor)(); } catch (e) { }
+      });
+    }
+
+    bind();
+    setTimeout(bind, 800);
+    setInterval(bind, 2000);
+
+    /* کلید بازگشت: اگر دفترچه باز است، اول همان مسیر */
+    var prevBack = window.onAndroidBack;
+    window.onAndroidBack = function () {
+      try {
+        var ed = document.getElementById('editor');
+        if (ed && !ed.classList.contains('hide')) {
+          requestCloseEditor();
+          return;
+        }
+      } catch (e) { }
+
+      if (typeof prevBack === 'function') return prevBack.apply(this, arguments);
+    };
+  } catch (e) { }
+})();
 
 /* ================= ناوبری با استک (بازگشت هوشمند) ================= */
 var __mycNavStack = [];
