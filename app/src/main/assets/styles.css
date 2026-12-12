@@ -8533,3 +8533,58 @@ select option{text-align:center}
   100% {left:-70px; opacity:0}
 }
 .dc-sky{right:8px !important;top:2px !important}
+
+
+/* ابر: از روبروی آفتاب عبور کند ولی روی عدد نیفتد */
+.dc-cloud-pass{
+  top:4px !important;
+  left:auto !important;
+  right:auto !important;
+  width:74px !important;
+  height:44px !important;
+  z-index:9 !important;
+  animation:none !important;
+  transform:translateX(0);
+  left:12px !important;
+}
+.dc-cloud-pass{ left:12px !important; }
+
+/* حرکت: از چپ به راست در نوار بالای حلقه */
+@keyframes cloudAcross2{
+  0%   {transform:translateX(-16px); opacity:0}
+  10%  {opacity:1}
+  40%  {transform:translateX(30px); opacity:1}
+  50%  {transform:translateX(38px); opacity:1}
+  60%  {transform:translateX(30px); opacity:1}
+  90%  {opacity:1}
+  100% {transform:translateX(-16px); opacity:0}
+}
+.dc-cloud-pass{ animation:cloudAcross2 16s ease-in-out infinite !important; }
+
+/* سایهٔ نرم روی عدد در همان زمان */
+@keyframes cloudShade2{
+  0%, 34%   {color:#1f2437; text-shadow:none}
+  44%       {color:#2b3247; text-shadow:0 7px 14px rgba(70,90,130,.30), 0 2px 5px rgba(70,90,130,.20)}
+  52%       {color:#2b3247; text-shadow:0 8px 16px rgba(70,90,130,.38), 0 2px 6px rgba(70,90,130,.24)}
+  62%       {color:#1f2437; text-shadow:none}
+  100%      {color:#1f2437; text-shadow:none}
+}
+.dc-day{ animation:cloudShade2 16s linear infinite !important; }
+
+
+/* ابر بالای عدد (بدون همپوشانی) و عبور از مقابل آفتاب */
+.dc-cloud-pass{
+  top:-8px !important;
+  width:66px !important;
+  height:40px !important;
+}
+@keyframes cloudAcross2{
+  0%   {transform:translateX(-6px); opacity:0}
+  10%  {opacity:1}
+  35%  {transform:translateX(34px); opacity:1}
+  48%  {transform:translateX(44px); opacity:1}
+  62%  {transform:translateX(34px); opacity:1}
+  90%  {opacity:1}
+  100% {transform:translateX(-6px); opacity:0}
+}
+.dc-day{ animation-duration:16s !important; }
