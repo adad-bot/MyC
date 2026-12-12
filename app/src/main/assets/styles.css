@@ -8345,3 +8345,36 @@ select option{text-align:center}
   outline:1px solid rgba(250,204,21,.18);
   outline-offset:2px;
 }
+
+/* =========================================================
+   آفتاب / ماه پشت ابر در حلقهٔ تاریخ (بالای دایره)
+   ========================================================= */
+.dc-circle{overflow:hidden !important}
+.dc-sky{
+  position:absolute;
+  left:50%;
+  top:-6px;
+  transform:translateX(-50%);
+  width:96px;
+  height:96px;
+  z-index:1;
+  pointer-events:none;
+  filter:drop-shadow(0 2px 4px rgba(120,80,20,.12));
+}
+.dc-cloud{opacity:.98}
+.dc-day{position:relative;z-index:2}
+.dc-y{position:relative;z-index:2}
+
+:root[data-theme="dark"] .dc-sky{filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+
+
+/* تنظیم جای آفتاب/ماه و اعداد حلقه */
+.dc-sky{
+  width:80px !important;
+  height:80px !important;
+  top:-10px !important;
+}
+.dc-circle{padding-top:16px !important}
+.dc-day{margin-top:10px !important}
+.dc-y{margin-top:1px !important}
+.dc-sky .dc-cloud{opacity:1 !important}

@@ -3490,6 +3490,74 @@ function hijriMonthLabel(jdn) {
   try { return FMT_HM.format(toDate(jdn)); } catch (e) { return ''; }
 }
 
+/* ---------- آفتاب / ماه پشت ابر ---------- */
+function skyIconHtml() {
+  var t = null;
+  try { t = (window.MYC_PRAYER && window.MYC_PRAYER.times) ? window.MYC_PRAYER.times() : null; } catch (e) { }
+
+  var now = new Date();
+  var cur = now.getHours() + now.getMinutes() / 60;
+
+  var isDay = true;
+  if (t && t.sunrise != null && t.isha != null) isDay = (cur >= t.sunrise && cur < t.isha);
+
+  var body = "";
+
+  if (isDay) {
+    body =
+      '<g stroke="#FBBF24" stroke-width="2.6" stroke-linecap="round" opacity=".95">' +
+      '<path d="M60 -2v5M60 27v5M45 12h5M70 12h5M49 1l2.8 2.8M71 1l-2.8 2.8"/>' +
+      '</g>' +
+      '<circle cx="60" cy="12" r="15" fill="#FDE68A" opacity=".55"/>' +
+      '<circle cx="60" cy="12" r="12" fill="#FBBF24"/>' +
+      '<circle cx="60" cy="12" r="12" fill="url(#sunG)"/>';
+  } else {
+    var hd = 1;
+    try { hd = Number(hijriDayNum(effToday())) || 1; } catch (e) { }
+    if (hd > 30) hd = 30;
+
+    var f = hd <= 15 ? hd / 15 : (30 - hd + 1) / 15;
+    f = Math.max(0.06, Math.min(1, f));
+
+    var R = 11.5;
+    var dx = (1 - f) * R * 2;
+    var dir = hd <= 15 ? 1 : -1;
+
+    body =
+      '<g>' +
+      '<circle cx="60" cy="13" r="16" fill="#FDE68A" opacity=".45"/>' +
+      '<circle cx="60" cy="13" r="' + R + '" fill="#FBBF24"/>' +
+      '<circle cx="' + (60 + dx * dir).toFixed(2) + '" cy="13" r="' + R + '" fill="#F4F1FF" opacity=".95"/>' +
+      '<circle cx="57" cy="10" r="1.3" fill="#FDE68A" opacity=".9"/>' +
+      '<circle cx="61" cy="16" r="1" fill="#FDE68A" opacity=".8"/>' +
+      '</g>';
+  }
+
+  var cloud =
+    '<g class="dc-cloud">' +
+    '<ellipse cx="60" cy="36" rx="20" ry="7.5" fill="#FFFFFF" opacity=".98"/>' +
+    '<circle cx="49" cy="34" r="7" fill="#FFFFFF"/>' +
+    '<circle cx="60" cy="32" r="8" fill="#FFFFFF"/>' +
+    '<circle cx="71" cy="34" r="6.5" fill="#FFFFFF"/>' +
+    '<ellipse cx="60" cy="37" rx="18" ry="5.5" fill="#EEF2F7" opacity=".45"/>' +
+    '</g>';
+
+  return '<svg class="dc-sky" viewBox="0 0 120 120" data-day="' + (isDay ? "1" : "0") + '">' +
+    '<defs><radialGradient id="sunG" cx="35%" cy="30%"><stop offset="0" stop-color="#FEF3C7"/><stop offset="1" stop-color="#F59E0B"/></radialGradient></defs>' +
+    body + cloud + '</svg>';
+}
+
+/* به‌روزرسانی سبک آیکن بدون رندر کل صفحه */
+function refreshSkyIcon() {
+  try {
+    var box = document.querySelector('.dc-circle');
+    if (!box) return;
+    var old = box.querySelector('.dc-sky');
+    var html = skyIconHtml();
+    if (old) old.outerHTML = html;
+  } catch (e) { }
+}
+
 function buildDateHeader(jdn) {
   const j = d2j(jdn);
   const g = d2g(jdn);
@@ -3503,7 +3571,10 @@ function buildDateHeader(jdn) {
   right.appendChild(el('div', 'dc-subnum latin', String(g.gd)));
 
   const circle = el('div', 'dc-circle');
-  circle.innerHTML = DECOR[season] +
+  var __sky = "";
+  try { __sky = skyIconHtml(); } catch (e) { __sky = ''; }
+
+  circle.innerHTML = (__sky || DECOR[season]) +
     '<span class="dc-day">' + fa(j.jd) + '</span>' +
     '<span class="dc-y">' + fa(j.jy) + '</span>';
 
@@ -18818,7 +18889,7 @@ var __mycWeatherFX = null;
 function mycWeatherCfg() {
   try {
     if (!S.d.settings.weather) {
-      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 45, scope: 'card' };
+      S.d.settings.weather = { enabled: true, type: 'auto', speed: 40, density: 45, scope: 'page' };
     }
 
     var w = S.d.settings.weather;
@@ -18827,7 +18898,7 @@ function mycWeatherCfg() {
     if (!w.type) w.type = 'auto';
     if (typeof w.speed === 'undefined') w.speed = 40;
     if (typeof w.density === 'undefined') w.density = 45;
-    if (!w.scope) w.scope = 'card';
+    if (!w.scope) w.scope = 'page';
 
     return w;
   } catch (e) {
@@ -18859,10 +18930,6 @@ function mycWeatherSave() {
 }
 
 function mycWeatherRefresh() {
-  try {
-    var __old = document.getElementById('fxLayer');
-    if (__old) __old.remove();
-  } catch (e) { }
 
   try {
     if (!window.HQWeatherFX) return;
@@ -18887,7 +18954,7 @@ function mycWeatherRefresh() {
     var dens = Math.round(6 + ((Number(c.density) || 45) / 100) * 34);
 
     /* گستره: کل صفحه (پیش‌فرض) یا فقط کارت تقویم */
-    if (false) {
+    if ((c.scope || 'page') === 'page') {
       var layer = document.getElementById('fxLayer');
       if (!layer) {
         layer = document.createElement('div');
@@ -19681,6 +19748,10 @@ window.onAndroidBack = function () {
 };
 
 window.mycBack = __mycBack;
+
+/* تازه‌سازی آفتاب/ماه هر دقیقه */
+setInterval(function () { try { if (S && S.tab === 'home') refreshSkyIcon(); } catch (e) { } }, 60000);
+
 
 /* ثبت snapshot قبل از هر رندر */
 (function () {
