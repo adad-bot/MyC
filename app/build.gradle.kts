@@ -2,6 +2,90 @@ plugins {
     id("com.android.application")
 }
 
+/* ---------- رمزگذاری دارایی‌های وب (AES-256-GCM) ---------- */
+
+val sealKeyHex = "11386d007b672a42357f037612493c60472e700b63560d1f69413a1d740f4310"
+val sealSource = file("src/main/seal")
+val sealTarget = file("src/main/assets/seal.bin")
+
+fun hexToBytes(hex: String): ByteArray {
+    val out = ByteArray(hex.length / 2)
+    for (i in out.indices) {
+        out[i] = ((Character.digit(hex[i * 2], 16) shl 4) + Character.digit(hex[i * 2 + 1], 16)).toByte()
+    }
+    return out
+}
+
+val sealAssets = tasks.register("sealAssets") {
+    inputs.dir(sealSource)
+    outputs.file(sealTarget)
+
+    doLast {
+        if (!sealSource.exists()) {
+            println("[seal] no source dir, skip")
+            return@doLast
+        }
+
+        val files = sealSource.walkTopDown().filter { it.isFile }.sortedBy { it.invariantSeparatorsPath }.toList()
+        if (files.isEmpty()) {
+            println("[seal] no files, skip")
+            return@doLast
+        }
+
+        val plain = java.io.ByteArrayOutputStream()
+        val dout = java.io.DataOutputStream(plain)
+
+        for (f in files) {
+            val rel = f.relativeTo(sealSource).invariantSeparatorsPath
+            val raw = f.readBytes()
+
+            val deflater = java.util.zip.Deflater(9, true)
+            deflater.setInput(raw)
+            deflater.finish()
+            val comp = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16384)
+            while (!deflater.finished()) {
+                val n = deflater.deflate(buf)
+                if (n > 0) comp.write(buf, 0, n)
+            }
+            deflater.end()
+
+            val c = comp.toByteArray()
+            dout.writeUTF(rel)
+            dout.writeInt(c.size)
+            dout.write(c)
+        }
+        dout.flush()
+
+        val key = hexToBytes(sealKeyHex)
+        val nonce = ByteArray(12)
+        java.security.SecureRandom().nextBytes(nonce)
+
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            javax.crypto.Cipher.ENCRYPT_MODE,
+            javax.crypto.spec.SecretKeySpec(key, "AES"),
+            javax.crypto.spec.GCMParameterSpec(128, nonce)
+        )
+        val enc = cipher.doFinal(plain.toByteArray())
+
+        sealTarget.parentFile.mkdirs()
+        val out = java.io.FileOutputStream(sealTarget)
+        out.write("MYCS1".toByteArray(Charsets.US_ASCII))
+        out.write(nonce)
+        out.write(enc)
+        out.close()
+
+        println("[seal] sealed ${files.size} files -> ${sealTarget.length()} bytes")
+    }
+}
+
+/* اجرای رمزگذاری پیش از بسته‌بندی دارایی‌ها */
+tasks.named("preBuild") { dependsOn(sealAssets) }
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(sealAssets)
+}
+
 android {
     namespace = "ir.aqsat.app"
     compileSdk = 34
@@ -14,8 +98,6 @@ android {
         versionName = "1.3"
     }
 
-    // کلید ثابت امضا: همهٔ بیلدها با همین کلید امضا می‌شوند تا
-    // نسخهٔ جدید روی نسخهٔ قبلی نصب شود و داده‌ها از بین نرود.
     signingConfigs {
         create("myc") {
             storeFile = file("myc.jks")
@@ -26,15 +108,19 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("gz")
+        noCompress += listOf("gz", "bin")
     }
 
     buildTypes {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("myc")
+            isMinifyEnabled = true
+            isShrinkResources = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         getByName("release") {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             signingConfig = signingConfigs.getByName("myc")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

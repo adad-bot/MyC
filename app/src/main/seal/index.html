@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=292">
+<link rel="stylesheet" href="styles.css?v=293">
 <script>
 (function () {
   try {
@@ -19,6 +19,65 @@
 </script>
   <link rel="stylesheet" href="fx/weather.css">
   <link rel="stylesheet" href="fx/reminder.css">
+
+<script>
+/* ---------------------------------------------------------
+   محافظ تاریخ پایان: از ۵ فروردین ۱۴۰۶ نرم‌افزار غیرفعال است
+   (مستقل از تمدید، تاریخ سیستم و حذف/نصب دوباره)
+   --------------------------------------------------------- */
+(function () {
+  function g2jdn(gy, gm, gd) {
+    var a = Math.floor((14 - gm) / 12);
+    var y = gy + 4800 - a;
+    var m = gm + 12 * a - 3;
+    return gd + Math.floor((153 * m + 2) / 5) + 365 * y +
+      Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+  }
+
+  var CUTOFF = 2461490;           /* ۱۴۰۶/۰۱/۰۵ */
+  var KEY = 'myc_guard_jdn';
+
+  function today() {
+    var n = new Date();
+    return g2jdn(n.getFullYear(), n.getMonth() + 1, n.getDate());
+  }
+
+  var seen = 0;
+  try { seen = parseInt(localStorage.getItem(KEY) || '0', 10) || 0; } catch (e) { }
+
+  var t = today();
+  var eff = Math.max(t, seen);
+
+  try { if (eff > seen) localStorage.setItem(KEY, String(eff)); } catch (e) { }
+
+  if (eff >= CUTOFF) {
+    window.__MYC_LOCKED__ = true;
+    document.documentElement.setAttribute('data-locked', '1');
+
+    function paint() {
+      try {
+        document.title = 'MyC — پایان اعتبار';
+        document.body.innerHTML =
+          '<div class="myc-lock">' +
+            '<div class="myc-lock-card">' +
+              '<div class="myc-lock-ico">🔒</div>' +
+              '<h1>اعتبار این نسخه به پایان رسیده است</h1>' +
+              '<p class="myc-lock-msg">برای تمدید نرم‌افزار اقدام کنید</p>' +
+              '<p class="myc-lock-sub">این نسخه از تاریخ ۵ فروردین ۱۴۰۶ غیرفعال شده است.</p>' +
+              '<a class="myc-lock-mail" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>' +
+            '</div>' +
+          '</div>';
+      } catch (e) { }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', paint);
+    } else {
+      paint();
+    }
+  }
+})();
+</script>
 </head>
 <body>
 

@@ -32,6 +32,12 @@ import java.nio.charset.StandardCharsets;
  * - انتخاب فایل برای بازیابی را فعال می‌کند
  * - اعلان‌های سررسید را با AlarmManager زمان‌بندی می‌کند
  */
+
+/* نگه‌داری گاوصندوق رمزگشایی‌شده در حافظه (بدون نوشتن روی دیسک) */
+final class SealVaultHolder {
+    static SealVault VAULT = null;
+}
+
 public class MainActivity extends Activity {
 
     private String pendingMigrate = null;
@@ -53,6 +59,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+
+        /* رمزگشایی دارایی‌های محافظت‌شده در حافظه */
+        try {
+            if (SealVaultHolder.VAULT == null) {
+                SealVaultHolder.VAULT = SealVault.open(this);
+            }
+        } catch (Throwable t) { }
 
         /* قفل دائمی پس از ۵ فروردین ۱۴۰۶ — پیش از هر چیز */
         boolean __hadRecord = false;
@@ -176,7 +189,31 @@ public class MainActivity extends Activity {
             final androidx.webkit.WebViewAssetLoader assetLoader =
                     new androidx.webkit.WebViewAssetLoader.Builder()
                             .addPathHandler("/assets/",
-                                    new androidx.webkit.WebViewAssetLoader.AssetsPathHandler(this))
+                                    new androidx.webkit.WebViewAssetLoader.PathHandler() {
+                                        @Override
+                                        public android.webkit.WebResourceResponse handle(String path) {
+                                            try {
+                                                final String clean = path.startsWith("/") ? path.substring(1) : path;
+                                                final byte[] data = (SealVaultHolder.VAULT == null) ? null : SealVaultHolder.VAULT.get(clean);
+
+                                                if (data != null) {
+                                                    java.util.Map<String, String> headers = new java.util.HashMap<String, String>();
+                                                    headers.put("Cache-Control", "no-store");
+                                                    headers.put("X-Content-Type-Options", "nosniff");
+                                                    return new android.webkit.WebResourceResponse(
+                                                            SealVault.mimeOf(clean), "UTF-8", 200, "OK", headers,
+                                                            new java.io.ByteArrayInputStream(data));
+                                                }
+
+                                                java.io.InputStream in = getAssets().open(
+                                                        clean, android.content.res.AssetManager.ACCESS_STREAMING);
+                                                return new android.webkit.WebResourceResponse(
+                                                        SealVault.mimeOf(clean), null, in);
+                                            } catch (Throwable t) {
+                                                return null;
+                                            }
+                                        }
+                                    })
                             .build();
 
             web.setWebViewClient(new android.webkit.WebViewClient() {

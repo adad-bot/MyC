@@ -9942,3 +9942,69 @@ select option{text-align:center}
   background:linear-gradient(135deg, rgba(133,116,245,.16), #1A2338) !important;
   border-color:rgba(133,116,245,.34) !important;
 }
+
+
+/* =========================================================
+   صفحهٔ قفل پایان اعتبار (۵ فروردین ۱۴۰۶)
+   ========================================================= */
+html[data-locked="1"] body{overflow:hidden}
+.myc-lock{
+  position:fixed; inset:0; z-index:2147483647;
+  display:flex; align-items:center; justify-content:center;
+  padding:26px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, #EEF0FB 0%, #E7EAF5 55%, #DFE3F0 100%);
+  font-family:'Vazirmatn','IRANSansX','IRANSans','Segoe UI',Tahoma,system-ui,sans-serif;
+  direction:rtl;
+}
+.myc-lock-card{
+  width:100%; max-width:360px;
+  background:#fff;
+  border:1px solid #E2E6F2;
+  border-radius:26px;
+  padding:30px 22px 24px;
+  text-align:center;
+  box-shadow:0 24px 60px rgba(20,27,46,.18);
+}
+.myc-lock-ico{
+  font-size:44px; line-height:1; margin-bottom:14px;
+}
+.myc-lock-card h1{
+  margin:0;
+  font-size:17px; font-weight:900; color:#141B2E;
+  line-height:1.7;
+}
+.myc-lock-msg{
+  margin:8px 0 0;
+  font-size:14px; font-weight:800; color:#4F46E5;
+}
+.myc-lock-sub{
+  margin:12px 0 0;
+  font-size:11.5px; font-weight:500; color:#6B7590;
+  line-height:1.9;
+}
+.myc-lock-mail{
+  display:inline-block; margin-top:16px;
+  font-size:12px; font-weight:800; color:#4F46E5;
+  text-decoration:none; direction:ltr;
+  background:color-mix(in srgb, #4F46E5 10%, #fff);
+  border:1px solid color-mix(in srgb, #4F46E5 26%, #E2E6F2);
+  border-radius:12px; padding:9px 16px;
+}
+
+/* تم تاریک */
+:root[data-theme="dark"] .myc-lock{
+  background:radial-gradient(120% 70% at 50% 0%, #1A2440 0%, #101828 60%, #0B1220 100%);
+}
+:root[data-theme="dark"] .myc-lock-card{
+  background:#151D31; border-color:#2C3A57;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+:root[data-theme="dark"] .myc-lock-card h1{color:#ECF2FC}
+:root[data-theme="dark"] .myc-lock-msg{color:#A78BFA}
+:root[data-theme="dark"] .myc-lock-sub{color:#AFBDD4}
+:root[data-theme="dark"] .myc-lock-mail{
+  color:#B9A9FF;
+  background:rgba(133,116,245,.16);
+  border-color:rgba(133,116,245,.34);
+}
