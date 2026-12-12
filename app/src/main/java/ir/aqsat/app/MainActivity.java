@@ -61,6 +61,15 @@ public class MainActivity extends Activity {
                 return;
             }
         } catch (Throwable t) { }
+
+        /* ساعت معتبر سرور (ضد عقب‌بردن ساعت و ضد نصب دوباره) */
+        try {
+            LicenseGuard.checkNetworkAsync(this, new LicenseGuard.NetResult() {
+                @Override public void done(boolean locked) {
+                    if (locked) showLockScreen();
+                }
+            });
+        } catch (Throwable t) { }
         /* رنگ پیش‌فرض نوارهای سیستم پیش از آماده شدن صفحه */
         try {
             getWindow().setNavigationBarColor(android.graphics.Color.parseColor("#4f46e5"));

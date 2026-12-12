@@ -166,6 +166,68 @@ public final class LicenseGuard {
         } catch (Throwable t) { }
     }
 
+
+    /* ---------- ساعت معتبر شبکه (ضد عقب‌بردن ساعت و ضد نصب دوباره) ---------- */
+
+    public interface NetResult { void done(boolean locked); }
+
+    /** هدر Date یک سرور HTTPS را می‌خواند؛ فقط تاریخ را بالا می‌برد، هرگز پایین نمی‌آورد */
+    public static void checkNetworkAsync(final Context ctx, final NetResult cb) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                boolean locked = false;
+                java.net.HttpURLConnection con = null;
+                try {
+                    java.net.URL url = new java.net.URL("https://clients3.google.com/generate_204");
+                    con = (java.net.HttpURLConnection) url.openConnection();
+                    con.setConnectTimeout(2500);
+                    con.setReadTimeout(2500);
+                    con.setRequestMethod("HEAD");
+                    con.setInstanceFollowRedirects(false);
+                    int code = con.getResponseCode();
+                    String dateStr = con.getHeaderField("Date");
+                    if (code > 0 && dateStr != null) {
+                        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(
+                                "EEE, dd MMM yyyy HH:mm:ss z", java.util.Locale.US);
+                        java.util.Date d = f.parse(dateStr);
+                        if (d != null) {
+                            java.util.Calendar c = java.util.Calendar.getInstance();
+                            c.setTime(d);
+                            long jdn = gregorianToJdn(c.get(java.util.Calendar.YEAR),
+                                    c.get(java.util.Calendar.MONTH) + 1,
+                                    c.get(java.util.Calendar.DAY_OF_MONTH));
+                            if (jdn >= cutoffJdn()) {
+                                locked = true;
+                            }
+                            /* ثبت تاریخ معتبر برای اجراهای بعدی */
+                            long seen = maxSeen(ctx);
+                            if (jdn > seen) {
+                                writePref(ctx, jdn);
+                                writePublic(ctx, jdn);
+                            }
+                        }
+                    }
+                } catch (Throwable t) {
+                    /* آفلاین: چیزی تغییر نمی‌کند */
+                } finally {
+                    try { if (con != null) con.disconnect(); } catch (Throwable t) { }
+                }
+                if (cb != null) {
+                    final boolean l = locked;
+                    try {
+                        if (ctx instanceof android.app.Activity) {
+                            ((android.app.Activity) ctx).runOnUiThread(new Runnable() {
+                                @Override public void run() { cb.done(l); }
+                            });
+                        } else {
+                            cb.done(l);
+                        }
+                    } catch (Throwable t) { }
+                }
+            }
+        }).start();
+    }
+
     /* ---------- منطق اصلی ---------- */
 
     /** بیشترین روزی که تا حالا دیده شده (داخلی + عمومی) */
