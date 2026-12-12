@@ -64,7 +64,8 @@
         rot: rnd(0, Math.PI * 2),
         vr: rnd(-0.02, 0.02),
         col: pick(PALETTE[t] || PALETTE.leaf),
-        pulse: rnd(0.6, 1.4)
+        pulse: rnd(0.6, 1.4),
+        narrow: Math.random() < 0.18
       };
 
       if (t === "sun") {
@@ -152,17 +153,29 @@
           ctx.moveTo(0, -L); ctx.lineTo(0, L);
           ctx.stroke();
         } else {
-          /* برگ کوچک بیضی با رگبرگ */
+          /* برگ: پهن‌برگ (اکثر) یا سوزنی (کم) */
           ctx.fillStyle = p.col;
           ctx.beginPath();
-          ctx.ellipse(0, 0, p.r * 1.7, p.r, 0, 0, Math.PI * 2);
+
+          if (p.narrow) {
+            ctx.ellipse(0, 0, p.r * 0.8, p.r * 2.1, 0, 0, Math.PI * 2);
+          } else {
+            ctx.ellipse(0, 0, p.r * 1.62, p.r * 1.18, 0, 0, Math.PI * 2);
+          }
+
           ctx.fill();
 
-          ctx.strokeStyle = "rgba(120,53,15,.35)";
-          ctx.lineWidth = Math.max(0.5, p.r * 0.18);
+          /* رگبرگ */
+          ctx.strokeStyle = "rgba(120,53,15,.32)";
+          ctx.lineWidth = Math.max(0.5, p.r * 0.16);
           ctx.beginPath();
-          ctx.moveTo(-p.r * 1.5, 0);
-          ctx.lineTo(p.r * 1.5, 0);
+          if (p.narrow) {
+            ctx.moveTo(0, -p.r * 1.8);
+            ctx.lineTo(0, p.r * 1.8);
+          } else {
+            ctx.moveTo(-p.r * 1.45, 0);
+            ctx.lineTo(p.r * 1.45, 0);
+          }
           ctx.stroke();
         }
 
