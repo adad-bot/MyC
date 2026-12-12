@@ -169,13 +169,14 @@ public final class LicenseGuard {
 
     /* ---------- ساعت معتبر شبکه (ضد عقب‌بردن ساعت و ضد نصب دوباره) ---------- */
 
-    public interface NetResult { void done(boolean locked); }
+    public interface NetResult { void done(boolean locked, boolean ok); }
 
     /** هدر Date یک سرور HTTPS را می‌خواند؛ فقط تاریخ را بالا می‌برد، هرگز پایین نمی‌آورد */
     public static void checkNetworkAsync(final Context ctx, final NetResult cb) {
         new Thread(new Runnable() {
             @Override public void run() {
                 boolean locked = false;
+                boolean ok = false;
                 java.net.HttpURLConnection con = null;
                 try {
                     java.net.URL url = new java.net.URL("https://clients3.google.com/generate_204");
@@ -187,6 +188,7 @@ public final class LicenseGuard {
                     int code = con.getResponseCode();
                     String dateStr = con.getHeaderField("Date");
                     if (code > 0 && dateStr != null) {
+                        ok = true;
                         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(
                                 "EEE, dd MMM yyyy HH:mm:ss z", java.util.Locale.US);
                         java.util.Date d = f.parse(dateStr);
@@ -214,13 +216,14 @@ public final class LicenseGuard {
                 }
                 if (cb != null) {
                     final boolean l = locked;
+                    final boolean o = ok;
                     try {
                         if (ctx instanceof android.app.Activity) {
                             ((android.app.Activity) ctx).runOnUiThread(new Runnable() {
-                                @Override public void run() { cb.done(l); }
+                                @Override public void run() { cb.done(l, o); }
                             });
                         } else {
-                            cb.done(l);
+                            cb.done(l, o);
                         }
                     } catch (Throwable t) { }
                 }
@@ -250,6 +253,11 @@ public final class LicenseGuard {
         }
 
         return eff >= cutoffJdn();
+    }
+
+    /** آیا سابقه‌ای از اجرای قبلی وجود دارد؟ */
+    public static boolean hasRecord(Context ctx) {
+        return maxSeen(ctx) > 0L;
     }
 
     /** تاریخ مؤثر برای نمایش */

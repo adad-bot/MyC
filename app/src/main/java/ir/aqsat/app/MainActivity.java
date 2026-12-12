@@ -62,10 +62,18 @@ public class MainActivity extends Activity {
             }
         } catch (Throwable t) { }
 
+        /* نصب تازه بدون سابقه: تا تأیید اعتبار از سرور، برنامه باز نمی‌شود */
+        try {
+            if (!LicenseGuard.hasRecord(this)) {
+                showVerifyScreen();
+                return;
+            }
+        } catch (Throwable t) { }
+
         /* ساعت معتبر سرور (ضد عقب‌بردن ساعت و ضد نصب دوباره) */
         try {
             LicenseGuard.checkNetworkAsync(this, new LicenseGuard.NetResult() {
-                @Override public void done(boolean locked) {
+                @Override public void done(boolean locked, boolean ok) {
                     if (locked) showLockScreen();
                 }
             });
@@ -2124,6 +2132,88 @@ public class MainActivity extends Activity {
         }
         super.onDestroy();
     }
+    /* ---------- صفحهٔ بررسی اعتبار (نصب تازه) ---------- */
+    private boolean verifyShown = false;
+    private android.widget.TextView verifyMsg;
+    private android.widget.Button verifyBtn;
+
+    private void showVerifyScreen() {
+        if (verifyShown) return;
+        verifyShown = true;
+
+        try {
+            if (web != null) { web.stopLoading(); web.destroy(); web = null; }
+        } catch (Throwable t) { }
+
+        float d = getResources().getDisplayMetrics().density;
+
+        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setGravity(android.view.Gravity.CENTER);
+        root.setPadding((int) (26 * d), (int) (26 * d), (int) (26 * d), (int) (26 * d));
+        root.setBackgroundColor(android.graphics.Color.parseColor("#F3F4FA"));
+
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText("بررسی اعتبار نسخه");
+        t.setTextColor(android.graphics.Color.parseColor("#141B2E"));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        t.setGravity(android.view.Gravity.CENTER);
+        root.addView(t);
+
+        verifyMsg = new android.widget.TextView(this);
+        verifyMsg.setText("برای شروع، یک‌بار به اینترنت وصل شوید.");
+        verifyMsg.setTextColor(android.graphics.Color.parseColor("#6B7590"));
+        verifyMsg.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        verifyMsg.setGravity(android.view.Gravity.CENTER);
+        android.widget.LinearLayout.LayoutParams mp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        mp.topMargin = (int) (10 * d);
+        root.addView(verifyMsg, mp);
+
+        verifyBtn = new android.widget.Button(this);
+        verifyBtn.setText("تلاش دوباره");
+        verifyBtn.setAllCaps(false);
+        verifyBtn.setTextColor(android.graphics.Color.WHITE);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{android.graphics.Color.parseColor("#4F46E5"),
+                          android.graphics.Color.parseColor("#6D28D9")});
+        bg.setCornerRadius(14 * d);
+        verifyBtn.setBackground(bg);
+        android.widget.LinearLayout.LayoutParams bp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = (int) (18 * d);
+        verifyBtn.setOnClickListener(new android.view.View.OnClickListener() {
+            @Override public void onClick(android.view.View v) { runVerify(); }
+        });
+        root.addView(verifyBtn, bp);
+
+        try { setContentView(root); } catch (Throwable t2) { }
+
+        runVerify();
+    }
+
+    private void runVerify() {
+        try {
+            if (verifyMsg != null) verifyMsg.setText("در حال بررسی…");
+            LicenseGuard.checkNetworkAsync(this, new LicenseGuard.NetResult() {
+                @Override public void done(boolean locked, boolean ok) {
+                    if (locked) { showLockScreen(); return; }
+                    if (ok) {
+                        try { recreate(); } catch (Throwable t) { }
+                        return;
+                    }
+                    if (verifyMsg != null) verifyMsg.setText("اتصال به اینترنت برقرار نشد. دوباره تلاش کنید.");
+                }
+            });
+        } catch (Throwable t) { }
+    }
+
     /* ---------- صفحهٔ قفل پایان اعتبار ---------- */
     private boolean lockShown = false;
 
