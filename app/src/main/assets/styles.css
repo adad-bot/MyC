@@ -8507,3 +8507,56 @@ select option{text-align:center}
 .topbar .logo.hot::after{animation-duration:1.7s !important;opacity:1 !important}
 
 @keyframes logoSpin{to{transform:rotate(360deg)}}
+
+/* =========================================================
+   پنجرهٔ «دربارهٔ MyC»
+   ========================================================= */
+.ab-hero{
+  text-align:center;margin:2px 0 12px;
+}
+.ab-logo{
+  width:62px;height:62px;margin:0 auto 8px;border-radius:20px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  font-size:26px;font-weight:900;font-family:'Segoe UI',sans-serif;
+  box-shadow:0 12px 26px color-mix(in srgb,var(--brand) 35%,transparent);
+}
+.ab-name{font-size:19px;font-weight:900;letter-spacing:.4px;color:var(--ink)}
+.ab-tag{font-size:10.5px;font-weight:800;color:var(--muted);margin-top:2px}
+.ab-ver{
+  display:inline-block;margin-top:7px;padding:3px 10px;border-radius:999px;
+  font-size:10px;font-weight:900;color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 10%,var(--card));
+  border:1px solid color-mix(in srgb,var(--brand) 20%,transparent);
+}
+
+.ab-sec{margin-bottom:12px}
+.ab-h{font-size:12px;font-weight:900;color:var(--brand);margin:0 0 7px}
+
+.ab-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ab-item{
+  padding:9px 10px;border-radius:12px;
+  background:var(--soft);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:3px;
+}
+.ab-item b{font-size:11px;font-weight:900;color:var(--ink)}
+.ab-item i{font-style:normal;font-size:9.5px;font-weight:700;color:var(--muted);line-height:1.7}
+
+.ab-list{margin:0;padding-inline-start:16px}
+.ab-list li{font-size:10.5px;font-weight:700;color:var(--ink);line-height:1.9;margin-bottom:3px}
+
+.ab-note{font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.9;margin:0}
+
+.ab-credit{text-align:center;padding:10px;border-radius:14px;background:var(--soft);border:1px dashed color-mix(in srgb,var(--brand) 26%,transparent)}
+.ab-brand{font-size:12.5px;font-weight:900;letter-spacing:.6px;color:var(--ink);direction:ltr;font-family:'Segoe UI',sans-serif}
+.ab-brand-sub{font-size:10.5px;font-weight:800;color:var(--muted);margin-top:2px}
+.ab-mail{font-size:10.5px;font-weight:800;color:var(--brand);margin-top:4px}
+
+#aboutDlg{max-height:calc(100vh - 24px);overflow:auto}
+#aboutDlg .about-body{padding:0}
+
+:root[data-theme="dark"] .ab-item{background:#1a2230;border-color:#2c3a52}
+:root[data-theme="dark"] .ab-item b{color:#E7EDF6}
+:root[data-theme="dark"] .ab-item i,:root[data-theme="dark"] .ab-note,:root[data-theme="dark"] .ab-tag,:root[data-theme="dark"] .ab-brand-sub{color:#A7B6CC}
+:root[data-theme="dark"] .ab-list li{color:#E7EDF6}
+:root[data-theme="dark"] .ab-credit{background:#151B26;border-color:#3a4766}
+:root[data-theme="dark"] .ab-brand{color:#E7EDF6}

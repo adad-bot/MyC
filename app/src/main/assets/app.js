@@ -7885,7 +7885,7 @@ if ($('fnBack')) $('fnBack').addEventListener('click', () => {
 function openAbout() {
   try {
     const bt = $('buildTag');
-    if (bt) bt.textContent = '۱.۳ (' + BUILD_TAG + ')';
+    if (bt) bt.textContent = '۲.۰ (' + BUILD_TAG + ')';
   } catch (e) { /* */ }
 
   const wrap = $('demoWrap');
