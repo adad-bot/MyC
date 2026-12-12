@@ -9331,3 +9331,84 @@ select option{text-align:center}
 .ring-circle{
   box-shadow:0 0 0 6px var(--halo) !important;
 }
+
+
+/* =========================================================
+   دایره‌های صفحهٔ اصلی: نوار گردان + صیقل شرطی
+   · هر دایره‌ای که خالی نباشد → نوار نور سفید می‌گردد
+   · «امروز» و «فردا» (خالی نباشند) → صیقل هم می‌گیرند
+   ========================================================= */
+.rings .ring-circle{position:relative;overflow:visible;isolation:isolate}
+
+/* --- نوار گردان دور حلقهٔ سفید (فقط وقتی خالی نیست) --- */
+.rings .ring:not(.is-empty) .ring-circle::before{
+  content:'' !important;
+  display:block !important;
+  position:absolute;
+  inset:-6px;
+  border-radius:50%;
+  background:conic-gradient(from 0deg,
+    transparent 0 74%,
+    rgba(255,255,255,.35) 80%,
+    rgba(255,255,255,.95) 88%,
+    rgba(255,255,255,.35) 94%,
+    transparent 100%);
+  -webkit-mask:radial-gradient(circle, transparent 64%, #000 67%);
+  mask:radial-gradient(circle, transparent 64%, #000 67%);
+  animation:ringSpin 3000ms linear infinite;
+  opacity:.9;
+  pointer-events:none !important;
+  z-index:3;
+  will-change:transform;
+}
+@keyframes ringSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* --- صیقل روی سطح دایره: فقط امروز و فردا و غیرخالی --- */
+.rings .ring.today:not(.is-empty) .ring-circle::after,
+.rings .ring.tomorrow:not(.is-empty) .ring-circle::after{
+  content:'' !important;
+  display:block !important;
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:linear-gradient(115deg,
+    rgba(255,255,255,0) 34%,
+    rgba(255,255,255,.30) 45%,
+    rgba(255,255,255,.72) 50%,
+    rgba(255,255,255,.30) 55%,
+    rgba(255,255,255,0) 66%);
+  background-size:260% 260%;
+  background-repeat:no-repeat;
+  animation:ringShine 3000ms linear infinite;
+  opacity:0;
+  pointer-events:none !important;
+  z-index:2;
+  will-change:background-position,opacity;
+}
+@keyframes ringShine{
+  0%, 79.99%  {background-position:150% 150%; opacity:0}
+  80%         {background-position:150% 150%; opacity:1}
+  100%        {background-position:-50% -50%; opacity:1}
+}
+
+/* خالی‌ها: هیچ افکتی نگیرند */
+.rings .ring.is-empty .ring-circle::before,
+.rings .ring.is-empty .ring-circle::after{
+  content:none !important;display:none !important;animation:none !important;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .rings .ring-circle::before,
+  .rings .ring-circle::after{animation:none !important;opacity:0 !important}
+}
+
+
+/* اولویت نهایی روی بلوک «حذف افکت‌های قبلی» */
+.rings .ring:not(.is-empty) .ring-circle::before{
+  animation:ringSpin 3000ms linear infinite !important;
+  opacity:.9 !important;
+}
+.rings .ring.today:not(.is-empty) .ring-circle::after,
+.rings .ring.tomorrow:not(.is-empty) .ring-circle::after{
+  animation:ringShine 3000ms linear infinite !important;
+}
