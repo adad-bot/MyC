@@ -2192,11 +2192,11 @@ function addSeasonFx(card, season) {
     if (!S.d || !S.d.settings) return;
     if (S.d.settings.seasonal === false || S.d.settings.fx === false) return;
 
-    /* اگر افکت canvasی روشن است، لایهٔ ایموجی ساخته نشود (ریزش تکراری) */
+    /* افکت canvas تنها منبع است: لایهٔ ایموجی ساخته نشود */
     try {
-      var w = S.d.settings.weather;
-      if (w && w.enabled && (w.scope || 'page')) return;
-    } catch (e) { }
+      var w = S.d.settings.weather || { enabled: true };
+      if (w.enabled !== false) return;
+    } catch (e) { return; }
 
     const fx = document.createElement('div');
     fx.className = 'season-fx ' + season;
