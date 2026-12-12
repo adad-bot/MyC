@@ -31,7 +31,7 @@
 
     function baseSize() {
       var t = o.type;
-      if (t === "leaf") return 2.6 * o.size;
+      if (t === "leaf") return 3.4 * o.size;
       if (t === "petal") return 2.0 * o.size;
       if (t === "snow") return 1.9 * o.size;
       return 2.4 * o.size;
@@ -61,11 +61,10 @@
         sway: rnd(0.2, 0.7),
         ph: rnd(0, Math.PI * 2),
         a: rnd(0.45, 0.9),
-        rot: rnd(0, Math.PI * 2),
-        vr: rnd(-0.008, 0.008),
+        rot: rnd(-0.5, 0.5),
+        vr: rnd(-0.004, 0.004),
         col: pick(PALETTE[t] || PALETTE.leaf),
-        pulse: rnd(0.6, 1.4),
-        narrow: Math.random() < 0.08
+        pulse: rnd(0.6, 1.4)
       };
 
       if (t === "sun") {
@@ -153,29 +152,33 @@
           ctx.moveTo(0, -L); ctx.lineTo(0, L);
           ctx.stroke();
         } else {
-          /* برگ: پهن‌برگ (اکثر) یا سوزنی (کم) */
+          /* برگ پهن: پهن‌ترین حالت ممکن با نوک کشیده */
           ctx.fillStyle = p.col;
           ctx.beginPath();
-
-          if (p.narrow) {
-            ctx.ellipse(0, 0, p.r * 0.95, p.r * 2.0, 0, 0, Math.PI * 2);
-          } else {
-            ctx.ellipse(0, 0, p.r * 2.35, p.r * 1.55, 0, 0, Math.PI * 2);
-          }
-
+          ctx.moveTo(0, -p.r * 1.55);
+          ctx.bezierCurveTo(p.r * 1.95, -p.r * 0.95, p.r * 1.85, p.r * 0.85, 0, p.r * 1.5);
+          ctx.bezierCurveTo(-p.r * 1.85, p.r * 0.85, -p.r * 1.95, -p.r * 0.95, 0, -p.r * 1.55);
+          ctx.closePath();
           ctx.fill();
 
-          /* رگبرگ */
-          ctx.strokeStyle = "rgba(120,53,15,.32)";
-          ctx.lineWidth = Math.max(0.5, p.r * 0.16);
+          /* رگبرگ میانی */
+          ctx.strokeStyle = "rgba(90,45,15,.30)";
+          ctx.lineWidth = Math.max(0.5, p.r * 0.14);
           ctx.beginPath();
-          if (p.narrow) {
-            ctx.moveTo(0, -p.r * 1.8);
-            ctx.lineTo(0, p.r * 1.8);
-          } else {
-            ctx.moveTo(-p.r * 1.1, 0);
-            ctx.lineTo(p.r * 1.1, 0);
-          }
+          ctx.moveTo(0, -p.r * 1.2);
+          ctx.lineTo(0, p.r * 1.1);
+          ctx.stroke();
+
+          /* رگبرگ‌های کناری */
+          ctx.beginPath();
+          ctx.moveTo(0, -p.r * 0.45);
+          ctx.lineTo(p.r * 0.75, -p.r * 0.05);
+          ctx.moveTo(0, -p.r * 0.45);
+          ctx.lineTo(-p.r * 0.75, -p.r * 0.05);
+          ctx.moveTo(0, p.r * 0.25);
+          ctx.lineTo(p.r * 0.6, p.r * 0.7);
+          ctx.moveTo(0, p.r * 0.25);
+          ctx.lineTo(-p.r * 0.6, p.r * 0.7);
           ctx.stroke();
         }
 
