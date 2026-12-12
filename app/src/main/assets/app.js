@@ -20490,3 +20490,26 @@ function mycNoteNeedTitle() {
     }
   } catch (e) { }
 })();
+
+/* ---------- افکت‌های نوری لوگو: توقف پردازش وقتی دیده نمی‌شود ---------- */
+(function () {
+  try {
+    if (window.__logoFxObserver) return;
+    var logo = document.getElementById('aboutBtn');
+    if (!logo) return;
+
+    var setPaused = function (p) { try { logo.classList.toggle('lf-paused', !!p); } catch (e) { } };
+
+    if (typeof IntersectionObserver === 'function') {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { setPaused(!en.isIntersecting); });
+      }, { threshold: 0 });
+      io.observe(logo);
+      window.__logoFxObserver = io;
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      setPaused(!!document.hidden);
+    });
+  } catch (e) { }
+})();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=265">
+<link rel="stylesheet" href="styles.css?v=272">
 <script>
 (function () {
   try {
@@ -53,7 +53,26 @@
 <div class="app" id="app">
 
   <header class="topbar">
-    <button class="logo" id="aboutBtn" aria-label="دربارهٔ MyC"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 45V21l15 15 15-15v24" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="50" width="26" height="4.2" rx="2.1" fill="#fff"/></svg></button>
+    <button class="logo" id="aboutBtn" aria-label="دربارهٔ MyC"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 45V21l15 15 15-15v24" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="50" width="26" height="4.2" rx="2.1" fill="#fff"/></svg>
+
+    <!-- لایه‌های افکت نوری (غیرقابل لمس) -->
+    <span class="lf-clip" aria-hidden="true"><i class="lf-shine"></i></span>
+
+    <svg class="lf-beam" viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="lfBlurHalo" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="0.5"/>
+        </filter>
+        <filter id="lfBlurCore" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="0.12"/>
+        </filter>
+      </defs>
+      <rect class="lf-l lf-tail"  x="0.16" y="0.16" width="41.68" height="41.68" rx="12.84" ry="12.84" pathLength="100"/>
+      <rect class="lf-l lf-mid"   x="0.16" y="0.16" width="41.68" height="41.68" rx="12.84" ry="12.84" pathLength="100"/>
+      <rect class="lf-l lf-halo"  x="0.16" y="0.16" width="41.68" height="41.68" rx="12.84" ry="12.84" pathLength="100" filter="url(#lfBlurHalo)"/>
+      <rect class="lf-l lf-core"  x="0.16" y="0.16" width="41.68" height="41.68" rx="12.84" ry="12.84" pathLength="100" filter="url(#lfBlurCore)"/>
+    </svg>
+  </button>
     <div id="titleWrap" style="cursor:pointer">
       <h1>MyC</h1>
       
@@ -983,7 +1002,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=247"></script>
+<script src="app.js?v=248"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>
