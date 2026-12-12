@@ -8334,3 +8334,163 @@ select option{text-align:center}
   margin-top:2px !important;
   font-size:12.5px !important;
 }
+
+
+/* =========================================================
+   بازگرداندن ظاهر تقویم هفته/ماه زیر دایره (هماهنگ با تم)
+   ========================================================= */
+#calGrid.cal-grid{
+  display:grid !important;
+  grid-template-columns:repeat(7,1fr) !important;
+  grid-auto-rows:auto !important;
+  gap:6px 4px !important;
+  margin:2px 0 12px !important;
+  padding:0 2px !important;
+}
+
+#calGrid .cal-cell{
+  position:relative !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:2px !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:74px !important;
+  aspect-ratio:auto !important;
+  padding:7px 3px 6px !important;
+  box-sizing:border-box !important;
+  overflow:hidden !important;
+  border-radius:14px !important;
+  border:1px solid var(--line) !important;
+  background:var(--card) !important;
+  color:var(--ink) !important;
+  box-shadow:0 2px 6px rgba(16,24,40,.05) !important;
+  transition:transform .1s ease, box-shadow .15s ease !important;
+}
+
+/* عدد شمسی */
+#calGrid .cal-cell .cd{
+  font-size:15px !important;
+  font-weight:800 !important;
+  line-height:1.15 !important;
+  color:var(--ink) !important;
+}
+
+/* میلادی و قمری */
+#calGrid .cal-cell .cg{
+  font-size:7.5px !important;
+  font-weight:700 !important;
+  color:var(--muted) !important;
+  direction:ltr !important;
+  line-height:1 !important;
+  opacity:.9 !important;
+}
+#calGrid .cal-cell .ch{
+  font-size:8px !important;
+  font-weight:700 !important;
+  color:var(--muted) !important;
+  line-height:1 !important;
+  opacity:.85 !important;
+}
+#calGrid .cal-cell .cnum{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:3px !important;
+  line-height:1 !important;
+}
+#calGrid .cal-cell .ctag{
+  display:flex !important;
+  gap:3px !important;
+  max-width:100% !important;
+  overflow:hidden !important;
+}
+#calGrid .cal-cell .ctag .th{color:var(--muted) !important;font-size:7px !important}
+#calGrid .cal-cell .ctag .tg{color:var(--brand) !important;font-size:6.8px !important}
+
+/* جمعه و تعطیل */
+#calGrid .cal-cell.fri .cd,
+#calGrid .cal-cell.hol .cd{color:var(--red) !important}
+#calGrid .cal-cell.hol .cg,
+#calGrid .cal-cell.hol .ch{color:color-mix(in srgb,var(--red) 62%,var(--muted)) !important}
+
+/* امروز */
+#calGrid .cal-cell.today{
+  background:var(--brand-soft) !important;
+  border-color:color-mix(in srgb,var(--brand) 35%,var(--line)) !important;
+  box-shadow:inset 0 0 0 1.6px var(--brand), 0 4px 12px rgba(79,70,229,.12) !important;
+}
+#calGrid .cal-cell.today .cd{color:var(--brand) !important}
+
+/* روز انتخاب‌شده */
+#calGrid .cal-cell.sel{
+  background:linear-gradient(135deg,var(--brand),var(--brand2)) !important;
+  border-color:transparent !important;
+  box-shadow:0 10px 20px rgba(79,70,229,.30) !important;
+  transform:none !important;
+}
+#calGrid .cal-cell.sel .cd,
+#calGrid .cal-cell.sel .cg,
+#calGrid .cal-cell.sel .ch,
+#calGrid .cal-cell.sel .ctag *{
+  color:#fff !important;
+  -webkit-text-fill-color:#fff !important;
+}
+#calGrid .cal-cell.sel .cg,
+#calGrid .cal-cell.sel .ch{opacity:.9 !important}
+
+/* خانه‌های خالی */
+#calGrid .cal-cell.empty{visibility:hidden !important;border:0 !important;background:transparent !important}
+
+/* نقطهٔ یادآور */
+#calGrid .cal-cell.hasrem::after{
+  content:'' !important;
+  position:absolute !important;
+  top:5px !important;
+  inset-inline-end:5px !important;
+  width:6px !important;
+  height:6px !important;
+  border-radius:50% !important;
+  background:var(--brand) !important;
+}
+#calGrid .cal-cell.sel.hasrem::after{background:#fff !important}
+
+/* روی انگشت */
+#calGrid .cal-cell:active{transform:scale(.96) !important}
+
+/* تم شب */
+:root[data-theme="dark"] #calGrid .cal-cell{
+  background:#171E2E !important;
+  border-color:#2A3550 !important;
+  box-shadow:0 2px 8px rgba(0,0,0,.30) !important;
+}
+:root[data-theme="dark"] #calGrid .cal-cell .cd{color:#EAF1FB !important}
+:root[data-theme="dark"] #calGrid .cal-cell .cg,
+:root[data-theme="dark"] #calGrid .cal-cell .ch{color:#A7B6CC !important}
+:root[data-theme="dark"] #calGrid .cal-cell.fri .cd,
+:root[data-theme="dark"] #calGrid .cal-cell.hol .cd{color:#FCA5A5 !important}
+:root[data-theme="dark"] #calGrid .cal-cell.today{
+  background:#1E2740 !important;
+  border-color:#4F46E5 !important;
+}
+:root[data-theme="dark"] #calGrid .cal-cell.today .cd{color:#A5B4FC !important}
+:root[data-theme="dark"] #calGrid .cal-cell.sel{
+  background:linear-gradient(135deg,#5B54E8,#7C6BF0) !important;
+}
+
+/* ردیف روزهای هفته */
+.cal-week{
+  font-weight:800 !important;
+  font-size:10px !important;
+  margin-bottom:6px !important;
+  padding:0 2px !important;
+}
+.cal-week > div{
+  font-size:10px !important;
+  font-weight:800 !important;
+  color:var(--muted) !important;
+  text-align:center !important;
+}
+:root[data-theme="dark"] .cal-week > div{color:#98A7BE !important}
