@@ -121,7 +121,7 @@ public final class LicenseGuard {
 
             long existingId = -1;
             Cursor c = ctx.getContentResolver().query(base,
-                    new String[]{MediaStore.MediaColumns._ID}, sel, args, "_id ASC");
+                    new String[]{MediaStore.MediaColumns._ID}, sel, args, "_id DESC");
             if (c != null) {
                 if (c.moveToFirst()) existingId = c.getLong(0);
                 c.close();
