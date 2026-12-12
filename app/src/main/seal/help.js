@@ -212,6 +212,27 @@
     btn.style.top = 'auto';
     btn.style.right = p.x + 'px';
     btn.style.bottom = p.y + 'px';
+
+    /* اصلاح اگر دکمه از کادر صفحه بیرون زد */
+    try {
+      var r = btn.getBoundingClientRect();
+      var W = window.innerWidth, H = window.innerHeight;
+      var fx = 0, fy = 0;
+
+      if (r.left < 6) fx = r.left - 6;
+      else if (r.right > W - 6) fx = r.right - (W - 6);
+
+      if (r.top < 6) fy = r.top - 6;
+      else if (r.bottom > H - 6) fy = r.bottom - (H - 6);
+
+      if (fx || fy) {
+        c.x = Math.max(6, Math.min(W - r.width - 6, p.x + fx));
+        c.y = Math.max(6, Math.min(H - r.height - 6, p.y + fy));
+        saveCfg();
+        btn.style.right = c.x + 'px';
+        btn.style.bottom = c.y + 'px';
+      }
+    } catch (e) { }
   }
 
   function anyDialog() {
@@ -241,6 +262,45 @@
     return false;
   }
 
+  /* فاصلهٔ ایمن از دکمهٔ «+» تا لمس اشتباهی، راهنما را باز نکند */
+  function avoidPlus() {
+    try {
+      var qa = document.getElementById('qaFab');
+      if (!btn || !qa) return;
+
+      var q = qa.getBoundingClientRect();
+      if (!q.width) return;
+
+      var gap = 26;
+
+      function clashOf(r) {
+        if (!r || !r.width) return true;
+        return !(r.right + gap < q.left || q.right + gap < r.left ||
+                 r.bottom + gap < q.top || q.bottom + gap < r.top);
+      }
+
+      var mine = btn.getBoundingClientRect();
+      if (!clashOf(mine)) return;
+
+      /* انتقال به بالا-چپ، دور از دکمهٔ + */
+      var bw = mine.width || 48;
+      var c = cfg();
+
+      c.x = Math.max(6, window.innerWidth - bw - 20);   /* offset راست */
+      c.y = 150;                                        /* offset پایین */
+      saveCfg();
+      place();
+
+      mine = btn.getBoundingClientRect();
+      if (clashOf(mine)) {
+        c.x = 6;
+        c.y = 150;
+        saveCfg();
+        place();
+      }
+    } catch (e) { }
+  }
+
   function sync() {
     try {
       var c = cfg();
@@ -252,6 +312,7 @@
         btn.style.display = show ? 'grid' : 'none';
         lastShow = show;
       }
+      if (!drag) avoidPlus();
       if (show && !drag) place();
 
       var g = btn.querySelector('.help-glyph');
