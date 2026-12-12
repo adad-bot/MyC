@@ -20,7 +20,7 @@
     adhan: 'adhan-1.mp3',
     bgKind: 'pattern',
     bgColor: '#F8FAFC',
-    bgPattern: 'minaret',
+    bgPattern: 'eslimi',
     vol: 100,
     vibrate: false,
     alarm: false,
@@ -96,6 +96,14 @@
         p.alarm = false;
         p.rabbana = false;
         p.vibrate = false;
+    /* پیش‌فرض تازه: طرح اسلیمی (یک‌بار برای پروفایل‌های قدیمی) */
+    if (!d.bgV) {
+      d.bgPattern = 'eslimi';
+      if (!d.bgKind) d.bgKind = 'pattern';
+      d.bgV = 1;
+      try { saveCfg(); } catch (e) { }
+    }
+
       }
       for (var k in DEFAULTS) {
         if (!DEFAULTS.hasOwnProperty(k)) continue;
@@ -223,12 +231,31 @@
   var BG_PATTERNS = [['minaret', 'مناره'], ['eslimi', 'اسلیمی'], ['star', 'ستاره'], ['mihrab', 'محراب']];
   var BG_COLORS = ['#F8FAFC', '#FEF3C7', '#ECFDF5', '#EEF2FF', '#FDF2F8', '#F1F5F9'];
 
+  /* ---------------- زمینهٔ کارت (SVG درون‌خطی) ---------------- */
+  var BG_ART = {
+    eslimi: { tile: '168px 168px', svg: "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><g fill='none' stroke='COL' stroke-opacity='.30' stroke-width='1.7' stroke-linecap='round'><path d='M80 12c22 20 22 48 0 68-22-20-22-48 0-68z'/><path d='M80 148c-22-20-22-48 0-68 22 20 22 48 0 68z'/><path d='M12 80c20-22 48-22 68 0-20 22-48 22-68 0z'/><path d='M148 80c-20 22-48 22-68 0 20-22 48-22 68 0z'/><circle cx='80' cy='80' r='17'/><circle cx='80' cy='80' r='10'/><path d='M80 56v-9M80 113v-9M56 80h-9M113 80h-9'/><path d='M0 0c14 6 22 14 28 28'/><path d='M160 0c-14 6-22 14-28 28'/><path d='M0 160c14-6 22-14 28-28'/><path d='M160 160c-14-6-22-14-28-28'/></g><g fill='none' stroke='ACC' stroke-opacity='.18' stroke-width='1.7'><path d='M80 30c14 8 14 22 0 30-14-8-14-22 0-30z'/><path d='M80 130c-14-8-14-22 0-30 14 8 14 22 0 30z'/><path d='M30 80c8-14 22-14 30 0-8 14-22 14-30 0z'/><path d='M130 80c-8 14-22 14-30 0 8-14 22-14 30 0z'/></g></svg>" },
+    minaret: { tile: '150px 112px', svg: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='90' viewBox='0 0 120 90'><g fill='none' stroke='COL' stroke-opacity='.26' stroke-width='1.6'><path d='M20 90V44c0-8 4-12 4-18 0-6-4-8-4-14 0 6-4 8-4 14 0 6 4 10 4 18v46'/><path d='M28 90V50c0-6 3-9 3-14 0-5-3-7-3-12 0 5-3 7-3 12 0 5 3 8 3 14v40'/><circle cx='100' cy='30' r='14'/><circle cx='100' cy='30' r='8'/><path d='M60 90V30c0-10 8-16 16-16s16 6 16 16v60'/></g></svg>" },
+    star: { tile: '72px 72px', svg: "<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'><g fill='none' stroke='COL' stroke-opacity='.26' stroke-width='1.5'><path d='M36 6l7 15 16 2-12 11 3 16-14-8-14 8 3-16L13 23l16-2z'/><path d='M36 20l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z'/></g></svg>" },
+    mihrab: { tile: '140px 110px', svg: "<svg xmlns='http://www.w3.org/2000/svg' width='140' height='110' viewBox='0 0 140 110'><g fill='none' stroke='COL' stroke-opacity='.26' stroke-width='1.7'><path d='M30 110V50c0-16 13-28 30-28s30 12 30 28v60'/><path d='M40 110V54c0-12 9-22 20-22s20 10 20 22v56'/><path d='M70 12v-6M64 12h12'/><circle cx='120' cy='30' r='9'/></g></svg>" }
+  };
+
+  function bgArtFor(name, dark) {
+    var a = BG_ART[name] || BG_ART.eslimi;
+    var col = dark ? '#2DD4BF' : '#0F766E';
+    var acc = dark ? '#F59E0B' : '#B45309';
+    var raw = a.svg.split('COL').join(col).split('ACC').join(acc).split('#').join('%23');
+    return { url: 'url("data:image/svg+xml;utf8,' + raw + '") ', tile: a.tile };
+  }
+
   function applyBg(node) {
     try {
       var c = cfg();
+      var dark = (document.documentElement.getAttribute('data-theme') === 'dark');
+
       node.classList.remove('pr-bg-any', 'pr-bg-solid', 'pr-bg-minaret', 'pr-bg-eslimi', 'pr-bg-star', 'pr-bg-mihrab');
-      node.style.backgroundColor = '';
       node.style.backgroundImage = '';
+      node.style.backgroundSize = '';
+      node.style.backgroundColor = '';
 
       if (c.bgKind === 'none') return;
 
@@ -239,9 +266,12 @@
         node.style.backgroundColor = c.bgColor || '#F8FAFC';
         return;
       }
+      node.classList.add('pr-bg-' + (c.bgPattern || 'eslimi'));
 
-      node.classList.add('pr-bg-' + (c.bgPattern || 'minaret'));
-      if (c.bgColor) node.style.backgroundColor = c.bgColor;
+      var art = bgArtFor(c.bgPattern || 'eslimi', dark);
+      node.style.backgroundImage = art.url;
+      node.style.backgroundSize = art.tile;
+      if (c.bgColor) node.style.backgroundColor = dark ? '#141a24' : c.bgColor;
     } catch (e) { }
   }
 
@@ -853,7 +883,7 @@
           if (c.bgKind === 'pattern') {
             var pats = el('div', 'pr-bgpats');
             BG_PATTERNS.forEach(function (x) {
-              var b = el('button', 'pr-bgp pr-bg-' + x[0] + ((c.bgPattern || 'minaret') === x[0] ? ' on' : ''));
+              var b = el('button', 'pr-bgp pr-bg-' + x[0] + ((c.bgPattern || 'eslimi') === x[0] ? ' on' : ''));
               b.type = 'button';
               b.textContent = x[1];
               b.onclick = function () {

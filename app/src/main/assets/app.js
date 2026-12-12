@@ -18881,10 +18881,10 @@ function mycPrayerBg() {
     var p = S.d.settings.prayer;
     if (!p.bgKind) p.bgKind = 'pattern';
     if (!p.bgColor) p.bgColor = '#F8FAFC';
-    if (!p.bgPattern) p.bgPattern = 'minaret';
+    if (!p.bgPattern) p.bgPattern = 'eslimi';
     return p;
   } catch (e) {
-    return { bgKind: 'pattern', bgColor: '#F8FAFC', bgPattern: 'minaret' };
+    return { bgKind: 'pattern', bgColor: '#F8FAFC', bgPattern: 'eslimi' };
   }
 }
 
@@ -18980,7 +18980,7 @@ function mycStyleSettings() {
     PATS.forEach(function (x) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'sty-pat pr-bg-' + x[0] + ((pbg.bgPattern || 'minaret') === x[0] ? ' on' : '');
+      b.className = 'sty-pat pr-bg-' + x[0] + ((pbg.bgPattern || 'eslimi') === x[0] ? ' on' : '');
       b.innerHTML = '<i class="pr-bg-' + x[0] + '"></i>' + x[1];
       b.onclick = function () {
         pbg.bgKind = 'pattern';
