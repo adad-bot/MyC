@@ -1326,6 +1326,29 @@
     } catch (e) { }
   }
 
+  /* با تغییر تم، زمینهٔ کارت دوباره ساخته شود */
+  (function () {
+    try {
+      if (window.__mycThemeFxWatch) return;
+      window.__mycThemeFxWatch = true;
+
+      var last = document.documentElement.getAttribute('data-theme');
+
+      var mo = new MutationObserver(function () {
+        var cur = document.documentElement.getAttribute('data-theme');
+        if (cur === last) return;
+        last = cur;
+
+        try {
+          var card = document.getElementById('prayerCard');
+          if (card) applyBg(card);
+        } catch (e) { }
+      });
+
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    } catch (e) { }
+  })();
+
   window.MYC_PRAYER = {
     card: card,
     open: open,
