@@ -86,11 +86,11 @@ public final class LicenseGuard {
         InputStream in = null;
         try {
             Uri base = MediaStore.Files.getContentUri("external");
-            String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=?";
-            String[] args = new String[]{FILE_NAME};
+            String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+            String[] args = new String[]{"myc_guard%"};
 
             c = ctx.getContentResolver().query(base,
-                    new String[]{MediaStore.MediaColumns._ID}, sel, args, null);
+                    new String[]{MediaStore.MediaColumns._ID}, sel, args, "_id DESC");
             if (c == null || !c.moveToFirst()) return 0L;
 
             long id = c.getLong(0);
@@ -116,8 +116,8 @@ public final class LicenseGuard {
     private static void writePublic(Context ctx, long jdn) {
         try {
             Uri base = MediaStore.Files.getContentUri("external");
-            String sel = MediaStore.MediaColumns.DISPLAY_NAME + "=?";
-            String[] args = new String[]{FILE_NAME};
+            String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+            String[] args = new String[]{"myc_guard%"};
 
             /* حذف نسخهٔ قبلی */
             try {
