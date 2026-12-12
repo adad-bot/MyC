@@ -5879,14 +5879,20 @@ function renderCheques() {
       if (c.photo) cam.addEventListener('click', ev => { ev.stopPropagation(); openImage(c.photo); });
       row.appendChild(cam);
 
-      if (!c.confirmed) {
+      var sayadNeed = !c.sayadReg || (c.kind === 'in' && c.sayadReg && !c.sayadOk);
+
+      if (sayadNeed) {
         const w = el('span', 'warnico', '⚠');
-        w.title = 'در سامانهٔ صیاد ثبت/تأیید نشده';
+        w.title = !c.sayadReg ? 'در سامانهٔ صیاد ثبت نشده است' : 'تأیید گیرنده در سامانهٔ صیاد انجام نشده است';
         w.addEventListener('click', ev => {
           ev.stopPropagation();
-          toast('این چک در سامانهٔ صیاد تأیید نشده است');
+          toast(!c.sayadReg ? 'این چک در سامانهٔ صیاد ثبت نشده است' : 'تأیید گیرنده در سامانهٔ صیاد انجام نشده است');
         });
         row.appendChild(w);
+      } else if (c.sayadReg) {
+        const okIco = el('span', 'warnico sayad-done', '✓');
+        okIco.title = 'در سامانهٔ صیاد ثبت و تأیید شده است';
+        row.appendChild(okIco);
       }
 
       row.addEventListener('click', () => openCheque(c));
@@ -7560,7 +7566,7 @@ $('chqFrm').addEventListener('submit', ev => {
   } else {
     S.d.cheques.push(rec);
   }
-  save(); $('chqDlg').close(); S.oblTab = 'cheques'; render();
+  save(); $('chqDlg').close(); S.tab = 'obl'; S.oblTab = 'cheques'; render();
   /* پیام هوشمند ذخیرهٔ چک */
   (function () {
     try {
@@ -7590,7 +7596,7 @@ $('chqFrm').addEventListener('submit', ev => {
 
       lines2.push('<div class="bk-row"><span>صیاد</span><b>' + sayadTxt + '</b></div>');
 
-      var yes = rec.kind === 'in' && rec.sayadReg && rec.sayadOk;
+      var yes = !!rec.sayadReg && (rec.kind !== 'in' || !!rec.sayadOk);
 
       licDialog(
         (nm ? nm + ' جان، ' : '') + kindLbl + ' ' + act + ' ✅',
@@ -18904,6 +18910,24 @@ function mycStyleSettings() {
 }
 
 window.mycStyleSettings = mycStyleSettings;
+
+/* ---------- لمس دکمه‌های عملیات: اول کیبورد بسته شود، بعد همان لمس اجرا شود ---------- */
+(function () {
+  if (window.__mycDactGuard) return;
+  window.__mycDactGuard = true;
+
+  document.addEventListener('pointerdown', function (ev) {
+    try {
+      var el2 = ev.target && ev.target.closest ? ev.target.closest('dialog .dact button') : null;
+      if (!el2) return;
+
+      var ae = document.activeElement;
+      if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
+        try { ae.blur(); } catch (e) { }
+      }
+    } catch (e) { }
+  }, true);
+})();
 
 window.mycWeatherSettings = mycWeatherSettings;
 

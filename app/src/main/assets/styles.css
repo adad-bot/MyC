@@ -8025,3 +8025,15 @@ select option{text-align:center}
   text-align:right;
 }
 .bk-path{word-break:normal !important;overflow-wrap:break-word !important}
+
+/* نشان تأیید صیاد در فهرست چک */
+.warnico.sayad-done{
+  color:#059669 !important;
+  background:rgba(5,150,105,.14) !important;
+  border-color:rgba(5,150,105,.3) !important;
+  font-weight:900;
+}
+:root[data-theme="dark"] .warnico.sayad-done{
+  color:#34d399 !important;
+  background:rgba(16,185,129,.16) !important;
+}
