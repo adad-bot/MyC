@@ -4277,6 +4277,59 @@ function buildTodayOccCard() {
 let homeCalTap = 0;
 let calY = 0, calM = 0, calSel = 0;
 
+/* افزودن یادآور برای روز انتخاب‌شده در تقویم */
+function calAddReminder() {
+  try {
+    var sel = (typeof calSel === 'number' && calSel) ? calSel : effToday();
+    var j = d2j(sel);
+
+    openRem(null);
+
+    setTimeout(function () {
+      try {
+        var y = document.getElementById('remDYear');
+        var m = document.getElementById('remDMon');
+        var d = document.getElementById('remDDay');
+
+        if (y) { y.value = String(j.jy); y.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (m) { m.value = String(j.jm); m.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (d) { d.value = String(j.jd); d.dispatchEvent(new Event('change', { bubbles: true })); }
+
+        try { toast('یادآور برای ' + fa(j.jd) + ' ' + MONTHS[j.jm - 1]); } catch (e) { }
+      } catch (e) { }
+    }, 180);
+  } catch (e) { }
+}
+
+/* ساخت دکمهٔ + در سرصفحهٔ یادآوری‌های روز */
+function ensureCalAddBtn() {
+  try {
+    var dlg = document.getElementById('dateDlg');
+    if (!dlg) return;
+
+    if (dlg.querySelector('#calAddRemBtn')) return;
+
+    var head = dlg.querySelector('#calRemHead');
+    var row = head ? head.closest('.mhead') : null;
+    if (!row) return;
+
+    row.classList.add('cal-rem-head-row');
+
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'calAddRemBtn';
+    b.className = 'cal-add-rem';
+    b.innerHTML = '<span class="car-plus">＋</span><span>یادآور</span>';
+    b.setAttribute('aria-label', 'افزودن یادآور برای این روز');
+    b.addEventListener('click', function (ev) {
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) { }
+      calAddReminder();
+    });
+
+    row.appendChild(b);
+  } catch (e) { }
+}
+
 function openDateDlg(jdn) {
   try { mountDP($('dpApp')); setDP($('dpApp'), d2j(jdn)); } catch (e) { /* */ }
   const j = d2j(jdn);
@@ -4286,6 +4339,8 @@ function openDateDlg(jdn) {
   renderCal();
   renderDateInfo();
   if (!$('dateDlg').open) $('dateDlg').show();
+
+  try { ensureCalAddBtn(); } catch (e) { }
 }
 
 let FMT_HD = null;
@@ -8641,6 +8696,9 @@ $('fab').addEventListener('click', () => {
 });
 
 function fabAdd() {
+  /* صفحهٔ اصلی: مستقیم یادآور جدید */
+  if (S.tab === 'home') { openRem(null); return; }
+
   if (S.tab === 'notes') newNote();
 
   else if (S.tab === 'tx') {
@@ -12976,8 +13034,10 @@ function openRing(bucket) {
     try {
       var fab = document.getElementById('fab');
       if (fab) {
-        if (S.tab === 'home') fab.style.display = 'none';
-        else if (S.tab !== 'report') fab.style.display = '';
+        /* دکمهٔ + در همهٔ صفحه‌ها (به‌جز گزارش) دیده می‌شود */
+        fab.style.display = (S.tab === 'report') ? 'none' : '';
+        fab.setAttribute('aria-label', S.tab === 'home' ? 'یادآور جدید' : 'افزودن');
+        fab.title = S.tab === 'home' ? 'یادآور جدید' : 'افزودن';
       }
     } catch (e) { }
   };
@@ -21724,3 +21784,10 @@ function mycNoteNeedTitle() {
   try { applyFont((st() || {}).fontScale || 5); } catch (e) { }
 })();
 
+/* نگهبان: دکمهٔ + یادآور در تقویم همیشه موجود باشد */
+setInterval(function () {
+  try {
+    var d = document.getElementById('dateDlg');
+    if (d && d.open) ensureCalAddBtn();
+  } catch (e) { }
+}, 900);

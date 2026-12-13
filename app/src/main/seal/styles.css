@@ -10925,3 +10925,38 @@ dialog .row-btns > button{min-height:44px}
 /* عرض دقیقاً برابر در ردیف دکمه‌ها */
 .row-btns > .btn.primary{border:1px solid transparent}
 .row-btns > .btn{flex-basis:0}
+
+
+/* ---------- دکمهٔ + یادآور در سرصفحهٔ یادآوری‌های تقویم ---------- */
+.cal-rem-head-row{
+  display:flex !important;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.cal-add-rem{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  flex:0 0 auto;
+  padding:7px 11px;
+  border-radius:12px;
+  border:1.4px solid color-mix(in srgb, var(--brand) 32%, var(--line));
+  background:color-mix(in srgb, var(--brand) 8%, var(--card));
+  color:var(--brand);
+  font-family:inherit;
+  font-size:10.5px;
+  font-weight:900;
+  cursor:pointer;
+}
+.cal-add-rem:active{transform:scale(.97)}
+.car-plus{
+  font-size:13px;
+  line-height:1;
+  font-weight:900;
+}
+:root[data-theme="dark"] .cal-add-rem{
+  background:#20293a;
+  border-color:#8b8cf8;
+  color:#c7d2fe;
+}
