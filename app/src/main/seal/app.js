@@ -1247,8 +1247,8 @@ function openRem(r) {
   try {
     fillRemTime();
     var now = new Date();
-    $('remHour').value = String(r && r.hour != null ? r.hour : now.getHours());
-    $('remMinute').value = String(Math.floor((r && r.minute != null ? r.minute : now.getMinutes()) / 5) * 5);
+    $('remHour').value = String(r && r.hour != null ? r.hour : 10);
+    $('remMinute').value = String(r && r.minute != null ? r.minute : 10);
   } catch (e) { }
   $('remDelete').classList.toggle('hidden', !r);
   remIcon = (r && r.icon) || '⏰';
@@ -1304,6 +1304,14 @@ $('remFrm').addEventListener('submit', ev => {
     jm: remDateVal().jm,
     jd: remDateVal().jd,
     daysBefore: parseInt($('remBefore').value, 10) || 0,
+    hour: (function () {
+      var v = parseInt($('remHour') ? $('remHour').value : '10', 10);
+      return (isFinite(v) && v >= 0 && v <= 23) ? v : null;
+    })(),
+    minute: (function () {
+      var v = parseInt($('remMinute') ? $('remMinute').value : '10', 10);
+      return (isFinite(v) && v >= 0 && v <= 59) ? v : null;
+    })(),
     tagOn: !!($('remIcoOn') && $('remIcoOn').checked),
     iconOn: !!($('remIcoOn') && $('remIcoOn').checked),
     icon: (remIcon || '⏰'),
@@ -1343,9 +1351,10 @@ $('remFrm').addEventListener('submit', ev => {
       '<div class="bk-file">' +
       '<div class="bk-row"><span>عنوان</span><b>' + (rec.title || '—') + '</b></div>' +
       '<div class="bk-row"><span>تاریخ</span><b>' + dateLabel(rec) + '</b></div>' +
-      '<div class="bk-row"><span>ساعت</span><b>' + String(rec.hour).padStart(2, '0') + ':' + String(rec.minute).padStart(2, '0') + '</b></div>' +
+      '<div class="bk-row"><span>ساعت</span><b>' + (rec.hour == null || rec.minute == null ? '—' :
+        (fa(String(rec.hour).padStart(2, '0')) + ':' + fa(String(rec.minute).padStart(2, '0')))) + '</b></div>' +
       '<div class="bk-row"><span>پیش‌اعلان</span><b>' + (rec.daysBefore ? fa(rec.daysBefore) + ' روز قبل' : 'همان روز') + '</b></div>' +
-      '</div>', [{ t: 'باز کردن فایل', primary: true }]);
+      '</div>', [{ t: 'باشه', primary: true }]);
   } catch (e) { toast('یادآور ذخیره شد'); }
 });
 
@@ -14800,13 +14809,26 @@ function notifPromptAfterUnlock() {
 
       var out = _openRem.apply(null, arguments);
 
-      /* ساعت اختیاری */
+      /* ساعت: پیش‌فرض ۱۰:۱۰ برای یادآور جدید */
       try {
         var hh = document.getElementById('remHour');
         var mm = document.getElementById('remMinute');
+
         if (hh && mm) {
-          if (r && r.hour == null) { hh.value = '-1'; mm.value = '-1'; }
-          else if (!r) { hh.value = '-1'; mm.value = '-1'; }
+          if (r) {
+            if (r.hour == null) { hh.value = '-1'; mm.value = '-1'; }
+            else { hh.value = String(r.hour); mm.value = String(r.minute == null ? 0 : r.minute); }
+          } else {
+            hh.value = '10';
+            mm.value = '10';
+            setTimeout(function () {
+              try {
+                var h2 = document.getElementById('remHour');
+                var m2 = document.getElementById('remMinute');
+                if (h2 && m2 && h2.value === '-1') { h2.value = '10'; m2.value = '10'; }
+              } catch (e) { }
+            }, 60);
+          }
         }
       } catch (e) { }
 
@@ -20687,4 +20709,37 @@ function mycNoteNeedTitle() {
   } else {
     init();
   }
+})();
+
+
+/* ---------- پیش‌فرض ساعت ۱۰:۱۰ برای یادآور جدید ---------- */
+(function () {
+  try {
+    var dlg = document.getElementById('remDlg');
+    if (!dlg || window.__remDefaultTime) return;
+    window.__remDefaultTime = true;
+
+    function apply() {
+      try {
+        var editing = (typeof remEditId !== 'undefined') && remEditId;
+        if (editing) return;
+        var hh = document.getElementById('remHour');
+        var mm = document.getElementById('remMinute');
+        if (!hh || !mm) return;
+        hh.value = '10';
+        mm.value = '10';
+      } catch (e) { }
+    }
+
+    var orig = dlg.showModal ? dlg.showModal.bind(dlg) : null;
+    if (orig) {
+      dlg.showModal = function () {
+        var r = orig.apply(dlg, arguments);
+        apply();
+        setTimeout(apply, 80);
+        setTimeout(apply, 260);
+        return r;
+      };
+    }
+  } catch (e) { }
 })();
