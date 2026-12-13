@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=328">
+<link rel="stylesheet" href="styles.css?v=329">
 <script>
 (function () {
   try {
@@ -327,6 +327,7 @@
 <dialog id="chqDlg">
   <form id="chqFrm" novalidate>
     <h2 id="chqTitle">چک جدید</h2>
+    <div class="chq-need-note" id="chqNeedNote">فقط <b>مبلغ</b>، <b>تاریخ سررسید</b> و <b>نام صاحب چک</b> لازم است؛ بقیهٔ موارد اختیاری‌اند.</div>
     <div class="seg" id="chqKindSeg">
       <button type="button" data-kind="in" class="on">دریافتی</button>
       <button type="button" data-kind="out">صادره</button>
@@ -342,7 +343,7 @@
         <rect x="4" y="32" width="12" height="12" rx="3"/>
         <path d="M28 28h6v6h-6z"/><path d="M34 34h6v6h-6z"/><path d="M28 40h2"/>
       </svg>
-      <span>اسکن QR چک</span>
+      <span>اسکن QR چک — اختیاری</span>
     </button>
     <button type="button" class="btn ghost block" id="qrGal" style="margin:0 0 8px;font-size:11.5px">انتخاب عکس از گالری</button>
     <input type="file" id="qrFile" accept="image/*" class="hidden">
@@ -380,9 +381,9 @@
     <div class="sayad-box" id="sayadRegBox">
       <label class="chk sayad-chk">
         <input type="checkbox" id="cSayadReg">
-        <span>در سامانهٔ صیاد از سوی صادرکننده ثبت شده است</span>
+        <span>در سامانهٔ صیاد از سوی صادرکننده ثبت شده است <i class="sayad-opt">(اختیاری)</i></span>
       </label>
-      <div class="sayad-warn hidden" id="sayadRegWarn">⚠ در سامانهٔ صیاد ثبت نشده است</div>
+      <div class="sayad-warn hidden" id="sayadRegWarn"></div>
     </div>
     <label>شماره چک (اختیاری)
       <input id="cNumber" type="text" maxlength="20" inputmode="numeric">
@@ -1173,7 +1174,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=291"></script>
+<script src="app.js?v=292"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>

@@ -2531,7 +2531,7 @@ function onQrFile(ev) {
     try {
       const b64 = String(fr.result).split(',')[1] || '';
       if (!window.AndroidAqsat || !AndroidAqsat.decodeQrBase64) {
-        toast('خواندن QR فقط در نسخهٔ نصبی کار می‌کند');
+        toast('اسکن QR در این دستگاه ممکن نیست؛ می‌توانی اطلاعات را دستی وارد کنی. ثبت چک به QR نیاز ندارد.');
         return;
       }
       const txt = AndroidAqsat.decodeQrBase64(b64);
@@ -8588,9 +8588,7 @@ $('txFrm').addEventListener('submit', ev => {
   if (!Number.isFinite(amount) || amount <= 0) {
     formError('tx', 'برای ثبت تراکنش چه چیزهایی لازم است؟',
       '۱) مبلغ را با عدد بنویس (فقط رقم)\n' +
-      '۲) نوع را انتخاب کن: هزینه یا درآمد\n' +
-      '۳) دسته را انتخاب یا بنویس (خوراک، قبض، حقوق ...)\n' +
-      '۴) تاریخ را بررسی کن\n\n' +
+      '۲) بقیهٔ موارد اختیاری‌اند؛ نوع، دسته و تاریخ پیش‌فرض دارند.\n\n' +
       'برای مبلغ بزرگ، بدون جداکننده بنویس؛ خود اپ جدا می‌کند.',
       'مبلغ را درست وارد کن');
     return;
@@ -8690,8 +8688,7 @@ $('loanFrm').addEventListener('submit', ev => {
     formError('loan', 'برای ثبت قسط/وام چه چیزهایی لازم است؟',
       '۱) عنوان قسط/وام (مثلاً قسط خرید یخچال)\n' +
       '۲) مبلغ هر قسط به تومان\n' +
-      '۳) تعداد اقساط (۱ تا ۳۶۰)\n' +
-      '۴) تاریخ اولین قسط\n\n' +
+      'بقیهٔ موارد اختیاری‌اند؛ تعداد و تاریخ پیش‌فرض دارند.\n\n' +
       'اگر قسط/وام قبلاً شروع شده، تعداد اقساط پرداخت‌شده را هم وارد کن.',
       'عنوان و مبلغ قسط لازم است');
     return;
@@ -8779,8 +8776,7 @@ $('instFrm').addEventListener('submit', ev => {
   if (!(amount > 0)) {
     formError('inst', 'برای ثبت قسط چه چیزهایی لازم است؟',
       '۱) مبلغ قسط به تومان (بزرگ‌تر از صفر)\n' +
-      '۲) تاریخ پرداخت (سال / ماه / روز)\n' +
-      '۳) وضعیت پرداخت را مشخص کن\n\n' +
+      'تاریخ و وضعیت پرداخت پیش‌فرض دارند و اختیاری‌اند.\n\n' +
       'اگر مبلغ این قسط با بقیه فرق دارد، همان‌جا تغییرش بده.',
       'مبلغ قسط لازم است');
     return;
@@ -8863,28 +8859,13 @@ function syncSayad() {
     /* گزینهٔ تأیید گیرنده فقط برای دریافتی */
     if (okBox) okBox.style.display = isIn ? '' : 'none';
 
-    /* قفل تأیید تا وقتی ثبت نشده */
-    if (!reg.checked) {
-      ok.checked = false;
-      ok.disabled = true;
+    /* هیچ اجباری نیست؛ هر دو گزینه آزادند */
+    ok.disabled = false;
 
-      try { ok.closest('.sayad-chk').classList.add('sayad-disabled'); } catch (e) { }
-    } else {
-      ok.disabled = false;
+    try { ok.closest('.sayad-chk').classList.remove('sayad-disabled'); } catch (e) { }
 
-      try { ok.closest('.sayad-chk').classList.remove('sayad-disabled'); } catch (e) { }
-    }
-
-    /* هشدار ثبت */
-    if (regWarn) {
-      regWarn.style.display = reg.checked ? 'none' : 'flex';
-    }
-
-    /* هشدار تأیید گیرنده */
-    if (okWarn) {
-      var show = isIn && reg.checked && !ok.checked;
-      okWarn.style.display = show ? 'flex' : 'none';
-    }
+    if (regWarn) regWarn.style.display = 'none';
+    if (okWarn) okWarn.style.display = 'none';
   } catch (e) { }
 }
 
@@ -8915,25 +8896,7 @@ try {
   }
 
   if ($('cSayadOk')) {
-    $('cSayadOk').addEventListener('click', function (ev) {
-      var reg = $('cSayadReg');
-
-      if (!reg || !reg.checked) {
-        ev.preventDefault();
-        this.checked = false;
-        sayadBlockedMessage();
-      }
-    });
-
     $('cSayadOk').addEventListener('change', function () {
-      var reg = $('cSayadReg');
-
-      if (this.checked && (!reg || !reg.checked)) {
-        this.checked = false;
-        sayadBlockedMessage();
-        return;
-      }
-
       syncSayad();
     });
   }
@@ -8958,7 +8921,7 @@ $('chqFrm').addEventListener('submit', ev => {
       missItems.length > 1 ? 'دو مورد لازم است' : 'یک مورد لازم است',
       '۱) مبلغ چک را با عدد بنویس (مثلاً ۵٬۰۰۰٬۰۰۰)\n' +
       '۲) نام صاحب چک یا در وجه را کامل بنویس\n' +
-      '۳) تاریخ سررسید را از سه کادر سال / ماه / روز انتخاب کن',
+      'بقیهٔ موارد (شماره چک، بانک، صیاد، شبا، QR) همه اختیاری‌اند.',
       missItems.join(' و ') + ' را باید وارد کنی',
       { items: missItems, focus: (!(amount > 0) ? 'cAmount' : 'cParty') }
     );
@@ -9030,7 +8993,7 @@ $('chqFrm').addEventListener('submit', ev => {
       licDialog(
         (nm ? nm + ' جان، ' : '') + kindLbl + ' ' + act + ' ✅',
         '<div class="bk-file">' + lines2.join('') + '</div>' +
-        '<p class="lic-hint">' + (yes ? '✅ چک در سامانهٔ صیاد ثبت و تأیید شده است.' : (rec.sayadReg ? 'ℹ در سامانهٔ صیاد ثبت شده ولی تأیید گیرنده انجام نشده است.' : '⚠ این چک در سامانهٔ صیاد ثبت نشده است.')) + '</p>',
+        '<p class="lic-hint">' + (yes ? '✅ در سامانهٔ صیاد ثبت و تأیید شده است.' : 'ثبت در سامانهٔ صیاد اختیاری است و برای ذخیرهٔ چک لازم نیست.') + '</p>',
         [{ t: 'عالی', primary: true }]
       );
     } catch (e) {
@@ -9092,8 +9055,7 @@ $('accFrm').addEventListener('submit', ev => {
     formError('acc', 'برای ثبت طلب یا بدهی چه چیزهایی لازم است؟',
       '۱) نام شخص یا شرکت\n' +
       '۲) مبلغ به تومان\n' +
-      '۳) نوع را انتخاب کن: طلب من یا بدهی من\n' +
-      '۴) وعدهٔ تسویه (اختیاری ولی توصیه می‌شود)\n\n' +
+      'بقیهٔ موارد اختیاری‌اند؛ نوع و وعدهٔ تسویه پیش‌فرض دارند.\n\n' +
       'طلب = پولی که باید بگیری، بدهی = پولی که باید بدهی.',
       'نام و مبلغ لازم است');
     return;
