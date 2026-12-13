@@ -965,7 +965,7 @@ label .req{color:var(--red);font-weight:800;margin-inline-start:3px}
   background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:13px;
   margin:4px 0 6px;
 }
-.scan-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.scan-btn svg{flex:0 0 auto;width:26px;height:26px;min-width:26px;min-height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .scan-btn:active{transform:scale(1.02)}
 
 /* صفحهٔ قفل: نام درشت‌تر و دکمهٔ اثر انگشت پایین */
@@ -11125,3 +11125,8 @@ dialog .row-btns > button{min-height:44px}
   border-color:#3a4a6b;
   color:#c7d2fe;
 }
+
+
+/* دکمهٔ اسکن QR: متن و آیکون هم‌تراز */
+.scan-btn{gap:9px;line-height:1.5}
+.scan-btn span{flex:1 1 auto;text-align:center}
