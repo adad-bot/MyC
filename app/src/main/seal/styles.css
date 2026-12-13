@@ -10831,3 +10831,37 @@ select.no-arrow:root[data-theme]{
 :root[data-theme="dark"] .pr-adh-sw b{color:#e7edf6}
 :root[data-theme="dark"] .pr-tutbody{background:#141a24;border-color:#2c3a52}
 :root[data-theme="dark"] .pr-tutbody .pr-step{background:#1a2230;border-color:#2c3a52}
+
+
+/* ---------- ربنا برای هر اذان + عنوان بخش ---------- */
+.pr-adh-h{
+  margin:10px 0 6px;
+  font-size:10.5px;font-weight:900;color:var(--muted);
+  display:flex;align-items:center;gap:6px;
+}
+.pr-adh-h::after{content:'';flex:1;height:1px;background:var(--line)}
+.pr-adh-item{display:flex;align-items:center;gap:6px}
+.pr-adh-item .pr-adh-row{flex:1 1 auto;min-width:0}
+.pr-adh-rab{
+  flex:0 0 auto;
+  padding:8px 9px;border-radius:11px;
+  border:1.4px solid var(--line);
+  background:var(--soft);color:var(--muted);
+  font-family:inherit;font-size:9.5px;font-weight:900;cursor:pointer;
+  white-space:nowrap;
+}
+.pr-adh-rab.on{
+  border-color:color-mix(in srgb, var(--brand) 55%, transparent);
+  background:color-mix(in srgb, var(--brand) 12%, var(--card));
+  color:var(--brand);
+}
+.pr-adh-more{
+  width:100%;margin-top:8px;
+  padding:10px;border-radius:13px;
+  border:1.4px solid var(--line);
+  background:var(--card);color:var(--brand);
+  font-family:inherit;font-size:11px;font-weight:900;cursor:pointer;
+}
+:root[data-theme="dark"] .pr-adh-rab{background:#141a24;border-color:#2c3a52;color:#93a2b8}
+:root[data-theme="dark"] .pr-adh-rab.on{background:#232c40;border-color:#8b8cf8;color:#a5b4fc}
+:root[data-theme="dark"] .pr-adh-more{background:#141a24;border-color:#2c3a52;color:#a5b4fc}
