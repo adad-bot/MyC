@@ -72,6 +72,33 @@
     expired = eff >= Math.max(CUTOFF, ext);
   }
 
+  /* اگر لایهٔ نیتیو نسخه را معتبر می‌داند، وضعیت داخلی هم هم‌تراز شود
+     (جلوگیری از پیام پایان اعتبار یا صفحهٔ سیاه پس از تغییر ساعت دستگاه) */
+  if (st === 'ok' || st === 'life') {
+    try {
+      var raw = localStorage.getItem('myc_lic_v1') || '';
+      var o = null;
+      try { o = JSON.parse(raw); } catch (e) { o = null; }
+      if (!o) o = {};
+
+      var need = false;
+      if (o.tamper) { o.tamper = false; try { delete o.tamperWhy; } catch (e) { } need = true; }
+
+      var far = Date.now() + (st === 'life' ? 36500 : 3650) * 86400000;
+      if (!(Number(o.licensedUntil) > Date.now() + 86400000)) { o.licensedUntil = far; o.licensed = true; need = true; }
+
+      o.lastSeen = Date.now();
+
+      if (need) {
+        var txt = JSON.stringify(o);
+        try { localStorage.setItem('myc_lic_v1', txt); } catch (e) { }
+        try { if (window.AndroidAqsat && AndroidAqsat.saveLic) AndroidAqsat.saveLic(txt); } catch (e) { }
+      }
+    } catch (e) { }
+  }
+
+  window.__mycHeadHeal = true;
+
   if (expired) {
     window.__MYC_LOCKED__ = true;
     document.documentElement.setAttribute('data-locked', '1');
@@ -1141,7 +1168,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=281"></script>
+<script src="app.js?v=282"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>
