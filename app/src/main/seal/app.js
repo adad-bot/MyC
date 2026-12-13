@@ -20891,3 +20891,408 @@ function mycNoteNeedTitle() {
     }
   }, true);
 })();
+
+
+/* =========================================================
+   دروازهٔ پایان اعتبار + تمدید مخفی
+   ========================================================= */
+(function () {
+  if (window.__mycGate) return;
+  window.__mycGate = true;
+
+  var SUPPORT_MAIL = 'Karaneh.SecTech@mail.ir';
+
+  /* هش کدهای تمدید — خودِ کدها هیچ‌جا نوشته نشده‌اند */
+  var H1 = 'b212929d17f865c2f665f3cd305c8b7441875d9422e9631da29aee8ceff5a718';
+  var H3 = '759b412fedc46db9a93e6fe3f4c06f2fb0c2ff21f3bc0151eb67a8748655e030';
+  var HL = '27bf4892d9383a09055d7db42e31d3da11fd9790547019b3c2ada445080492d4';
+
+  var expired = !!window.__MYC_LOCKED__;
+
+  /* ---------- SHA-256 کوچک (بدون نیاز به WebCrypto) ---------- */
+  function sha256(ascii) {
+    function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+
+    var mathPow = Math.pow, maxWord = mathPow(2, 32), result = '';
+    var words = [], asciiBitLength = ascii.length * 8;
+    var hash = sha256.h = sha256.h || [];
+    var k = sha256.k = sha256.k || [];
+    var primeCounter = k.length;
+
+    var isComposite = {};
+    for (var candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (var i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (i = 0; i < ascii.length; i++) {
+      var j = ascii.charCodeAt(i);
+      if (j >> 8) return '';
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = ((asciiBitLength / maxWord) | 0);
+    words[words.length] = (asciiBitLength);
+
+    for (j = 0; j < words.length;) {
+      var w = words.slice(j, j += 16);
+      var oldHash = hash;
+      hash = hash.slice(0, 8);
+
+      for (i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2];
+        var a = hash[0], e = hash[4];
+        var temp1 = hash[7]
+          + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+            w[i - 16]
+            + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7]
+            + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+        var temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j + 1; j--) {
+        var b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? '0' : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  /* ---------- تشخیص وضعیت ---------- */
+  function nativeState() {
+    try {
+      if (window.AndroidAqsat && AndroidAqsat.licenseState) return String(AndroidAqsat.licenseState());
+    } catch (e) { }
+    return null;
+  }
+
+  var CUTOFF_JDN = 2461490;
+
+  function g2jdn(gy, gm, gd) {
+    var a = Math.floor((14 - gm) / 12);
+    var y = gy + 4800 - a;
+    var m = gm + 12 * a - 3;
+    return gd + Math.floor((153 * m + 2) / 5) + 365 * y +
+      Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+  }
+
+  function todayJdn() {
+    var n = new Date();
+    return g2jdn(n.getFullYear(), n.getMonth() + 1, n.getDate());
+  }
+
+  function localExpired() {
+    try {
+      var seen = parseInt(localStorage.getItem('myc_guard_jdn') || '0', 10) || 0;
+      var ext = parseInt(localStorage.getItem('myc_ext_end') || '0', 10) || 0;
+      var t = todayJdn();
+      var eff = Math.max(t, seen);
+      if (eff > seen) localStorage.setItem('myc_guard_jdn', String(eff));
+      return eff >= Math.max(CUTOFF_JDN, ext);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function refresh() {
+    var st = nativeState();
+    if (st === 'ok' || st === 'life') expired = false;
+    else if (st === 'expired') expired = true;
+    else if (st === null) expired = localExpired();
+    else expired = !!window.__MYC_LOCKED__;
+    return expired;
+  }
+
+  window.__mycExpired = function () { expired = true; showMsg(); };
+  window.__mycReloadLicense = function () { if (!refresh()) hideAll(); };
+
+  /* ---------- پنجره‌ها ---------- */
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  function msgDlg() {
+    var d = document.getElementById('mycExpMsg');
+    if (d) return d;
+
+    d = document.createElement('dialog');
+    d.id = 'mycExpMsg';
+    d.className = 'exp-dlg';
+    d.innerHTML =
+      '<form method="dialog">' +
+      '  <div class="exp-hero"><div class="exp-ico">⏳</div></div>' +
+      '  <h2 class="exp-title">زمان استفاده به پایان رسید</h2>' +
+      '  <p class="exp-body">دورهٔ اعتبار این نسخه از MyC به پایان رسیده است. برای ادامهٔ استفاده، لطفاً نرم‌افزار را تمدید کنید.</p>' +
+      '  <div class="exp-card">' +
+      '    <div class="exp-row"><span>پشتیبانی</span><b dir="ltr">' + SUPPORT_MAIL + '</b></div>' +
+      '    <div class="exp-hint">برای هماهنگی تمدید با ما تماس بگیرید؛ در اسرع وقت پاسخ می‌دهیم.</div>' +
+      '  </div>' +
+      '  <div class="dact">' +
+      '    <button type="button" class="primary" id="expMailBtn">تماس با پشتیبانی</button>' +
+      '    <button type="button" id="expCloseBtn">بستن</button>' +
+      '  </div>' +
+      '</form>';
+    document.body.appendChild(d);
+
+    d.querySelector('#expCloseBtn').onclick = function () { try { d.close(); } catch (e) { } };
+    d.querySelector('#expMailBtn').onclick = function () {
+      try { window.location.href = 'mailto:' + SUPPORT_MAIL + '?subject=' + encodeURIComponent('تمدید MyC'); } catch (e) { }
+    };
+
+    return d;
+  }
+
+  function showMsg() {
+    var d = msgDlg();
+    if (d.open) return;
+    try { d.showModal(); } catch (e) { }
+  }
+
+  function hideAll() {
+    ['mycExpMsg', 'mycCodeDlg', 'mycGrantDlg'].forEach(function (id) {
+      var d = document.getElementById(id);
+      if (d && d.open) { try { d.close(); } catch (e) { } }
+    });
+  }
+
+  /* ---------- پنجرهٔ کد ---------- */
+  function codeDlg() {
+    var d = document.getElementById('mycCodeDlg');
+    if (d) return d;
+
+    d = document.createElement('dialog');
+    d.id = 'mycCodeDlg';
+    d.className = 'code-dlg';
+    d.innerHTML =
+      '<form method="dialog">' +
+      '  <div class="code-hero">🔑</div>' +
+      '  <h2 class="code-title">کد فعال‌سازی</h2>' +
+      '  <p class="code-sub">کد دریافتی از پشتیبانی را وارد کنید.</p>' +
+      '  <input id="mycCodeInput" class="code-input" type="password" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="••••••••">' +
+      '  <div class="code-err" id="mycCodeErr"></div>' +
+      '  <div class="dact">' +
+      '    <button type="button" class="primary" id="mycCodeOk">تأیید</button>' +
+      '    <button type="button" id="mycCodeNo">انصراف</button>' +
+      '  </div>' +
+      '</form>';
+    document.body.appendChild(d);
+
+    d.querySelector('#mycCodeNo').onclick = function () { try { d.close(); } catch (e) { } };
+    d.querySelector('#mycCodeOk').onclick = submitCode;
+
+    var inp = d.querySelector('#mycCodeInput');
+    inp.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitCode(); }
+    });
+
+    return d;
+  }
+
+  function showCode() {
+    var d = codeDlg();
+    if (d.open) return;
+    try { d.showModal(); } catch (e) { }
+    var inp = d.querySelector('#mycCodeInput');
+    if (inp) { inp.value = ''; setTimeout(function () { try { inp.focus(); } catch (e) { } }, 200); }
+    var err = d.querySelector('#mycCodeErr');
+    if (err) err.textContent = '';
+  }
+
+  function submitCode() {
+    var d = codeDlg();
+    var inp = d.querySelector('#mycCodeInput');
+    var err = d.querySelector('#mycCodeErr');
+    var code = (inp && inp.value ? inp.value : '').replace(/[^0-9]/g, '');
+
+    if (code.length < 6) {
+      if (err) err.textContent = 'کد را کامل وارد کنید.';
+      return;
+    }
+
+    var h = sha256(code);
+    var kind = (h === H1) ? '1m' : (h === H3) ? '3m' : (h === HL) ? 'life' : 'bad';
+
+    /* اگر پل جاوا موجود است، همان‌جا هم اعتبارسنجی و ذخیره می‌شود */
+    var native = 'bad';
+    try {
+      if (window.AndroidAqsat && AndroidAqsat.licenseExtend) native = String(AndroidAqsat.licenseExtend(code));
+    } catch (e) { native = 'bad'; }
+
+    if (native === 'bad' && kind === 'bad') {
+      if (err) err.textContent = 'کد نامعتبر است.';
+      try { if (inp) inp.value = ''; } catch (e) { }
+      return;
+    }
+
+    var granted = (native !== 'bad') ? native : kind;
+
+    /* ذخیرهٔ محلی برای حالت بدون پل */
+    try {
+      if (granted === 'life') {
+        localStorage.setItem('myc_ext_end', '9999999');
+      } else {
+        var seenNow = parseInt(localStorage.getItem('myc_guard_jdn') || '0', 10) || 0;
+        var base = Math.max(todayJdn(), Math.max(CUTOFF_JDN, seenNow));
+        localStorage.setItem('myc_ext_end', String(base + (granted === '1m' ? 30 : 90)));
+      }
+    } catch (e) { }
+
+    expired = false;
+    window.__MYC_LOCKED__ = false;
+    try { document.documentElement.removeAttribute('data-locked'); } catch (e) { }
+
+    try { d.close(); } catch (e) { }
+    grantMsg(granted);
+  }
+
+  /* ---------- پیام نتیجهٔ تمدید ---------- */
+  function grantMsg(kind) {
+    var d = document.getElementById('mycGrantDlg');
+
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'mycGrantDlg';
+      d.className = 'exp-dlg';
+      d.innerHTML =
+        '<form method="dialog">' +
+        '  <div class="exp-hero"><div class="exp-ico ok">✓</div></div>' +
+        '  <h2 class="exp-title" id="grantTitle"></h2>' +
+        '  <p class="exp-body" id="grantBody"></p>' +
+        '  <div class="exp-card" id="grantCard"></div>' +
+        '  <div class="dact"><button type="button" class="primary" id="grantOk">باشه</button></div>' +
+        '</form>';
+      document.body.appendChild(d);
+
+      d.querySelector('#grantOk').onclick = function () {
+        try { d.close(); } catch (e) { }
+        try { location.reload(); } catch (e) { }
+      };
+    }
+
+    var t = d.querySelector('#grantTitle');
+    var b = d.querySelector('#grantBody');
+    var c = d.querySelector('#grantCard');
+
+    if (kind === 'life') {
+      t.textContent = 'تمدید مادام‌العمر فعال شد';
+      b.textContent = 'از این پس این نسخه بدون محدودیت زمانی کار می‌کند و نیازی به تمدید دوباره ندارد.';
+      c.innerHTML = '<div class="exp-row"><span>وضعیت</span><b>مادام‌العمر</b></div>';
+    } else if (kind === '3m') {
+      t.textContent = 'سه ماه تمدید شد';
+      b.textContent = 'لطفاً در این مدت با پشتیبانی تماس بگیرید تا وضعیت نسخهٔ شما نهایی شود.';
+      c.innerHTML = '<div class="exp-row"><span>پشتیبانی</span><b dir="ltr">' + SUPPORT_MAIL + '</b></div>';
+    } else {
+      t.textContent = 'یک ماه تمدید شد';
+      b.textContent = 'لطفاً در این مدت با پشتیبانی تماس بگیرید تا وضعیت نسخهٔ شما نهایی شود.';
+      c.innerHTML = '<div class="exp-row"><span>پشتیبانی</span><b dir="ltr">' + SUPPORT_MAIL + '</b></div>';
+    }
+
+    try { d.showModal(); } catch (e) { }
+  }
+
+  /* ---------- حرکات مخفی ---------- */
+  var g = { stage: 0, taps: 0, last: 0 };
+
+  function resetG() { g.stage = 0; g.taps = 0; }
+
+  function tick(kind) {
+    var now = Date.now();
+    if (now - g.last > 2600) resetG();
+    g.last = now;
+
+    if (kind === 'set') {
+      if (g.stage !== 0) resetG();
+      g.taps += 1;
+      if (g.taps >= 11) { g.stage = 1; g.taps = 0; }
+      return;
+    }
+
+    if (kind === 'ring') {
+      if (g.stage !== 1) { resetG(); return; }
+      g.taps += 1;
+      if (g.taps >= 5) { g.stage = 2; g.taps = 0; }
+      return;
+    }
+
+    if (kind === 'bird') {
+      if (g.stage === 2) { resetG(); showCode(); }
+      else resetG();
+    }
+  }
+
+  /* ---------- گرفتن همهٔ لمس‌ها در حالت انقضا ---------- */
+  function insideOurDlg(t) {
+    return !!(t && t.closest && t.closest('#mycExpMsg, #mycCodeDlg, #mycGrantDlg'));
+  }
+
+  document.addEventListener('click', function (ev) {
+    if (!expired) return;
+    var t = ev.target;
+    if (insideOurDlg(t)) return;
+
+    if (t.closest && t.closest('#settingsBtn')) {
+      ev.preventDefault(); ev.stopPropagation();
+      tick('set');
+      return;
+    }
+
+    if (t.closest && (t.closest('.rings .ring.today') || t.closest('.ring.today'))) {
+      ev.preventDefault(); ev.stopPropagation();
+      tick('ring');
+      return;
+    }
+
+    if (t.closest && t.closest('.br-bird')) {
+      ev.preventDefault(); ev.stopPropagation();
+      tick('bird');
+      return;
+    }
+
+    ev.preventDefault();
+    ev.stopPropagation();
+    showMsg();
+  }, true);
+
+  /* ---------- پنهان‌کردن قفل رمز در حالت انقضا ---------- */
+  function hideLock() {
+    if (!expired) return;
+    try {
+      var lk = document.getElementById('lock');
+      if (lk && !lk.classList.contains('hide')) lk.classList.add('hide');
+    } catch (e) { }
+  }
+
+  /* ---------- راه‌اندازی ---------- */
+  setTimeout(function () {
+    if (refresh()) {
+      setTimeout(showMsg, 900);
+      setInterval(hideLock, 700);
+    }
+    hideLock();
+  }, 600);
+
+  setInterval(function () {
+    if (!expired) { refresh(); }
+    hideLock();
+  }, 1500);
+})();

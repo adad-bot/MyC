@@ -10405,3 +10405,117 @@ html[data-locked="1"] body{overflow:hidden}
   font-family:inherit;
   cursor:pointer;
 }
+
+
+/* =========================================================
+   پیام پایان اعتبار + کد فعال‌سازی
+   ========================================================= */
+.exp-dlg,
+.code-dlg{
+  border:0;
+  border-radius:24px;
+  padding:0;
+  width:min(400px, calc(100vw - 28px));
+  background:var(--card);
+  overflow:hidden;
+  box-shadow:0 30px 70px rgba(10,14,25,.45);
+}
+.exp-dlg form,
+.code-dlg form{padding:20px 18px 16px !important}
+
+.exp-dlg::backdrop,
+.code-dlg::backdrop{
+  background:rgba(8,10,16,.66);
+  backdrop-filter:blur(6px);
+}
+
+.exp-hero{display:grid;place-items:center;margin-bottom:6px}
+.exp-ico{
+  width:58px;height:58px;border-radius:20px;
+  display:grid;place-items:center;font-size:26px;
+  background:linear-gradient(135deg, color-mix(in srgb, var(--brand) 18%, var(--card)), color-mix(in srgb, var(--brand) 6%, var(--card)));
+  border:1px solid color-mix(in srgb, var(--brand) 26%, var(--line));
+  box-shadow:0 10px 24px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+.exp-ico.ok{
+  background:linear-gradient(135deg,#16a34a,#22c55e);
+  color:#fff;border-color:transparent;
+  box-shadow:0 10px 24px rgba(22,163,74,.34);
+}
+
+.exp-title{
+  margin:6px 0 6px;text-align:center;
+  font-size:15.5px;font-weight:900;color:var(--ink);line-height:1.6;
+}
+.exp-body{
+  margin:0 0 14px;text-align:center;
+  font-size:12px;font-weight:700;line-height:1.9;color:var(--muted);
+}
+
+.exp-card{
+  border:1px solid var(--line);
+  background:var(--soft);
+  border-radius:16px;
+  padding:12px 14px;
+  margin-bottom:14px;
+}
+.exp-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:11.5px;font-weight:800;
+}
+.exp-row span{color:var(--muted)}
+.exp-row b{color:var(--ink);font-weight:900;font-size:12px}
+.exp-hint{
+  margin-top:8px;padding-top:8px;
+  border-top:1px dashed var(--line);
+  font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.8;
+}
+
+.exp-dlg .dact,
+.code-dlg .dact{padding:0}
+.exp-dlg .dact button,
+.code-dlg .dact button{
+  border-radius:13px;padding:12px;font-family:inherit;
+  font-size:12.5px;font-weight:900;cursor:pointer;
+  border:1px solid var(--line);
+  background:var(--card);color:var(--muted);
+}
+.exp-dlg .dact button.primary,
+.code-dlg .dact button.primary{
+  border-color:transparent;color:#fff;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  box-shadow:0 8px 20px color-mix(in srgb, var(--brand) 30%, transparent);
+}
+
+/* کد فعال‌سازی */
+.code-hero{
+  width:52px;height:52px;margin:0 auto 10px;
+  border-radius:18px;display:grid;place-items:center;font-size:22px;
+  background:color-mix(in srgb, var(--brand) 12%, var(--card));
+  border:1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
+}
+.code-title{
+  margin:0 0 4px;text-align:center;
+  font-size:14.5px;font-weight:900;color:var(--ink);
+}
+.code-sub{
+  margin:0 0 14px;text-align:center;
+  font-size:11.5px;font-weight:700;color:var(--muted);
+}
+.code-input{
+  width:100%;box-sizing:border-box;
+  padding:14px 16px;border-radius:14px;
+  border:1.4px solid var(--line);
+  background:var(--soft);color:var(--ink);
+  font-family:inherit;font-size:17px;font-weight:900;
+  letter-spacing:6px;text-align:center;
+  direction:ltr;outline:none;
+}
+.code-input:focus{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb, var(--brand) 16%, transparent)}
+.code-err{
+  min-height:16px;margin:8px 2px 10px;
+  font-size:11px;font-weight:800;color:#dc2626;text-align:center;
+}
+
+:root[data-theme="dark"] .exp-card{background:#141a24;border-color:#2c3a52}
+:root[data-theme="dark"] .code-input{background:#141a24;border-color:#2c3a52;color:#E7EDF6}

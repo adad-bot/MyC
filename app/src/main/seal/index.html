@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=313">
+<link rel="stylesheet" href="styles.css?v=315">
 <script>
 (function () {
   try {
@@ -23,7 +23,7 @@
 <script>
 /* ---------------------------------------------------------
    محافظ تاریخ پایان: از ۵ فروردین ۱۴۰۶ نرم‌افزار غیرفعال است
-   (مستقل از تمدید، تاریخ سیستم و حذف/نصب دوباره)
+   (با احتساب تمدیدهای انجام‌شده)
    --------------------------------------------------------- */
 (function () {
   function g2jdn(gy, gm, gd) {
@@ -35,46 +35,46 @@
   }
 
   var CUTOFF = 2461490;           /* ۱۴۰۶/۰۱/۰۵ */
-  var KEY = 'myc_guard_jdn';
 
   function today() {
     var n = new Date();
     return g2jdn(n.getFullYear(), n.getMonth() + 1, n.getDate());
   }
 
-  var seen = 0;
-  try { seen = parseInt(localStorage.getItem(KEY) || '0', 10) || 0; } catch (e) { }
+  function nativeState() {
+    try {
+      if (window.AndroidAqsat && AndroidAqsat.licenseState) {
+        return String(AndroidAqsat.licenseState());
+      }
+    } catch (e) { }
+    return null;
+  }
 
-  var t = today();
-  var eff = Math.max(t, seen);
+  var st = nativeState();
+  var expired = false;
 
-  try { if (eff > seen) localStorage.setItem(KEY, String(eff)); } catch (e) { }
+  if (st === 'life' || st === 'ok') {
+    expired = false;
+  } else if (st === 'expired') {
+    expired = true;
+  } else {
+    /* بدون پل (مرورگر): محاسبهٔ محلی */
+    var seen = 0;
+    try { seen = parseInt(localStorage.getItem('myc_guard_jdn') || '0', 10) || 0; } catch (e) { }
 
-  if (eff >= CUTOFF) {
+    var t = today();
+    var eff = Math.max(t, seen);
+    try { if (eff > seen) localStorage.setItem('myc_guard_jdn', String(eff)); } catch (e) { }
+
+    var ext = 0;
+    try { ext = parseInt(localStorage.getItem('myc_ext_end') || '0', 10) || 0; } catch (e) { }
+
+    expired = eff >= Math.max(CUTOFF, ext);
+  }
+
+  if (expired) {
     window.__MYC_LOCKED__ = true;
     document.documentElement.setAttribute('data-locked', '1');
-
-    function paint() {
-      try {
-        document.title = 'MyC — پایان اعتبار';
-        document.body.innerHTML =
-          '<div class="myc-lock">' +
-            '<div class="myc-lock-card">' +
-              '<div class="myc-lock-ico">🔒</div>' +
-              '<h1>اعتبار این نسخه به پایان رسیده است</h1>' +
-              '<p class="myc-lock-msg">برای تمدید نرم‌افزار اقدام کنید</p>' +
-              '<p class="myc-lock-sub">این نسخه از تاریخ ۵ فروردین ۱۴۰۶ غیرفعال شده است.</p>' +
-              '<a class="myc-lock-mail" href="mailto:Karaneh.SecTech@mail.ir">Karaneh.SecTech@mail.ir</a>' +
-            '</div>' +
-          '</div>';
-      } catch (e) { }
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', paint);
-    } else {
-      paint();
-    }
   }
 })();
 </script>
@@ -1141,7 +1141,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=272"></script>
+<script src="app.js?v=274"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>
