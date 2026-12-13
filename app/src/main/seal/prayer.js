@@ -675,7 +675,7 @@
           '    <label>شهر</label><select id="prCity"></select>' +
           '  </div>' +
           '  <div class="pr-note">مبنای محاسبه: فجر ۱۷٫۷°، مغرب ۴٫۵° (شیعه)</div>' +
-          '  <div class="pr-f"><label>نمایش کارت</label>' +
+          '  <div class="pr-f"><label>نمایش اوقات شرعی</label>' +
           '    <div class="pr-modes" id="prModes">' +
           '      <button type="button" data-mode="full">کامل</button>' +
           '      <button type="button" data-mode="bar">فشرده</button>' +
@@ -688,13 +688,13 @@
           '  </div>' +
           '  <div class="pr-arcbox" id="prArcBox"></div>' +
           '  <div class="pr-times" id="prTimes"></div>' +
+          '  <div class="pr-tut">' +
+          '    <button type="button" class="pr-tuthead" id="prTutBtn"><span>آموزش تصویری اوقات شرعی</span><i id="prTutArrow">▾</i></button>' +
+          '    <div class="pr-tutbody" id="prTutBody"></div>' +
+          '  </div>' +
           '  <div class="pr-tools">' +
           '    <button type="button" class="pr-tool" id="prQibla"><b>🧭 قبله‌نما</b><i id="prQiblaTxt">جهت قبله</i></button>' +
-          '    <button type="button" class="pr-tool" id="prHide"><b>👁 نمایش کارت</b><i id="prHideTxt">روی صفحهٔ اصلی</i></button>' +
-          '  </div>' +
-          '  <div class="pr-tut">' +
-          '    <button type="button" class="pr-tuthead" id="prTutBtn"><span>آموزش تصویری اوقات شرعی</span><i>▾</i></button>' +
-          '    <div class="pr-tutbody" id="prTutBody"></div>' +
+          '    <button type="button" class="pr-tool" id="prHide"><b>👁 نمایش اوقات شرعی</b><i id="prHideTxt">روی صفحهٔ اصلی</i></button>' +
           '  </div>' +
           '</div>' +
           '<div class="pr-foot"><button type="button" class="pr-ok" id="prOk">بستن</button></div>' +
@@ -786,9 +786,16 @@
         dlg.querySelector('#prTutBtn').onclick = function () {
           tutOpen = !tutOpen;
           var body = dlg.querySelector('#prTutBody');
-          body.style.display = tutOpen ? 'block' : 'none';
-          dlg.querySelector('#prTutBtn i').textContent = tutOpen ? '▴' : '▾';
-          if (tutOpen) paintTutorial();
+          if (body) {
+            paintTutorial();
+            body.classList.toggle('open', tutOpen);
+            body.style.display = tutOpen ? 'block' : 'none';
+          }
+          var ar = dlg.querySelector('#prTutArrow');
+          if (ar) ar.textContent = tutOpen ? '▴' : '▾';
+          if (tutOpen) {
+            try { body.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+          }
         };
 
         dlg.querySelector('#prModes').addEventListener('click', function (ev) {
@@ -927,24 +934,38 @@
         if (ad) {
           ad.textContent = '';
 
-          function chk(labelTxt, checked, onChange) {
+          /* سوییچ با ظاهر روشن/خاموش واضح */
+          function swRow(labelTxt, checked, onChange, sub) {
             var lb = document.createElement('label');
-            lb.className = 'pr-adh-check';
+            lb.className = 'adh-sw pr-adh-sw';
+
             var cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.checked = !!checked;
             cb.onchange = onChange;
-            lb.append(cb, document.createTextNode(labelTxt));
+
+            var ii = document.createElement('i');
+            var bb = document.createElement('b');
+            bb.textContent = labelTxt;
+
+            lb.append(cb, ii, bb);
+
+            if (sub) {
+              var em = document.createElement('em');
+              em.textContent = sub;
+              lb.appendChild(em);
+            }
+
             return lb;
           }
 
-          ad.appendChild(chk('پخش خودکار اذان در وقت نماز', c.auto !== false, function () {
+          ad.appendChild(swRow('پخش خودکار اذان در وقت نماز', c.auto !== false, function () {
             var q = cfg(); q.auto = this.checked; saveCfg(); paint();
           }));
 
-          ad.appendChild(chk('ربنا قبل از اذان (استاد شجریان)', !!c.rabbana, function () {
+          ad.appendChild(swRow('ربنا قبل از اذان', !!c.rabbana, function () {
             var q = cfg(); q.rabbana = this.checked; saveCfg(); paint();
-          }));
+          }, 'استاد شجریان'));
 
           var hint = document.createElement('div');
           hint.className = 'pr-adhan-hint';
@@ -953,21 +974,52 @@
             : 'اگر روشن باشد، اذانِ انتخابی رأس وقت نماز به‌صورت خودکار پخش می‌شود.';
           ad.appendChild(hint);
 
-          var row = document.createElement('div');
-          row.className = 'pr-adhan-row';
-          ADHAN.forEach(function (x) {
-            var chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'pr-adhan-chip' + ((c.adhan || ADHAN[0].f) === x.f ? ' on' : '');
-            chip.textContent = x.t;
-            chip.onclick = function () {
-              var q = cfg(); q.adhan = x.f; saveCfg(); paint();
-              try { toast('اذان ' + x.t + ' انتخاب شد'); } catch (e) { }
-            };
-            row.appendChild(chip);
-          });
-          ad.appendChild(row);
+          /* گویندهٔ هر اذان */
+          var list = document.createElement('div');
+          list.className = 'pr-adh-list';
 
+          ADH_ORDER.forEach(function (k) {
+            var rec = reciterOf(voiceFor(k));
+
+            var row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'pr-adh-row';
+
+            var ic = document.createElement('span');
+            ic.className = 'pr-adh-row-ic';
+            ic.textContent = '🕌';
+
+            var tx = document.createElement('span');
+            tx.className = 'pr-adh-row-tx';
+
+            var b1 = document.createElement('b');
+            b1.textContent = 'اذان ' + ADH_NAMES[k];
+
+            var i1 = document.createElement('i');
+            i1.textContent = rec.t + (t ? ' · ' + hm(t[k]) : '');
+
+            tx.append(b1, i1);
+
+            var go = document.createElement('span');
+            go.className = 'pr-adh-row-go';
+            go.textContent = '‹';
+
+            row.append(ic, tx, go);
+            row.onclick = function () { openPick(k); };
+
+            list.appendChild(row);
+          });
+
+          ad.appendChild(list);
+
+          var allBtn = document.createElement('button');
+          allBtn.type = 'button';
+          allBtn.className = 'pr-adh-all';
+          allBtn.textContent = 'یک گوینده برای همهٔ اذان‌ها';
+          allBtn.onclick = function () { openPick('all'); };
+          ad.appendChild(allBtn);
+
+          /* پخش و توقف */
           var actions = document.createElement('div');
           actions.className = 'pr-adhan-actions';
 
@@ -996,7 +1048,8 @@
 
           var sel = document.createElement('div');
           sel.className = 'pr-adhan-note';
-          sel.textContent = 'اذان انتخابی: ' + (adhanName(c.adhan) || ADHAN[0].t);
+          var defRec = reciterOf(c.adhan || ADHAN[0].f);
+          sel.textContent = 'اذان پیش‌فرض: ' + defRec.t + ' · برای هر اذان می‌توانی گوینده را جدا انتخاب کنی.';
           ad.appendChild(sel);
         }
       } catch (e) { }
@@ -1016,25 +1069,91 @@
   function paintTutorial() {
     try {
       var body = document.getElementById('prTutBody');
-      if (!body || body.dataset.done) return;
+      if (!body) return;
 
+      if (body.dataset.done === '1') return;
       body.dataset.done = '1';
-      body.innerHTML =
-        '<div class="pr-step">' +
-        '  <div class="pr-step-ico">🌅</div>' +
-        '  <b>طلوع</b>' +
-        '  <p>لبهٔ بالای خورشید از افق شرقی پیدا می‌شود؛ وقت نماز صبح تا این لحظه است.</p>' +
-        '</div>' +
-        '<div class="pr-step">' +
-        '  <div class="pr-step-ico">☀️</div>' +
-        '  <b>ظهر شرعی</b>' +
-        '  <p>خورشید به بالاترین نقطهٔ آسمان می‌رسد و سایه کوتاه‌ترین حالت را دارد؛ وقت نماز ظهر شروع می‌شود.</p>' +
-        '</div>' +
-        '<div class="pr-step">' +
-        '  <div class="pr-step-ico">🌇</div>' +
-        '  <b>غروب و مغرب</b>' +
-        '  <p>با پنهان‌شدن قرص خورشید، وقت فضیلت مغرب نزدیک می‌شود؛ مغرب شرعی وقتی است که سرخی سمت مشرق از بین برود (حدود ۱۵ دقیقه بعد).</p>' +
-        '</div>';
+
+      function sky(kind, title, desc) {
+        var wrap = document.createElement('div');
+        wrap.className = 'pr-step';
+
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 300 96');
+        svg.setAttribute('class', 'pr-step-svg');
+
+        /* آسمان */
+        var bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        bg.setAttribute('x', '0'); bg.setAttribute('y', '0');
+        bg.setAttribute('width', '300'); bg.setAttribute('height', '96');
+        bg.setAttribute('rx', '12');
+        bg.setAttribute('fill', kind === 'night' ? '#0f172a' : '#eff6ff');
+        svg.appendChild(bg);
+
+        /* خط افق */
+        var hor = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        hor.setAttribute('x1', '14'); hor.setAttribute('y1', '74');
+        hor.setAttribute('x2', '286'); hor.setAttribute('y2', '74');
+        hor.setAttribute('stroke', kind === 'night' ? '#33456b' : '#c7d2fe');
+        hor.setAttribute('stroke-width', '2');
+        svg.appendChild(hor);
+
+        /* خورشید یا ماه */
+        var orb = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        var cx = kind === 'rise' ? 74 : kind === 'noon' ? 150 : 226;
+        var cy = kind === 'rise' ? 76 : kind === 'noon' ? 26 : 76;
+        orb.setAttribute('cx', String(cx));
+        orb.setAttribute('cy', String(cy));
+        orb.setAttribute('r', '13');
+        orb.setAttribute('fill', kind === 'night' ? '#cbd5f5' : '#fbbf24');
+        svg.appendChild(orb);
+
+        /* پرتوها برای ظهر */
+        if (kind === 'noon') {
+          for (var a = 0; a < 8; a++) {
+            var ang = (a * Math.PI) / 4;
+            var l1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            l1.setAttribute('x1', String(150 + Math.cos(ang) * 18));
+            l1.setAttribute('y1', String(26 + Math.sin(ang) * 18));
+            l1.setAttribute('x2', String(150 + Math.cos(ang) * 25));
+            l1.setAttribute('y2', String(26 + Math.sin(ang) * 25));
+            l1.setAttribute('stroke', '#f59e0b');
+            l1.setAttribute('stroke-width', '2');
+            l1.setAttribute('stroke-linecap', 'round');
+            svg.appendChild(l1);
+          }
+        }
+
+        /* کمان مسیر */
+        var arc = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arc.setAttribute('d', 'M 40 74 Q 150 ' + (kind === 'night' ? '30' : '6') + ' 260 74');
+        arc.setAttribute('fill', 'none');
+        arc.setAttribute('stroke', kind === 'night' ? '#3b4d75' : '#bfdbfe');
+        arc.setAttribute('stroke-width', '2');
+        arc.setAttribute('stroke-dasharray', '4 5');
+        svg.appendChild(arc);
+
+        wrap.appendChild(svg);
+
+        var t = document.createElement('b');
+        t.textContent = title;
+        wrap.appendChild(t);
+
+        var d = document.createElement('p');
+        d.textContent = desc;
+        wrap.appendChild(d);
+
+        return wrap;
+      }
+
+      body.appendChild(sky('rise', 'طلوع', 'لبهٔ بالای خورشید از افق شرقی پیدا می‌شود؛ وقت نماز صبح تا این لحظه است.'));
+      body.appendChild(sky('noon', 'ظهر شرعی', 'خورشید به بالاترین نقطهٔ آسمان می‌رسد و سایه کوتاه‌ترین حالت را دارد؛ وقت نماز ظهر و عصر از اینجا شروع می‌شود.'));
+      body.appendChild(sky('night', 'غروب و مغرب', 'با پنهان‌شدن قرص خورشید، وقت فضیلت مغرب نزدیک می‌شود؛ مغرب شرعی وقتی است که سرخی سمت مشرق از بین برود (حدود ۱۵ دقیقه بعد).'));
+
+      var note = document.createElement('div');
+      note.className = 'pr-step-note';
+      note.textContent = 'اوقات این برنامه بر پایهٔ فجر ۱۷٫۷ درجه و مغرب ۴٫۵ درجه (روش شیعه) و برای شهر انتخابی محاسبه می‌شود.';
+      body.appendChild(note);
     } catch (e) { }
   }
 
@@ -1095,7 +1214,9 @@
           c.assign = {};
           saveCfg();
           try { dlg.close(); } catch (e) { }
-          adhPaint();
+          try { adhPaint(); } catch (e) { }
+          try { paint(); } catch (e) { }
+          try { render(); } catch (e) { }
           try { toast('برای همهٔ اذان‌ها انتخاب شد'); } catch (e) { }
         };
       }
@@ -1138,7 +1259,9 @@
           }
           saveCfg();
           try { dlg.close(); } catch (e) { }
-          adhPaint();
+          try { adhPaint(); } catch (e) { }
+          try { paint(); } catch (e) { }
+          try { render(); } catch (e) { }
           try { toast('«' + x.t + '» انتخاب شد'); } catch (e) { }
         };
 
