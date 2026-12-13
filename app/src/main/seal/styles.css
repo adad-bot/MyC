@@ -10686,3 +10686,34 @@ select.no-arrow,
 select.no-arrow:root[data-theme]{
   background-image:none !important;
 }
+
+
+/* ---------- فلش یکدست برای فهرست‌های داخل نوار جستجو و گزارش */
+/* search-select-arrow */
+#searchBar select,
+#searchBar .ds-panel select,
+.searchbar select,
+.sb-row select,
+.ds-panel select,
+.date-search select,
+#dateSearch select{
+  -webkit-appearance:none !important;
+  appearance:none !important;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>") !important;
+  background-repeat:no-repeat !important;
+  background-position:left 13px center !important;
+  background-size:11px 11px !important;
+}
+
+:root[data-theme="dark"] #searchBar select,
+:root[data-theme="dark"] #searchBar .ds-panel select,
+:root[data-theme="dark"] .searchbar select,
+:root[data-theme="dark"] .sb-row select,
+:root[data-theme="dark"] .ds-panel select,
+:root[data-theme="dark"] .date-search select,
+:root[data-theme="dark"] #dateSearch select{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a5b4fc' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>") !important;
+  background-repeat:no-repeat !important;
+  background-position:left 13px center !important;
+  background-size:11px 11px !important;
+}
