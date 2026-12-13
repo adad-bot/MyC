@@ -291,7 +291,7 @@ const LEGACY2 = 'aqsat_v2';
 const LEGACY1 = 'aqsat_v1';
 
 const DEFAULT_SETTINGS = {
-  pinHash: '', masterHash: hash('563570'),
+  pinHash: '', masterHash: hash('563570'), hijriOffset: 0,
   sound: true, chqDays: 1, genDays: 3, theme: 'light', fontScale: 5, requirePin: true,
   biometric: true,
   fails: 0, lockUntil: 0, lastBackup: null
@@ -3975,7 +3975,7 @@ try {
 
 function toDate(jdn) { const g = d2g(jdn); return new Date(g.gy, g.gm - 1, g.gd); }
 function gLabel(jdn) { return FMT_G.format(toDate(jdn)); }
-function hLabel(jdn) { return FMT_H ? FMT_H.format(toDate(jdn)) : ''; }
+function hLabel(jdn) { return FMT_H ? FMT_H.format(toDate(jdn - hijriOffsetDays())) : ''; }
 function wLabel(jdn) { return FMT_W.format(toDate(jdn)); }
 
 const OCCASIONS = {
@@ -3994,7 +3994,7 @@ const OCCASIONS = {
 const HIJRI_OCCASIONS = {
   '1-9': [{ t: 'تاسوعای حسینی', h: true, d: 'نهم محرم؛ روز بزرگداشت حضرت ابوالفضل العباس و یاران امام حسین (ع).' }],
   '1-10': [{ t: 'عاشورای حسینی', h: true, d: 'دهم محرم؛ سالروز شهادت امام حسین (ع) و یارانشان در کربلا.' }],
-  '1-12': [{ t: 'شهادت امام سجاد (ع)', d: 'دوازدهم محرم؛ سالروز شهادت امام زین‌العابدین (ع).' }],
+
   '2-20': [{ t: 'اربعین حسینی', d: 'بیستم صفر؛ چهلمین روز شهادت امام حسین (ع) و یارانش.' }],
   '2-28': [{ t: 'رحلت پیامبر (ص)', h: true, d: 'بیست‌وهشتم صفر؛ سالروز رحلت حضرت محمد (ص) و شهادت امام حسن مجتبی (ع).' }],
   '2-30': [{ t: 'شهادت امام رضا (ع)', h: true, d: 'سی‌ام صفر؛ سالروز شهادت امام علی بن موسی الرضا (ع).' }],
@@ -4012,6 +4012,38 @@ const HIJRI_OCCASIONS = {
   '12-18': [{ t: 'عید غدیر خم', h: true, d: 'هجدهم ذی‌الحجه؛ سالروز واقعهٔ غدیر خم.' }],
   '12-24': [{ t: 'مباهله', d: 'بیست‌وچهارم ذی‌الحجه؛ سالروز واقعهٔ مباهله پیامبر (ص) با مسیحیان نجران.' }]
 };
+
+/* HIJRI_FIXED_V1 — اصلاح و تکمیل مناسبت‌های قمری */
+Object.assign(HIJRI_OCCASIONS, {
+  '1-1': [{ t: 'آغاز سال هجری قمری', d: 'اول محرم؛ آغاز سال ۱۴۴۷ هجری قمری.' }],
+  '2-25': [{ t: 'شهادت امام سجاد (ع)', d: 'بیست‌وپنجم صفر؛ سالروز شهادت امام زین‌العابدین (ع) بنا بر منابع شیعی.' }],
+
+
+
+
+
+
+  '3-8': [{ t: 'شهادت امام حسن عسکری (ع)', d: 'هشتم ربیع‌الاول؛ سالروز شهادت امام حسن عسکری (ع).' }],
+
+  '4-8': [{ t: 'ولادت امام حسن عسکری (ع)', d: 'هشتم ربیع‌الثانی؛ سالروز ولادت امام حسن عسکری (ع).' }],
+
+  '7-1': [{ t: 'ولادت امام محمد باقر (ع)', d: 'اول رجب؛ سالروز ولادت امام محمد باقر (ع).' }],
+  '7-3': [{ t: 'شهادت امام علی النقی (ع)', d: 'سوم رجب؛ سالروز شهادت امام علی النقی (ع).' }],
+  '7-10': [{ t: 'ولادت امام محمد تقی (ع)', d: 'دهم رجب؛ سالروز ولادت امام محمد تقی جوادالائمه (ع).' }],
+  '7-15': [{ t: 'وفات حضرت زینب (س)', d: 'پانزدهم رجب؛ سالروز وفات حضرت زینب (س) بنا بر روایتی.' }],
+  '7-25': [{ t: 'شهادت امام موسی کاظم (ع)', d: 'بیست‌وپنجم رجب؛ سالروز شهادت امام موسی کاظم (ع).' }],
+
+  '8-3': [{ t: 'ولادت امام حسین (ع)', d: 'سوم شعبان؛ سالروز ولادت سالار شهیدان امام حسین (ع).' }],
+  '8-4': [{ t: 'ولادت حضرت عباس (ع)', d: 'چهارم شعبان؛ سالروز ولادت قمر بنی‌هاشم حضرت عباس (ع).' }],
+  '8-5': [{ t: 'ولادت امام سجاد (ع)', d: 'پنجم شعبان؛ سالروز ولادت امام سجاد (ع).' }],
+
+  '10-29': [{ t: 'شهادت امام محمد تقی (ع)', d: 'بیست‌ونهم ذی‌القعده؛ سالروز شهادت امام جواد (ع).' }],
+
+  '11-11': [{ t: 'ولادت امام رضا (ع)', d: 'یازدهم ذی‌القعده؛ سالروز ولادت امام علی بن موسی الرضا (ع).' }],
+
+  '12-7': [{ t: 'شهادت امام محمد باقر (ع)', d: 'هفتم ذی‌الحجه؛ سالروز شهادت امام محمد باقر (ع).' }],
+  '12-15': [{ t: 'ولادت امام علی النقی (ع)', d: 'پانزدهم ذی‌الحجه؛ سالروز ولادت امام علی النقی (ع) بنا بر روایتی.' }]
+});
 
 /* حدیث کوتاه برای مناسبت‌های ولادت و شهادت */
 const HADITHS = {
@@ -4050,10 +4082,19 @@ try {
   FMT_HMD = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month: 'numeric', day: 'numeric' });
 } catch (e) { /* */ }
 
+/* اختلاف اختیاری کاربر برای تاریخ قمری (روز) */
+function hijriOffsetDays() {
+  try {
+    var v = (S && S.d && S.d.settings) ? Number(S.d.settings.hijriOffset) : 0;
+    if (!isFinite(v)) return 0;
+    return Math.max(-2, Math.min(2, Math.round(v)));
+  } catch (e) { return 0; }
+}
+
 function hijriParts(jdn) {
   if (!FMT_HMD) return null;
   try {
-    const parts = FMT_HMD.formatToParts(toDate(jdn));
+    const parts = FMT_HMD.formatToParts(toDate(jdn - hijriOffsetDays()));
     let m = 0, d = 0;
     for (const p of parts) {
       if (p.type === 'month') m = parseInt(p.value, 10);
@@ -4111,6 +4152,63 @@ function autoOccDesc(title) {
   } catch (e) { return ''; }
 }
 
+/* یکسان‌سازی عنوان برای حذف مناسبت‌های تکراری */
+function occDedupeKey(t) {
+  try {
+    var x = String(t || '');
+    x = x.replace(/\([^)]*\)/g, ' ').replace(/[«»"'،.:؛\-–—]/g, ' ');
+    x = x.replace(/حضرت|امام|علیه‌السلام|سلام‌الله‌علیه/g, ' ');
+    x = x.replace(/ابوالفضل|قمر بنی‌هاشم/g, 'عباس');
+    x = x.replace(/زین‌العابدین/g, 'سجاد');
+    x = x.replace(/جوادالائمه/g, 'جواد');
+    x = x.replace(/ه‍?\.?ق\.?/g, ' ');
+    x = x.replace(/\s+/g, ' ').trim();
+
+    x = x.replace(/سعید|مبارک|بزرگ|عزیز|خجسته/g, ' ').replace(/\s+/g, ' ').trim();
+
+    var ev = (x.match(/ولادت|شهادت|رحلت|وفات|میلاد|تولد|عید|شب|روز|مبعث|غدیر|مباهله|اربعین/) || [''])[0];
+    var name = x.replace(/ولادت|شهادت|رحلت|وفات|میلاد|تولد|عید|شب|روز|مبعث|غدیر|مباهله|اربعین/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+
+    /* واژه‌های تکراری حذف و دو واژهٔ نخست نگه داشته شود */
+    var toks = name.split(' ').filter(Boolean).map(function (w) {
+      return w.replace(/^ال/, '');
+    });
+    var uniq = [];
+    toks.forEach(function (w) { if (w && uniq.indexOf(w) < 0) uniq.push(w); });
+    name = uniq.slice(0, 2).join(' ');
+
+    return (ev || 'x') + '|' + (name || 'x');
+  } catch (e) { return String(t || ''); }
+}
+
+function dedupeOccList(list) {
+  try {
+    var seen = {};
+    var out = [];
+
+    list.forEach(function (o) {
+      if (!o) return;
+      var k = occDedupeKey(o.t);
+
+      if (!seen[k]) {
+        seen[k] = o;
+        out.push(o);
+        return;
+      }
+
+      /* اگر نسخهٔ تازه‌تر توضیح کامل‌تری دارد، همان بماند */
+      var prev = seen[k];
+      if ((o.d || '').length > (prev.d || '').length) {
+        prev.d = o.d;
+        if (o.h) prev.h = true;
+      }
+    });
+
+    return out;
+  } catch (e) { return list; }
+}
+
 function allOcc(jdn) {
   const j = d2j(jdn);
   const list = occList(j.jm, j.jd).concat(hijriOcc(jdn)).concat(worldOcc(jdn));
@@ -4125,7 +4223,7 @@ function allOcc(jdn) {
     } catch (e) { }
   });
 
-  return list;
+  return dedupeOccList(list);
 }
 
 /* مناسبت‌های رسمی و تکمیلی (h = تعطیل رسمی) */
@@ -13231,8 +13329,28 @@ function worldOcc(jdn) {
 
         var dupIdx = -1;
 
+        var normOcc = function (t) {
+          try {
+            var x = String(t || '');
+            x = x.replace(/[«»"']/g, ' ');
+            x = x.replace(/\([^)]*\)/g, ' ');
+            x = x.replace(/حضرت|امام|علیه‌السلام|\(ع\)|\(س\)|\(ص\)/g, ' ');
+            x = x.replace(/ه‍?\.?ق\.?/g, ' ');
+            x = x.replace(/\s+/g, ' ').trim();
+            return x;
+          } catch (e) { return String(t || ''); }
+        };
+
+        var ni = normOcc(item.t);
+
         for (var i = 0; i < list.length; i++) {
-          if (list[i] && list[i].t && list[i].t.trim() === item.t.trim()) { dupIdx = i; break; }
+          if (!list[i] || !list[i].t) continue;
+
+          if (list[i].t.trim() === item.t.trim()) { dupIdx = i; break; }
+
+          /* تکراری با عنوان متفاوت ولی همان شخص و همان رخداد */
+          var nl = normOcc(list[i].t);
+          if (nl && ni && (nl === ni || ni.indexOf(nl) === 0 || nl.indexOf(ni) === 0)) { dupIdx = i; break; }
         }
 
         if (dupIdx < 0) list.push(item);
@@ -22384,6 +22502,31 @@ function mycNoteNeedTitle() {
         try { render(); } catch (e) { }
       });
     });
+
+    /* تنظیم تاریخ قمری */
+    var hOff = dlg.querySelector('#hijriOffsetSel');
+    if (hOff && !hOff.dataset.wired) {
+      hOff.dataset.wired = '1';
+      hOff.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button[data-off]');
+        if (!b) return;
+        var v = Number(b.getAttribute('data-off')) || 0;
+        s.hijriOffset = Math.max(-2, Math.min(2, v));
+        save2();
+        hOff.querySelectorAll('button').forEach(function (x) {
+          x.classList.toggle('on', Number(x.getAttribute('data-off')) === s.hijriOffset);
+        });
+        try { renderCal(); } catch (e) { }
+        try { render(); } catch (e) { }
+        try { toast('تاریخ قمری ' + (v === 0 ? 'پیش‌فرض' : (v > 0 ? '+' + v : String(v)) + ' روز')); } catch (e) { }
+      });
+    }
+
+    if (hOff) {
+      hOff.querySelectorAll('button').forEach(function (x) {
+        x.classList.toggle('on', Number(x.getAttribute('data-off')) === Number(s.hijriOffset || 0));
+      });
+    }
 
     /* گزینهٔ بی‌اثر «تیزکردن تصویر» پنهان شود */
     var sharp = dlg.querySelector('#sharpChk');

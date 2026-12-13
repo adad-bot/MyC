@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=332">
+<link rel="stylesheet" href="styles.css?v=333">
 <script>
 (function () {
   try {
@@ -726,6 +726,18 @@
     </label>
     <div class="dyn-cal-hint" id="dynCalHint">نمایش طبیعت متحرک، خورشید، ماه، ابرها و تغییرات شب و روز در تقویم.</div>
 
+    <div class="hijri-offset-row">
+      <div class="k">تنظیم تاریخ قمری</div>
+      <div class="hint">اگر تاریخ قمری برنامه با تقویم محلی شما یک روز اختلاف داشت، اینجا اصلاح کن.</div>
+      <div class="seg" id="hijriOffsetSel" style="margin:6px 0 0">
+        <button type="button" data-off="-2">−۲</button>
+        <button type="button" data-off="-1">−۱</button>
+        <button type="button" data-off="0" class="on">۰</button>
+        <button type="button" data-off="1">+۱</button>
+        <button type="button" data-off="2">+۲</button>
+      </div>
+    </div>
+
     <button type="button" class="sty-entry" id="styleBtn">
       <span class="sty-entry-ico">🕌</span>
       <span class="sty-entry-tx"><b>زمینه‌ها و طرح‌ها</b><i>طرح اسلامی اوقات شرعی و رنگ ردیف خدمات</i></span>
@@ -1174,7 +1186,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=294"></script>
+<script src="app.js?v=296"></script>
 <script src="tags.js?v=31"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>
