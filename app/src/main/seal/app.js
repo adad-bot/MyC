@@ -22577,3 +22577,90 @@ setInterval(function () {
     if (d && d.open) ensureCalAddBtn();
   } catch (e) { }
 }, 900);
+
+/* =========================================================
+   ثبت با یک لمس (رفع نیاز به دو بار زدن دکمه‌های ذخیره)
+   - اگر مرورگر/کیبورد اولین کلیک را بخورد، لمس همان دکمه
+     مستقیماً فرم را ارسال می‌کند.
+   - ارسال دوباره در فاصلهٔ کوتاه مسدود می‌شود.
+   ========================================================= */
+(function () {
+  'use strict';
+  if (window.__mycFastSubmit) return;
+  window.__mycFastSubmit = true;
+
+  var pending = null;
+
+  function isSubmitBtn(el) {
+    try {
+      if (!el || !el.closest) return null;
+      return el.closest('button[type="submit"], button[data-submit="1"]');
+    } catch (e) { return null; }
+  }
+
+  function formOf(btn) {
+    try {
+      if (btn.form) return btn.form;
+      var f = btn.closest('form');
+      return f || null;
+    } catch (e) { return null; }
+  }
+
+  /* جلوگیری از ذخیرهٔ تکراری */
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target;
+    if (!f || !f.dataset) return;
+
+    var now = Date.now();
+    var last = Number(f.dataset.lastSubmit || 0);
+
+    if (now - last < 700) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      return;
+    }
+
+    f.dataset.lastSubmit = String(now);
+  }, true);
+
+  /* لمس دکمه: اگر کلیک بعدی نیاید، خودمان فرم را می‌فرستیم */
+  document.addEventListener('touchend', function (ev) {
+    var b = isSubmitBtn(ev.target);
+    if (!b || b.disabled) return;
+
+    var f = formOf(b);
+    if (!f) return;
+
+    if (pending && pending.timer) clearTimeout(pending.timer);
+
+    pending = {
+      btn: b,
+      form: f,
+      at: Date.now(),
+      timer: setTimeout(function () {
+        if (!pending || pending.btn !== b) return;
+
+        try {
+          if (typeof f.requestSubmit === 'function') f.requestSubmit(b);
+          else f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        } catch (e) { }
+
+        pending = null;
+      }, 450)
+    };
+  }, { passive: true });
+
+  /* اگر کلیک طبیعی رسید، تایمر را لغو کن تا دوبار ثبت نشود */
+  document.addEventListener('click', function (ev) {
+    if (!pending) return;
+
+    var b = isSubmitBtn(ev.target);
+    if (!b) return;
+
+    if (pending.btn === b) {
+      if (pending.timer) clearTimeout(pending.timer);
+      pending = null;
+    }
+  }, true);
+})();
+
