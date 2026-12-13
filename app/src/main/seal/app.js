@@ -14672,10 +14672,7 @@ function applyTheme() {
     /* هماهنگ‌کردن نوار سیستم (مثلث / دایره / مربع) */
     try { setTimeout(syncSystemBars, 40); } catch (e) { }
 
-    if (st.fontSize) {
-      root.style.setProperty('--fs', String(st.fontSize) + 'px');
-      document.body && (document.body.style.fontSize = String(st.fontSize) + 'px');
-    }
+    /* اندازهٔ فونت با fontScale و در ماژول تنظیمات اعمال می‌شود */
   } catch (e) { }
 }
 
@@ -14703,6 +14700,28 @@ function backupPayload() {
     return JSON.stringify({ app: 'MyC', v: 3, at: Date.now(), data: S.d });
   } catch (e) {
     return '{}';
+  }
+}
+
+/* شمارش کل رکوردهای کاربر برای نمایش در پیام پشتیبان */
+function backupCount() {
+  try {
+    var d = (S && S.d) ? S.d : {};
+    var n = 0;
+    n += (d.tx || []).length;
+    n += (d.cheques || []).length;
+    n += (d.accounts || []).length;
+    n += (d.notes || []).length;
+    n += (d.reminders || []).length;
+
+    (d.loans || []).forEach(function (l) {
+      n += 1;
+      try { n += (l.installments || []).length; } catch (e) { }
+    });
+
+    return n;
+  } catch (e) {
+    return 0;
   }
 }
 
@@ -21578,3 +21597,130 @@ function mycNoteNeedTitle() {
   setTimeout(ready, 800);
   setTimeout(ready, 2000);
 })();
+
+/* =========================================================
+   اتصال کنترل‌های تنظیمات (تم، فونت، چک‌باکس‌ها، حالت کلیک)
+   ========================================================= */
+(function () {
+  'use strict';
+
+  function st() {
+    try {
+      if (typeof S !== 'undefined' && S && S.d && S.d.settings) return S.d.settings;
+    } catch (e) { }
+    return null;
+  }
+  function save2() { try { save(); } catch (e) { } }
+
+  function applyFont(scale) {
+    var k = Math.max(1, Math.min(10, Number(scale) || 5));
+    var zoom = 0.90 + k * 0.022;
+    zoom = Math.round(zoom * 1000) / 1000;
+    try { document.body.style.zoom = String(zoom); } catch (e) { }
+    var v = document.getElementById('fsVal');
+    if (v) { try { v.textContent = fa(k); } catch (e) { v.textContent = String(k); } }
+  }
+
+  function sync() {
+    var s = st(); if (!s) return;
+    var dlg = document.getElementById('settingsDlg'); if (!dlg) return;
+
+    dlg.querySelectorAll('#themeSeg button').forEach(function (b) {
+      b.classList.toggle('on', (s.theme || 'system') === b.getAttribute('data-theme'));
+    });
+
+    dlg.querySelectorAll('#tapModeSeg button').forEach(function (b) {
+      b.classList.toggle('on', (s.tapMode || 'single') === b.getAttribute('data-tap'));
+    });
+
+    var fs = dlg.querySelector('#fsRange');
+    if (fs) fs.value = String(s.fontScale || 5);
+
+    var map = { seasonChk: 'seasonal', fxChk: 'fx', scrollChk: 'scrollHint', welcomeChk: 'welcome', soundChk: 'sound', tapHintChk: 'tapHint', dynamicCalChk: 'dynamicCal' };
+    Object.keys(map).forEach(function (id) {
+      var el = dlg.querySelector('#' + id); if (!el) return;
+      var val = s[map[id]];
+      el.checked = (val === undefined) ? el.defaultChecked : !!val;
+    });
+
+    applyFont(s.fontScale || 5);
+  }
+
+  function wire() {
+    var s = st(); if (!s) return;
+    var dlg = document.getElementById('settingsDlg'); if (!dlg) return;
+
+    if (dlg.dataset.wired === '1') { sync(); return; }
+    dlg.dataset.wired = '1';
+
+    /* تم */
+    dlg.querySelectorAll('#themeSeg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        s.theme = b.getAttribute('data-theme');
+        save2();
+        try { applyTheme(); } catch (e) { }
+        sync();
+        try {
+          var t = b.textContent.trim();
+          toast(t === 'تیره' ? 'حالت تیره فعال شد' : (t === 'روشن' ? 'حالت روشن فعال شد' : 'هماهنگ با سیستم'));
+        } catch (e) { }
+      });
+    });
+
+    /* اندازهٔ فونت */
+    var fs = dlg.querySelector('#fsRange');
+    if (fs) {
+      fs.addEventListener('input', function () {
+        s.fontScale = Number(fs.value) || 5;
+        applyFont(s.fontScale);
+        save2();
+      });
+      fs.addEventListener('change', function () { sync(); });
+    }
+
+    /* حالت فعال‌سازی */
+    dlg.querySelectorAll('#tapModeSeg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        s.tapMode = b.getAttribute('data-tap');
+        save2(); sync();
+        try { toast(s.tapMode === 'double' ? 'حالت دو کلیک فعال شد' : 'حالت تک کلیک فعال شد'); } catch (e) { }
+      });
+    });
+
+    /* چک‌باکس‌ها */
+    var map = { seasonChk: 'seasonal', fxChk: 'fx', scrollChk: 'scrollHint', welcomeChk: 'welcome', soundChk: 'sound', tapHintChk: 'tapHint', dynamicCalChk: 'dynamicCal' };
+    Object.keys(map).forEach(function (id) {
+      var el = dlg.querySelector('#' + id); if (!el) return;
+      el.addEventListener('change', function () {
+        s[map[id]] = !!el.checked;
+        save2();
+        try {
+          if (id === 'seasonChk' || id === 'fxChk') {
+            try { applyTheme(); } catch (e) { }
+            try { if (typeof applySeason === 'function') applySeason(); } catch (e) { }
+          }
+          if (id === 'dynamicCalChk') { try { if (typeof applySeason === 'function') applySeason(); } catch (e) { } }
+        } catch (e) { }
+        try { render(); } catch (e) { }
+      });
+    });
+
+    /* گزینهٔ بی‌اثر «تیزکردن تصویر» پنهان شود */
+    var sharp = dlg.querySelector('#sharpChk');
+    if (sharp) { var lb = sharp.closest('label'); if (lb) lb.style.display = 'none'; }
+
+    sync();
+  }
+
+  window.mycWireSettings = wire;
+
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(wire, 300); });
+  setInterval(function () {
+    var d = document.getElementById('settingsDlg');
+    if (d && d.open) { try { wire(); } catch (e) { } }
+  }, 900);
+  setTimeout(function () { try { wire(); } catch (e) { } }, 700);
+
+  try { applyFont((st() || {}).fontScale || 5); } catch (e) { }
+})();
+
