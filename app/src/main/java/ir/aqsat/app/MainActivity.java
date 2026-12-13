@@ -279,6 +279,28 @@ public class MainActivity extends Activity {
         } catch (Throwable t) { }
     }
 
+    /** آیا دادهٔ قابل مهاجرت (localStorage یا IndexedDB) وجود دارد؟ */
+    private boolean hasMigratableData(String data) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(data);
+
+            org.json.JSONObject ls = o.optJSONObject("ls");
+            if (ls != null && ls.length() > 0) return true;
+
+            org.json.JSONObject idb = o.optJSONObject("idb");
+            if (idb != null) {
+                java.util.Iterator<String> it = idb.keys();
+                while (it.hasNext()) {
+                    org.json.JSONObject st = idb.optJSONObject(it.next());
+                    if (st == null) continue;
+                    org.json.JSONArray keys = st.optJSONArray("keys");
+                    if (keys != null && keys.length() > 0) return true;
+                }
+            }
+        } catch (Throwable t) { }
+        return false;
+    }
+
     private void applyPendingMigrate(WebView view) {
         try {
             if (pendingMigrate == null || pendingMigrate.length() < 3) return;
@@ -329,6 +351,13 @@ public class MainActivity extends Activity {
                         data = new org.json.JSONTokener(value).nextValue().toString();
                     }
                 } catch (Throwable t) { }
+
+                if (data != null && data.length() >= 3 && !hasMigratableData(data)) {
+                    /* دادهٔ قدیمی وجود ندارد؛ نه تزریق کن نه صفحه را دوباره بارگذاری کن */
+                    try { sp.edit().putBoolean("done_v1", true).apply(); } catch (Throwable t) { }
+                    try { tmp.destroy(); } catch (Throwable t) { }
+                    return;
+                }
 
                 if (data == null || data.length() < 3) {
                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
