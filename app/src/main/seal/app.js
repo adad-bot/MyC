@@ -756,6 +756,8 @@ window.onBiometricFail = function () {
 
 function endLock() {
   lockEl.classList.add('hide');
+
+  try { if (window.__mycHealLicense) window.__mycHealLicense(); } catch (e) { }
   if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
 
   try { licInit(); } catch (e) { }
@@ -21057,6 +21059,42 @@ function mycNoteNeedTitle() {
     syncAppLicense();
     return expired;
   }
+
+  /* اگر نسخه در لایهٔ نیتیو معتبر است، اثر «دستکاری ساعت» در وضعیت داخلی پاک شود
+     تا صفحهٔ برنامه پس از ورود، سیاه و مسدود نماند */
+  window.__mycHealLicense = function () {
+    try {
+      var st = nativeState();
+      if (st !== 'ok' && st !== 'life') return false;
+
+      var raw = '';
+      try { raw = localStorage.getItem('myc_lic_v1') || ''; } catch (e) { raw = ''; }
+
+      var o = null;
+      try { o = JSON.parse(raw); } catch (e) { o = null; }
+      if (!o) o = {};
+
+      o.tamper = false;
+      try { delete o.tamperWhy; } catch (e) { }
+      o.lastSeen = Date.now();
+
+      if (st === 'life') {
+        o.licensedUntil = Date.now() + 36500 * 86400000;
+        o.licensed = true;
+      } else if (!(Number(o.licensedUntil) > Date.now())) {
+        o.licensedUntil = Date.now() + 3650 * 86400000;
+        o.licensed = true;
+      }
+
+      var txt = JSON.stringify(o);
+      try { localStorage.setItem('myc_lic_v1', txt); } catch (e) { }
+      try { if (window.AndroidAqsat && AndroidAqsat.saveLic) AndroidAqsat.saveLic(txt); } catch (e) { }
+
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
 
   window.__mycExpired = function () { expired = true; showMsg(); };
   window.__mycReloadLicense = function () { if (!refresh()) hideAll(); };
