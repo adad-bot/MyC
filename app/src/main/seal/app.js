@@ -20743,3 +20743,83 @@ function mycNoteNeedTitle() {
     }
   } catch (e) { }
 })();
+
+
+/* ---------- افکت نوار و صیقل روی همهٔ لوگوهای برنامه ---------- */
+(function () {
+  if (window.__logoDecoAll) return;
+  window.__logoDecoAll = true;
+
+  var SEL = [
+    '.topbar .logo',
+    '.lock-logo',
+    '#lock .logo',
+    '.lock .logo',
+    '.ab-logo',
+    '.splash .logo',
+    '.dl-logo',
+    '#splash .logo',
+    '#lock .badge',
+    '.lock .badge',
+    '.lock-mini'
+  ].join(',');
+
+  function beamSvg(rx) {
+    return '<svg class="lf-beam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+      '<filter id="lfH' + rx + '" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.1"/></filter>' +
+      '<filter id="lfC' + rx + '" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="0.28"/></filter>' +
+      '</defs>' +
+      '<rect class="lf-l lf-halo" x="1.5" y="1.5" width="97" height="97" rx="' + rx + '" ry="' + rx + '" pathLength="100" filter="url(#lfH' + rx + ')" style="stroke:#FFD54F;stroke-width:4.4;opacity:.34"/>' +
+      '<rect class="lf-l lf-mid" x="1.5" y="1.5" width="97" height="97" rx="' + rx + '" ry="' + rx + '" pathLength="100" style="stroke:#FFD93B;stroke-width:2.8;opacity:.38;stroke-dasharray:18 82"/>' +
+      '<rect class="lf-l lf-core" x="1.5" y="1.5" width="97" height="97" rx="' + rx + '" ry="' + rx + '" pathLength="100" filter="url(#lfC' + rx + ')" style="stroke:#FFE45C;stroke-width:1.3;opacity:1"/>' +
+      '</svg>';
+  }
+
+  function decorate(el) {
+    try {
+      if (!el || el.dataset.lfHost === '1') return;
+      if (el.querySelector(':scope > .lf-clip')) { el.dataset.lfHost = '1'; return; }
+
+      var r = el.getBoundingClientRect();
+      var cs = getComputedStyle(el);
+      var rad = parseFloat(cs.borderTopLeftRadius) || 0;
+
+      /* عناصر مخفی (دیالوگ بسته) هم آرایش می‌شوند؛ شعاع تقریبی ۳۰٪ */
+      var ratio;
+      if (r.width > 0) ratio = Math.max(0, Math.min(50, (rad / r.width) * 100));
+      else if (/badge/.test(el.className)) ratio = 50;
+      else ratio = 30;
+
+      var rx = Math.round(ratio * 100) / 100;
+
+      el.dataset.lfHost = '1';
+      el.classList.add('lf-host');
+
+      var clip = document.createElement('span');
+      clip.className = 'lf-clip';
+      clip.setAttribute('aria-hidden', 'true');
+      clip.innerHTML = '<i class="lf-shine"></i>';
+      el.appendChild(clip);
+
+      var wrap = document.createElement('div');
+      wrap.innerHTML = beamSvg(rx);
+      el.appendChild(wrap.firstChild);
+    } catch (e) { }
+  }
+
+  function scan() {
+    try { document.querySelectorAll(SEL).forEach(decorate); } catch (e) { }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { scan(); setTimeout(scan, 700); });
+  } else {
+    scan(); setTimeout(scan, 700);
+  }
+  setTimeout(scan, 1800);
+  setTimeout(scan, 3500);
+  setInterval(scan, 2200);
+
+  try { new MutationObserver(function () { scan(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+})();
