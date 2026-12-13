@@ -498,8 +498,8 @@
 
           try {
             if (typeof mycConfirm === 'function') {
-              mycConfirm('این یادآور حذف شود؟', doDelete, null, { danger: true, title: 'حذف یادآور', yes: 'حذف کن' });
-            } else if (confirm('این یادآور حذف شود؟')) {
+              mycConfirm('این یادآور حذف شود؟', doDelete, null, { danger: true, title: 'حذف یادآور', icon: '🗑', yes: 'حذف کن' });
+            } else {
               doDelete();
             }
           } catch (e) { }

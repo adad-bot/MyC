@@ -1925,6 +1925,15 @@ $('remFrm').addEventListener('submit', ev => {
   save();
   $('remDlg').close();
 
+  /* اگر یادآور از تقویم باز شده بود، تقویم بسته شود تا کاربر به صفحهٔ قبل برگردد */
+  try {
+    if (S.remFromCal) {
+      S.remFromCal = false;
+      var __cal = document.getElementById('dateDlg');
+      if (__cal && __cal.open) __cal.close();
+    }
+  } catch (e) { }
+
   /* ویرایشگر شکلک روی صفحه */
   try {
     if (rec.tagOn) {
@@ -1959,15 +1968,26 @@ $('remFrm').addEventListener('submit', ev => {
 $('remDelete').addEventListener('click', () => {
   const i = S.d.reminders.findIndex(x => x.id === remEditId);
   if (i < 0) return;
-  if (!confirm('این یادآور حذف شود؟')) return;
-  S.d.reminders.splice(i, 1);
-  save();
-  $('remDlg').close();
-  renderCal();
-  renderDayRem();
-  scheduleNotifications();
-  try { render(); } catch (e2) { }
-  toast('حذف شد');
+
+  mycConfirm('این یادآور حذف شود؟', function () {
+    S.d.reminders.splice(i, 1);
+    save();
+    $('remDlg').close();
+
+    try {
+      if (S.remFromCal) {
+        S.remFromCal = false;
+        var __cal2 = document.getElementById('dateDlg');
+        if (__cal2 && __cal2.open) __cal2.close();
+      }
+    } catch (e) { }
+
+    renderCal();
+    renderDayRem();
+    scheduleNotifications();
+    try { render(); } catch (e2) { }
+    toast('حذف شد');
+  }, null, { danger: true, title: 'حذف یادآور', icon: '🗑', yes: 'حذف کن', no: 'انصراف' });
 });
 
 function markSeen(x) {
@@ -2638,16 +2658,17 @@ let rstStep = 0, rstTimer = null;
 
 if (document.getElementById('demoSeedBtn')) document.getElementById('demoSeedBtn').addEventListener('click', () => {
   askPinGate('بارگذاری دادهٔ نمونه', () => {
-    if (!confirm('دادهٔ نمونه برای تست اضافه شود؟')) return;
-    if ((S.d.loans || []).some(l => l.id === 'demo-l1')) {
-      toast('دادهٔ نمونه قبلاً اضافه شده است');
-      return;
-    }
-    seedDemo(S.d);
-    save();
-    $('settingsDlg').close();
-    render();
-    toast('دادهٔ نمونه اضافه شد');
+    mycConfirm('دادهٔ نمونه برای تست اضافه شود؟', function () {
+      if ((S.d.loans || []).some(l => l.id === 'demo-l1')) {
+        toast('دادهٔ نمونه قبلاً اضافه شده است');
+        return;
+      }
+      seedDemo(S.d);
+      save();
+      $('settingsDlg').close();
+      render();
+      toast('دادهٔ نمونه اضافه شد');
+    }, null, { title: 'دادهٔ نمونه', icon: '✨', yes: 'اضافه کن', no: 'انصراف' });
   });
 });
 
@@ -4979,6 +5000,7 @@ let calY = 0, calM = 0, calSel = 0;
 /* افزودن یادآور برای روز انتخاب‌شده در تقویم */
 function calAddReminder() {
   try {
+    S.remFromCal = true;
     var sel = (typeof calSel === 'number' && calSel) ? calSel : effToday();
     var j = d2j(sel);
 
@@ -5112,7 +5134,7 @@ function renderDayRem() {
     if (ico) row.append(ico, main); else row.append(main);
     row.style.cursor = 'pointer';
     row.addEventListener('click', function () {
-      try { openRem(r); } catch (e) { }
+      try { S.remFromCal = true; openRem(r); } catch (e) { }
     });
 
     list.appendChild(row);
@@ -7350,13 +7372,14 @@ function renderLoanDetail() {
   });
   const bDel = el('button', 'btn danger', 'حذف');
   bDel.addEventListener('click', () => {
-    if (!confirm('قسط/وام «' + loan.title + '» با همهٔ اقساطش حذف شود؟')) return;
-    const idx = S.d.loans.indexOf(loan);
-    S.d.loans.splice(idx, 1);
-    save();
-    S.detailLoan = null;
-    render();
-    toast('قسط/وام حذف شد', () => { S.d.loans.splice(idx, 0, loan); save(); render(); });
+    mycConfirm('قسط/وام «' + loan.title + '» با همهٔ اقساطش حذف شود؟', function () {
+      const idx = S.d.loans.indexOf(loan);
+      S.d.loans.splice(idx, 1);
+      save();
+      S.detailLoan = null;
+      render();
+      toast('قسط/وام حذف شد', () => { S.d.loans.splice(idx, 0, loan); save(); render(); });
+    }, null, { danger: true, title: 'حذف قسط/وام', icon: '🗑', yes: 'حذف کن' });
   });
   btns.append(bEdit, bAdd, bDel);
   view.appendChild(btns);
@@ -8910,8 +8933,7 @@ $('loanFrm').addEventListener('submit', ev => {
       const unpaid = loan.installments.filter(i => !i.paid).sort((a, b) => jdnOf(a) - jdnOf(b));
       const paid = loan.installments.filter(i => i.paid);
       const target = Math.max(0, count - paid.length);
-      if (unpaid.length > target && !confirm('تعداد اقساط کم می‌شود؛ ' + fa(unpaid.length - target) + ' قسط حذف خواهد شد. مطمئنی؟')) return;
-
+      const applyEdit = function () {
       const next = [];
       for (let i = 0; i < target; i++) {
         const prev = unpaid[i];
@@ -8932,6 +8954,15 @@ $('loanFrm').addEventListener('submit', ev => {
         { k: 'به حروف', v: (window.mycWords ? window.mycWords(loan ? loan.defaultAmount : 0) : '') + ' تومان' }
       ]
     });
+      };
+
+      if (unpaid.length > target) {
+        mycConfirm('تعداد اقساط کم می‌شود؛ ' + fa(unpaid.length - target) + ' قسط حذف خواهد شد. مطمئنی؟',
+          applyEdit, null,
+          { danger: true, title: 'کاهش تعداد اقساط', icon: '⚠', yes: 'ادامه بده' });
+      } else {
+        applyEdit();
+      }
     }
     return;
   }
@@ -9008,12 +9039,13 @@ $('instCancel').addEventListener('click', () => $('instDlg').close());
 $('instDelete').addEventListener('click', () => {
   const loan = S.d.loans.find(l => l.id === S.editInstLoan);
   if (!loan) return;
-  if (!confirm('این قسط حذف شود؟')) return;
-  const idx = loan.installments.findIndex(i => i.id === S.editInst);
-  const rec = loan.installments[idx];
-  loan.installments.splice(idx, 1);
-  save(); $('instDlg').close(); render();
-  toast('حذف شد', () => { loan.installments.splice(idx, 0, rec); save(); render(); });
+  mycConfirm('این قسط حذف شود؟', function () {
+    const idx = loan.installments.findIndex(i => i.id === S.editInst);
+    const rec = loan.installments[idx];
+    loan.installments.splice(idx, 1);
+    save(); $('instDlg').close(); render();
+    toast('حذف شد', () => { loan.installments.splice(idx, 0, rec); save(); render(); });
+  }, null, { danger: true, title: 'حذف قسط', icon: '🗑', yes: 'حذف کن' });
 });
 
 /* چک */
@@ -9381,17 +9413,18 @@ function openAbout() {
 }
 
 if ($('demoReset')) $('demoReset').addEventListener('click', () => {
-  if (!confirm('همهٔ داده‌های آزمایشی پاک شود؟ این کار قابل بازگشت نیست.')) return;
-  S.d.loans = [];
-  S.d.cheques = [];
-  S.d.accounts = [];
-  S.d.tx = [];
-  S.d.notes = [];
-  S.d.settings.demo = false;
-  save();
-  render();
-  $('aboutDlg').close();
-  toast('داده‌های تست پاک شد — آمادهٔ استفاده');
+  mycConfirm('همهٔ داده‌های آزمایشی پاک شود؟ این کار قابل بازگشت نیست.', function () {
+    S.d.loans = [];
+    S.d.cheques = [];
+    S.d.accounts = [];
+    S.d.tx = [];
+    S.d.notes = [];
+    S.d.settings.demo = false;
+    save();
+    render();
+    $('aboutDlg').close();
+    toast('داده‌های تست پاک شد — آمادهٔ استفاده');
+  }, null, { danger: true, title: 'پاک‌کردن دادهٔ آزمایشی', icon: '🗑', yes: 'پاک کن' });
 });
 let logoTimer = null;
 
@@ -9596,7 +9629,7 @@ function migrateV1Items(items) {
   return loans;
 }
 
-function restoreFrom(raw) {
+function restoreFrom(raw, onDone) {
   let data;
 
   try {
@@ -9611,28 +9644,35 @@ function restoreFrom(raw) {
 
   if (!count) { toast('این پشتیبان خالی است'); return false; }
 
-  if (!confirm('همهٔ داده‌های فعلی با ' + fa(count) + ' رکورد این پشتیبان جایگزین شود؟')) return false;
+  mycConfirm('همهٔ داده‌های فعلی با ' + fa(count) + ' رکورد این پشتیبان جایگزین شود؟', function () {
+    S.d.loans = data.loans;
+    S.d.cheques = data.cheques;
+    S.d.accounts = data.accounts;
+    S.d.tx = data.tx;
+    S.d.notes = data.notes || [];
+    S.d.reminders = data.reminders || [];
 
-  S.d.loans = data.loans;
-  S.d.cheques = data.cheques;
-  S.d.accounts = data.accounts;
-  S.d.tx = data.tx;
-  S.d.notes = data.notes || [];
-  S.d.reminders = data.reminders || [];
+    try { S.d.__ts = Date.now(); } catch (e) { }
 
-  try { S.d.__ts = Date.now(); } catch (e) { }
+    save();
+    render();
 
-  save();
-  render();
+    toast('بازیابی شد: ' + fa(count) + ' رکورد');
 
-  toast('بازیابی شد: ' + fa(count) + ' رکورد');
+    if (typeof onDone === 'function') onDone(true);
+  }, function () {
+    if (typeof onDone === 'function') onDone(false);
+  }, { danger: true, title: 'بازیابی پشتیبان', icon: '♻', yes: 'جایگزین کن', no: 'انصراف' });
+
   return true;
 }
 
 $('restoreFrm').addEventListener('submit', ev => {
   ev.preventDefault();
   try {
-    if (restoreFrom($('restoreText').value)) $('restoreDlg').close();
+    restoreFrom($('restoreText').value, function (done) {
+      if (done) { try { $('restoreDlg').close(); } catch (e) { } }
+    });
   } catch (e) { toast('متن پشتیبان معتبر نیست'); }
 });
 
@@ -9642,7 +9682,9 @@ $('importFile').addEventListener('change', ev => {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      if (restoreFrom(reader.result) && $('restoreDlg').open) $('restoreDlg').close();
+      restoreFrom(reader.result, function (done) {
+        if (done && $('restoreDlg').open) { try { $('restoreDlg').close(); } catch (e) { } }
+      });
     } catch (e) { toast('فایل معتبر نیست'); }
   };
   reader.readAsText(file);
@@ -9698,11 +9740,12 @@ function renderNotes() {
     del.style.fontSize = '11px';
     del.addEventListener('click', ev => {
       ev.stopPropagation();
-      if (!confirm('یادداشت «' + (n.title || 'بدون عنوان') + '» حذف شود؟')) return;
-      const idx = S.d.notes.indexOf(n);
-      S.d.notes.splice(idx, 1);
-      save(); render();
-      toast('حذف شد', () => { S.d.notes.splice(idx, 0, n); save(); render(); });
+      mycConfirm('یادداشت «' + (n.title || 'بدون عنوان') + '» حذف شود؟', function () {
+        const idx = S.d.notes.indexOf(n);
+        S.d.notes.splice(idx, 1);
+        save(); render();
+        toast('حذف شد', () => { S.d.notes.splice(idx, 0, n); save(); render(); });
+      }, null, { danger: true, title: 'حذف یادداشت', icon: '🗑', yes: 'حذف کن' });
     });
 
     info.append(left, del);
@@ -14371,13 +14414,14 @@ function drainQueue() {
       del.className = 'bk-mini danger';
       del.textContent = 'حذف';
       del.addEventListener('click', function () {
-        if (!confirm('این پشتیبان حذف شود؟')) return;
-        try {
-          if (AndroidAqsat.deleteBackup(f.name)) {
-            row.remove();
-            toast('حذف شد');
-          } else toast('حذف ممکن نشد');
-        } catch (e) { toast('حذف ممکن نشد'); }
+        mycConfirm('این پشتیبان حذف شود؟', function () {
+          try {
+            if (AndroidAqsat.deleteBackup(f.name)) {
+              row.remove();
+              toast('حذف شد');
+            } else toast('حذف ممکن نشد');
+          } catch (e) { toast('حذف ممکن نشد'); }
+        }, null, { danger: true, title: 'حذف پشتیبان', icon: '🗑', yes: 'حذف کن' });
       });
 
       actions.append(rest, del);
