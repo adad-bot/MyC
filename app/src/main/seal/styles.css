@@ -10865,3 +10865,63 @@ select.no-arrow:root[data-theme]{
 :root[data-theme="dark"] .pr-adh-rab{background:#141a24;border-color:#2c3a52;color:#93a2b8}
 :root[data-theme="dark"] .pr-adh-rab.on{background:#232c40;border-color:#8b8cf8;color:#a5b4fc}
 :root[data-theme="dark"] .pr-adh-more{background:#141a24;border-color:#2c3a52;color:#a5b4fc}
+
+
+/* ---------- یکسان‌سازی ردیف دکمه‌ها (ارتفاع و عرض برابر) ---------- */
+.row-btns{align-items:stretch}
+.row-btns > .btn{
+  flex:1 1 0;
+  min-width:0;
+  min-height:46px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  line-height:1.35;
+  padding-block:11px;
+  white-space:normal;
+}
+.row-btns > .btn.primary{flex-grow:1}
+
+/* ردیف‌های دکمه در پنجرهٔ تاریخ و پنجره‌های مشابه */
+#dateDlg .row-btns > .btn{min-height:48px}
+.dact{align-items:stretch}
+.dact button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+
+/* دکمه‌های کنار هم در فرم‌ها هم‌ارتفاع باشند */
+.form-row .btn,
+.grid2 .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+
+
+/* ---------- هم‌ارتفاع‌سازی چیپ ربنا با ردیف اذان ---------- */
+.pr-adh-item{align-items:stretch}
+.pr-adh-rab{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  align-self:stretch;
+  min-height:44px;
+  text-align:center;
+}
+
+/* ---------- ردیف دکمه‌های پنجرهٔ تمدید ---------- */
+.renew-dlg .row-btns{align-items:stretch}
+.renew-dlg .row-btns > .btn{
+  flex:1 1 0;
+  min-width:0;
+  min-height:52px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  line-height:1.4;
+  text-align:center;
+}
+
+/* ---------- دکمه‌های کنار هم در همهٔ پنجره‌ها ---------- */
+dialog .row-btns{align-items:stretch}
+dialog .row-btns > button{min-height:44px}
+
+
+/* عرض دقیقاً برابر در ردیف دکمه‌ها */
+.row-btns > .btn.primary{border:1px solid transparent}
+.row-btns > .btn{flex-basis:0}
