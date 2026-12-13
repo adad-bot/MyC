@@ -10651,3 +10651,38 @@ html[data-locked="1"] body{overflow:hidden}
 
 :root[data-theme="dark"] .pin-welcome .pw-sign{background:#141a24;border-color:#2c3a52}
 :root[data-theme="dark"] .name-dlg #nameInput{background:#141a24;border-color:#2c3a52;color:#E7EDF6}
+
+
+/* =========================================================
+   ---------- فلش نهایی همهٔ فهرست‌های انتخابی (یک‌جا، یکدست)
+   همهٔ قواعد قبلی (فلش تصویری، فلش بومی، تکرار پس‌زمینه) را
+   با اولویت بالاتر و بعد از همه بازنویسی می‌کند.
+   ========================================================= */
+select,
+:root[data-theme] select{
+  -webkit-appearance:none !important;
+  appearance:none !important;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>") !important;
+  background-repeat:no-repeat !important;
+  background-position:left 15px center !important;
+  background-size:12px 12px !important;
+  background-attachment:scroll !important;
+  background-origin:padding-box !important;
+  background-clip:border-box !important;
+  background-color:var(--soft);
+}
+
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] :root[data-theme] select{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a5b4fc' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>") !important;
+  background-repeat:no-repeat !important;
+  background-position:left 15px center !important;
+  background-size:12px 12px !important;
+  background-color:var(--soft);
+}
+
+/* فهرست‌هایی که عمداً بدون فلش‌اند */
+select.no-arrow,
+select.no-arrow:root[data-theme]{
+  background-image:none !important;
+}
