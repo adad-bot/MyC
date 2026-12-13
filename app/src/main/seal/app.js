@@ -1014,7 +1014,7 @@ function submitPin() {
         'رمز ۶ رقمی است که خودت هنگام نصب انتخاب کردی.\n\n' +
         '• دقت کن اعداد فارسی/انگلیسی با هم فرقی ندارند.\n' +
         '• اگر سه بار اشتباه بزنی، ورود ۳ دقیقه قفل می‌شود.\n' +
-        '• با دکمهٔ «فراموشی رمز» و کد مادر «۵۶۳۵۷۰» می‌توانی رمز تازه بگذاری.\n' +
+        '• اگر رمزت را فراموش کردی، دکمهٔ «فراموشی رمز» را بزن و برای بازیابی با پشتیبانی تماس بگیر.\n' +
         '• اگر اثر انگشت فعال است، دکمهٔ پایین صفحه را بزن.');
     } catch (e) { /* */ }
   }
@@ -2238,9 +2238,18 @@ $('pinGateFrm').addEventListener('submit', ev => {
 const formFails = {};
 
 function showHelp(title, lines) {
-  $('helpTitle').textContent = title;
-  $('helpBody').textContent = lines;
-  $('helpDlg').showModal();
+  try {
+    var dlg = $('helpDlg');
+    if (!dlg) return;
+
+    $('helpTitle').textContent = title;
+    $('helpBody').textContent = lines;
+
+    /* اگر از قبل باز است، همان را به‌روز کن (پیام تکراری ساخته نشود) */
+    if (dlg.open) return;
+
+    dlg.showModal();
+  } catch (e) { }
 }
 
 $('helpOk').addEventListener('click', () => $('helpDlg').close());
