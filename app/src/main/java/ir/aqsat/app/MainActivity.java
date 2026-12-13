@@ -2174,6 +2174,16 @@ public class MainActivity extends Activity {
         } catch (Throwable t) { }
     }
 
+
+    /* وضعیت انقضا برای وب‌ویو */
+    private boolean __expired = false;
+
+    private void tellWebExpired() {
+        if (web == null) return;
+        try {
+            web.evaluateJavascript("window.__mycExpired && window.__mycExpired()", null);
+        } catch (Throwable t) { }
+    }
     @Override
     public void onBackPressed() {
         // تصمیم‌گیری در خود صفحه: برگشت، بستن پنجره، یا پرسش خروج
