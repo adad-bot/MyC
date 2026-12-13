@@ -22503,6 +22503,29 @@ function mycNoteNeedTitle() {
       });
     });
 
+    /* نمایش کارت اوقات شرعی */
+    var pc = dlg.querySelector('#prayerShowChk');
+    if (pc && !pc.dataset.wired) {
+      pc.dataset.wired = '1';
+      pc.addEventListener('change', function () {
+        try {
+          if (!s.prayer) s.prayer = {};
+          s.prayer.show = !!pc.checked;
+          s.prayer.showSet = true;
+          save2();
+          try { render(); } catch (e) { }
+          try { toast(pc.checked ? 'کارت اوقات شرعی نمایش داده می‌شود' : 'کارت اوقات شرعی پنهان شد'); } catch (e) { }
+        } catch (e) { }
+      });
+    }
+
+    if (pc) {
+      try {
+        var pv = (s.prayer && typeof s.prayer.show !== 'undefined') ? !!s.prayer.show : true;
+        pc.checked = pv;
+      } catch (e) { pc.checked = true; }
+    }
+
     /* تنظیم تاریخ قمری */
     var hOff = dlg.querySelector('#hijriOffsetSel');
     if (hOff && !hOff.dataset.wired) {

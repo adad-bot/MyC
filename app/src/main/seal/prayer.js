@@ -99,6 +99,12 @@
         p.vibrate = false;
 
       }
+      /* اگر «پنهان» بدون انتخاب کاربر ثبت شده باشد، دوباره نمایش داده شود */
+      if (p.show === false && !p.showSet) {
+        p.show = true;
+        try { saveCfg(); } catch (e) { }
+      }
+
       for (var k in DEFAULTS) {
         if (!DEFAULTS.hasOwnProperty(k)) continue;
         if (typeof p[k] === 'undefined') p[k] = DEFAULTS[k];
@@ -695,7 +701,7 @@
           '  </div>' +
           '  <div class="pr-tools">' +
           '    <button type="button" class="pr-tool" id="prQibla"><b>🧭 قبله‌نما</b><i id="prQiblaTxt">جهت قبله</i></button>' +
-          '    <button type="button" class="pr-tool" id="prHide"><b>👁 نمایش اوقات شرعی</b><i id="prHideTxt">روی صفحهٔ اصلی</i></button>' +
+          '    <button type="button" class="pr-tool" id="prHide"><b id="prHideLbl">پنهان‌کردن از صفحهٔ اصلی</b><i id="prHideTxt">روی صفحهٔ اصلی</i></button>' +
           '  </div>' +
           '</div>' +
           '<div class="pr-foot"><button type="button" class="pr-ok" id="prOk">بستن</button></div>' +
@@ -767,6 +773,7 @@
         dlg.querySelector('#prHide').onclick = function () {
           var c = cfg();
           c.show = !c.show;
+          c.showSet = true;   /* انتخاب کاربر ثبت شود */
           saveCfg();
           paint();
           try { render(); } catch (e) { }
