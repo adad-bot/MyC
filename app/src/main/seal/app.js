@@ -613,6 +613,44 @@ function biometricAvailable() {
   } catch (e) { return false; }
 }
 
+function showPinWelcome() {
+  try {
+    if (!document.body) return;
+
+    var old = document.getElementById('pinWelcomeDlg');
+    if (old && old.open) return;
+
+    var d = old;
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'pinWelcomeDlg';
+      d.className = 'pin-welcome';
+      d.innerHTML =
+        '<form method="dialog">' +
+        '  <div class="pw-hero"><div class="pw-ico">🔐</div></div>' +
+        '  <h2 class="pw-title">به MyC خوش آمدید</h2>' +
+        '  <p class="pw-body">به نرم‌افزار مالی و روزانهٔ MyC خوش آمدید.</p>' +
+        '  <p class="pw-body">برای حفاظت از داده‌های شما، احراز هویت الزامی است.</p>' +
+        '  <p class="pw-body">برای جلوگیری از دسترسی دیگران به اطلاعات مالی و تقویمی شما، لطفاً یک رمز عبور شش‌رقمی تعریف کنید.</p>' +
+        '  <div class="pw-sign">با تقدیم احترام<br><b>گروه فناوری و امنیت کرانه</b></div>' +
+        '  <div class="dact"><button type="button" class="primary" id="pwClose">بستن</button></div>' +
+        '</form>';
+      document.body.appendChild(d);
+
+      d.querySelector('#pwClose').addEventListener('click', function () {
+        try { d.close(); } catch (e) { }
+      });
+
+      /* لمس بیرون پنجره هم ببندد */
+      d.addEventListener('click', function (ev) {
+        if (ev.target === d) { try { d.close(); } catch (e) { } }
+      });
+    }
+
+    d.showModal();
+  } catch (e) { }
+}
+
 function startLock(mode) {
   lockMode = mode;
   buf = '';
@@ -633,6 +671,18 @@ function startLock(mode) {
   lockEl.classList.remove('hide');
   $('app').classList.add('hidden');
   checkLockTimer();
+
+  /* پیام خوش‌آمد و امنیت، فقط بار اول و فقط در حالت «تعیین رمز» */
+  try {
+    if (mode === 'setup1' && !(S.d.settings && S.d.settings.pinWelcomeDone)) {
+      S.d.settings.pinWelcomeDone = true;
+      try { save(); } catch (e) { }
+
+      setTimeout(function () {
+        try { if (lockMode === 'setup1') showPinWelcome(); } catch (e) { }
+      }, 1000);
+    }
+  } catch (e) { }
 
   // اجرای خودکار اثر انگشت در اولین نمایش قفل
   if (canFp && !bioAutoDone) {
@@ -5373,38 +5423,66 @@ function askName(firstTime) {
   if (!dlg) {
     dlg = document.createElement('dialog');
     dlg.id = 'nameDlg';
+    dlg.className = 'name-dlg';
     dlg.innerHTML =
       '<form method="dialog">' +
-      '<div class="wel-head"><div class="wel-title">به MyC خوش آمدی 🌱</div>' +
-      '<div class="wel-date">لطفاً نام خودت را بنویس تا در پیام‌ها با نام تو سلام کنم.</div></div>' +
-      '<input id="nameInput" type="text" maxlength="24" placeholder="نام شما" ' +
-      'style="width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--soft);font-family:inherit;font-size:15px;text-align:center">' +
-      '<div class="dact" style="margin-top:10px">' +
+      '<div class="nm-hero" aria-hidden="true">👋</div>' +
+      '<div class="wel-title">به MyC خوش آمدی</div>' +
+      '<div class="wel-date">نام خودت را بنویس تا در پیام‌ها با نام تو سلام کنم.</div>' +
+      '<input id="nameInput" type="text" maxlength="24" placeholder="نام شما" autocomplete="off" enterkeyhint="done">' +
+      '<div class="dact">' +
       '<button type="button" class="primary block" id="nameOk">ذخیره و ادامه</button>' +
       '</div></form>';
     document.body.appendChild(dlg);
 
-    dlg.querySelector('#nameOk').addEventListener('click', () => {
-      const v = dlg.querySelector('#nameInput').value.trim();
+    const submitName = () => {
+      const inpEl = dlg.querySelector('#nameInput');
+      const v = (inpEl.value || '').trim();
 
       if (v.length < 2) {
         toast('نام را کامل بنویس');
-        dlg.querySelector('#nameInput').focus();
+        try { inpEl.focus(); } catch (e) { }
         return;
       }
 
-      S.d.settings.name = v;
-      save();
-      dlg.close();
-      toast('خوش آمدی ' + v + ' جان');
+      /* ابتدا ذخیره، سپس بستن؛ تا هیچ بازرندری پنجره را برنگرداند */
+      try { S.d.settings.name = v; save(); } catch (e) { }
+      try { dlg.close(); } catch (e) { }
+      try { toast('خوش آمدی ' + v + ' جان'); } catch (e) { }
+    };
+
+    const ok = dlg.querySelector('#nameOk');
+
+    /* pointerdown: اولین لمس کار کند (بستن کیبورد لمس اول را نمی‌بلعد) */
+    ok.addEventListener('pointerdown', function (ev) {
+      try { ev.preventDefault(); } catch (e) { }
+      submitName();
     });
+
+    ok.addEventListener('click', function (ev) {
+      /* اگر pointerdown اجرا نشده باشد (پشتیبانی قدیمی) */
+      try { ev.preventDefault(); } catch (e) { }
+      if (!dlg.open) return;
+      submitName();
+    });
+
+    const inpEl = dlg.querySelector('#nameInput');
+    inpEl.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitName(); }
+    });
+  }
+
+  /* اگر پنجره از قبل باز است، همان را جلو بیاور (تکرار جلوگیری شود) */
+  if (dlg.open) {
+    try { dlg.focus(); } catch (e) { }
+    return;
   }
 
   const inp = dlg.querySelector('#nameInput');
   inp.value = userName();
 
   dlg.showModal();
-  setTimeout(() => { try { inp.focus(); } catch (e) { } }, 200);
+  setTimeout(() => { try { inp.focus(); } catch (e) { } }, 220);
 }
 
 /* ================= پیام خوش‌آمد ================= */
@@ -19523,7 +19601,21 @@ function mycWeatherCfg() {
 /* فصل جاری → نوع افکت */
 function mycWeatherSeason() {
   try {
-    var m = todayJalali().jm;
+    /* اولویت: تاریخ نمایش‌داده‌شده در برنامه (همان فصلی که روی کارت دیده می‌شود) */
+    var j = null;
+
+    try {
+      if (typeof VIEW_DATE !== 'undefined' && VIEW_DATE) j = d2j(VIEW_DATE);
+    } catch (e) { j = null; }
+
+    if (!j) {
+      try { j = (typeof todayJalali === 'function') ? todayJalali() : null; } catch (e) { j = null; }
+    }
+
+    if (!j) return 'leaf';
+
+    var m = Number(j.jm) || 1;
+
     if (m >= 1 && m <= 3) return 'petal';   /* بهار: گلبرگ */
     if (m >= 4 && m <= 6) return 'sun';     /* تابستان: تلألو آفتاب */
     if (m >= 7 && m <= 9) return 'leaf';    /* پاییز: برگریزان */
