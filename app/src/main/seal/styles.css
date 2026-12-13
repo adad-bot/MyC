@@ -10322,3 +10322,86 @@ html[data-locked="1"] body{overflow:hidden}
 .qa-rem-list .qr-empty b{color:var(--ink);font-size:12.5px}
 .qa-rem-list .qr-empty span{font-size:11px}
 .qa-rem-list .dact{padding:10px 14px 14px}
+
+
+/* =========================================================
+   پنجرهٔ ایمیل سازنده (از کارت دکتر علی دادمان)
+   ========================================================= */
+#crMailDlg{
+  border:0;
+  border-radius:22px;
+  padding:0;
+  width:min(400px, calc(100vw - 24px));
+  background:var(--card);
+  overflow:hidden;
+}
+#crMailDlg form{padding:18px 16px 14px !important}
+
+#crMailDlg .cm-hero{
+  width:56px;height:56px;margin:2px auto 10px;
+  border-radius:18px;
+  display:grid;place-items:center;
+  font-size:24px;color:#fff;
+  background:linear-gradient(135deg, var(--brand), var(--brand2));
+  box-shadow:0 10px 22px color-mix(in srgb, var(--brand) 32%, transparent);
+}
+#crMailDlg .cm-title{
+  margin:0 0 4px;text-align:center;
+  font-size:14.5px;font-weight:900;color:var(--ink);
+}
+#crMailDlg .cm-sub{
+  margin:0 0 14px;text-align:center;
+  font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.7;
+}
+
+#crMailDlg .cm-mail{
+  width:100%;
+  display:flex;align-items:center;gap:10px;
+  padding:12px 12px;
+  border-radius:15px;
+  border:1.4px solid color-mix(in srgb, var(--brand) 26%, var(--line));
+  background:color-mix(in srgb, var(--brand) 8%, var(--card));
+  cursor:pointer;font-family:inherit;
+  margin-bottom:8px;
+}
+#crMailDlg .cm-mail:active{transform:scale(.99)}
+#crMailDlg .cm-mail-ico{
+  flex:0 0 32px;height:32px;border-radius:10px;
+  display:grid;place-items:center;
+  background:color-mix(in srgb, var(--brand) 16%, var(--card));
+  color:var(--brand);font-weight:900;font-size:15px;
+}
+#crMailDlg .cm-mail-txt{
+  flex:1;min-width:0;text-align:left;
+  font-size:12.5px;font-weight:900;color:var(--ink);
+  direction:ltr;unicode-bidi:bidi-override;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace, "SF Mono", Menlo, monospace;
+}
+#crMailDlg .cm-mail-copy{
+  flex:0 0 auto;font-size:10.5px;font-weight:800;
+  color:var(--brand);background:color-mix(in srgb, var(--brand) 12%, var(--card));
+  padding:5px 9px;border-radius:9px;
+}
+
+#crMailDlg .cm-tel{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px;border-radius:13px;
+  border:1px dashed var(--line);
+  background:var(--soft);
+  color:var(--muted);font-size:12px;font-weight:800;
+  text-decoration:none;margin-bottom:12px;
+}
+
+#crMailDlg .dact{padding:0}
+#crMailDlg .dact button{border-radius:13px;padding:12px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+
+:root[data-theme="dark"] #crMailDlg .cm-mail-txt{color:#E7EDF6}
+:root[data-theme="dark"] #crMailDlg .cm-tel{background:#141a24;border-color:#2c3a52;color:#A7B6CC}
+
+/* دکمهٔ شماره در کارت سازنده */
+#creatorDlg button.cr-phone{
+  width:100%;
+  font-family:inherit;
+  cursor:pointer;
+}

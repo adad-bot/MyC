@@ -20686,7 +20686,7 @@ function mycNoteNeedTitle() {
       }
     }
 
-    ['ab-logo', 'ab-brand', 'ab-brand-sub'].forEach(function (cls) {
+    ['ab-logo', 'ab-brand', 'ab-brand-sub', 'ab-mail'].forEach(function (cls) {
       var el = about.querySelector('.' + cls);
       if (!el) return;
       el.style.cursor = 'default';
@@ -20822,4 +20822,72 @@ function mycNoteNeedTitle() {
   setInterval(scan, 2200);
 
   try { new MutationObserver(function () { scan(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { }
+})();
+
+
+/* ---------- پنجرهٔ ایمیل دکتر علی دادمان ---------- */
+(function () {
+  if (window.__crMailWired) return;
+  window.__crMailWired = true;
+
+  var MAIL = 'alidad.org@gmail.com';
+
+  function dlgEl() { return document.getElementById('crMailDlg'); }
+
+  function open() {
+    var d = dlgEl();
+    if (!d) return;
+    try { if (!d.open) d.showModal(); } catch (e) { }
+  }
+
+  function copyMail() {
+    try {
+      var done = function () { try { toast('ایمیل کپی شد'); } catch (e) { } };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(MAIL).then(done, function () { fallback(); });
+      } else fallback();
+    } catch (e) { fallback(); }
+
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = MAIL;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:-200px;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        try { toast('ایمیل کپی شد'); } catch (e) { }
+      } catch (e) {
+        try { toast(MAIL); } catch (e2) { }
+      }
+    }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    if (t.closest('#crPhoneBtn')) {
+      ev.preventDefault();
+      open();
+      return;
+    }
+
+    if (t.closest('#crMailClose')) {
+      try { dlgEl().close(); } catch (e) { }
+      return;
+    }
+
+    if (t.closest('#crMailCopy')) {
+      copyMail();
+      return;
+    }
+
+    if (t.closest('#crMailSend')) {
+      try { window.location.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent('MyC'); } catch (e) { }
+      return;
+    }
+  }, true);
 })();

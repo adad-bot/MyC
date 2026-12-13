@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=311">
+<link rel="stylesheet" href="styles.css?v=313">
 <script>
 (function () {
   try {
@@ -867,18 +867,41 @@
     <h2 class="cr-name">دکتر علی دادمان</h2>
     <p class="cr-role">طراح و توسعه‌ دهندهٔ خلاق این نرم‌ افزار</p>
 
-    <a class="cr-phone" href="tel:09394711049">
+    <button type="button" class="cr-phone" id="crPhoneBtn">
       <span class="cr-phone-ico" aria-hidden="true">☎</span>
       <span class="cr-phone-txt">
         <b dir="ltr">۰۹۳۹۴۷۱۱۰۴۹</b>
-        <i>تماس مستقیم</i>
+        <i>راه‌های ارتباط مستقیم</i>
       </span>
       <span class="cr-phone-go" aria-hidden="true">›</span>
-    </a>
+    </button>
 
     <p class="cr-note">MyC با دقت، صبر و علاقه ساخته شده است.</p>
 
     <div class="dact"><button type="button" class="primary" id="creatorClose">بستن</button></div>
+  </form>
+</dialog>
+
+<dialog id="crMailDlg">
+  <form method="dialog">
+    <div class="cm-hero" aria-hidden="true">✉</div>
+    <h2 class="cm-title">ارتباط با دکتر علی دادمان</h2>
+    <p class="cm-sub">برای همکاری، پیشنهاد، انتقاد یا پشتیبانی، ایمیل بزن.</p>
+
+    <button type="button" class="cm-mail" id="crMailCopy" title="لمس برای کپی">
+      <span class="cm-mail-ico" aria-hidden="true">@</span>
+      <span class="cm-mail-txt" dir="ltr">alidad.org@gmail.com</span>
+      <span class="cm-mail-copy" aria-hidden="true">کپی</span>
+    </button>
+
+    <a class="cm-tel" href="tel:09394711049" dir="ltr">
+      <span aria-hidden="true">☎</span> ۰۹۳۹۴۷۱۱۰۴۹
+    </a>
+
+    <div class="dact">
+      <button type="button" class="primary" id="crMailSend">ارسال ایمیل</button>
+      <button type="button" id="crMailClose">بستن</button>
+    </div>
   </form>
 </dialog>
 
@@ -1118,7 +1141,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=270"></script>
+<script src="app.js?v=271"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>
