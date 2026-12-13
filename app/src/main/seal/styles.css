@@ -8392,7 +8392,7 @@ select option{text-align:center}
 
 /* ماه: جداسازی ظریف از دایرهٔ سفید (بدون تغییر اندازه) */
 .dc-sky.is-moon{
-  filter:drop-shadow(0 1px 3px rgba(120,105,70,.42)) drop-shadow(0 0 6px rgba(255,248,226,calc(var(--moon-glow) * 2)));
+  filter:drop-shadow(0 1px 3px rgba(120,105,70,.42)) drop-shadow(0 0 8px rgba(255,206,64,calc(var(--moon-glow) * 3)));
 }
 
 
@@ -9586,11 +9586,12 @@ select option{text-align:center}
 .dc-sky.is-moon circle[r="28.5"]{opacity:1 !important}
 
 /* حاشیهٔ ماه */
-.dc-sky.is-moon .moon-rim{stroke:#7C8798 !important}
+.dc-sky.is-moon .moon-rim{stroke:#E6B400 !important}
 /* هالهٔ ملایم شب (شدت از JS می‌آید) */
-.dc-sky.is-moon .moon-glow{fill:#EEF2F8 !important}
-:root[data-theme="dark"] .dc-sky.is-moon .moon-rim{stroke:#A5B0C0 !important}
-:root[data-theme="dark"] .dc-sky.is-moon .moon-glow{fill:#C7D3E4 !important}
+.dc-sky.is-moon .moon-glow{fill:#FFD75A !important}
+.dc-sky.is-moon .moon-halo{fill:#FFD75A !important}
+:root[data-theme="dark"] .dc-sky.is-moon .moon-rim{stroke:#FFCE3A !important}
+:root[data-theme="dark"] .dc-sky.is-moon .moon-glow{fill:#FFD75A !important}
 
 
 /* =========================================================

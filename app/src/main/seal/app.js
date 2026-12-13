@@ -4529,15 +4529,15 @@ function moonBodyHtml(K, waxing, uid) {
 
     /* گرادیان بخش روشن */
     '<radialGradient id="' + gLit + '" cx="42%" cy="36%" r="68%">' +
-      '<stop offset="0" stop-color="#F2F1E9"/>' +
-      '<stop offset="58%" stop-color="#D1D5DB"/>' +
-      '<stop offset="100%" stop-color="#929EAF"/>' +
+      '<stop offset="0" stop-color="#FFFBDB"/>' +
+      '<stop offset="52%" stop-color="#FFE27A"/>' +
+      '<stop offset="100%" stop-color="#F2B705"/>' +
     '</radialGradient>' +
 
     /* گرادیان قرص تاریک */
     '<radialGradient id="' + gDark + '" cx="46%" cy="42%" r="64%">' +
-      '<stop offset="0" stop-color="#505C70"/>' +
-      '<stop offset="100%" stop-color="#30394B"/>' +
+      '<stop offset="0" stop-color="#5A5133"/>' +
+      '<stop offset="100%" stop-color="#332C18"/>' +
     '</radialGradient>' +
 
     /* سایهٔ خارجی */
@@ -4558,13 +4558,23 @@ function moonBodyHtml(K, waxing, uid) {
       '</feComponentTransfer>' +
     '</filter>' +
 
+    /* فیلتر محو برای هالهٔ طلایی */
+    '<filter id="mB' + u + '" x="-45%" y="-45%" width="190%" height="190%">' +
+      '<feGaussianBlur stdDeviation="2.8"/>' +
+    '</filter>' +
+
     '<clipPath id="' + cDisc + '"><circle cx="50" cy="50" r="' + R + '"/></clipPath>' +
     '<clipPath id="' + cLit + '"><path d="' + lit + '" transform="translate(50 50)' + flip + '"/></clipPath>' +
   '</defs>' +
 
-  /* ۰) هالهٔ بسیار ملایم در تم شب (در تم روشن عملاً دیده نمی‌شود) */
+  /* ۰) هالهٔ طلایی درخشان */
+  '<circle class="moon-halo" cx="50" cy="50" r="' + (R * 1.32).toFixed(2) +
+    '" fill="#FFD54A" opacity="' + (0.10 + 0.30 * k).toFixed(3) +
+    '" filter="url(#mB' + u + ')"/>' +
+
+  /* ۰-۲) هالهٔ بسیار ملایم در تم شب (در تم روشن عملاً دیده نمی‌شود) */
   '<circle class="moon-glow" cx="50" cy="50" r="' + (R + rimW * 2).toFixed(2) +
-    '" fill="#EEF2F8" opacity="' + glowOp.toFixed(3) + '"/>' +
+    '" fill="#FFD54A" opacity="' + glowOp.toFixed(3) + '"/>' +
 
   /* ۱) قرص تاریک + سایهٔ خارجی */
   '<circle cx="50" cy="50" r="' + R + '" fill="url(#' + gDark + ')" opacity="' + darkOp +
@@ -4579,11 +4589,11 @@ function moonBodyHtml(K, waxing, uid) {
   '<g opacity="' + litOp + '">' +
     '<path d="' + lit + '" transform="translate(50 50)' + flip + '" fill="url(#' + gLit + ')"/>' +
     '<rect x="' + (50 - R) + '" y="' + (50 - R) + '" width="' + M + '" height="' + M +
-      '" filter="url(#' + fTx + ')" clip-path="url(#' + cLit + ')" opacity="0.25" style="mix-blend-mode:multiply"/>' +
+      '" filter="url(#' + fTx + ')" clip-path="url(#' + cLit + ')" opacity="0.12" style="mix-blend-mode:multiply"/>' +
   '</g>' +
 
   /* ۵) حاشیهٔ ظریف خارجی */
-  '<circle class="moon-rim" cx="50" cy="50" r="' + (R - rimW / 2).toFixed(2) + '" fill="none" stroke="#7C8798" stroke-width="' +
+  '<circle class="moon-rim" cx="50" cy="50" r="' + (R - rimW / 2).toFixed(2) + '" fill="none" stroke="#E6B400" stroke-width="' +
     rimW.toFixed(2) + '" opacity="' + (k < 0.04 ? 0.5 : 0.85).toFixed(2) + '"/>';
 
   return body;
