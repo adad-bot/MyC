@@ -10265,7 +10265,8 @@ html[data-locked="1"] body{overflow:hidden}
 }
 .qa-rem-list form{padding:0 !important;display:flex;flex-direction:column;max-height:86vh}
 .qa-rem-list .qa-x{
-  position:absolute;left:10px;right:auto;inset-inline-start:auto;inset-inline-end:auto;top:10px;
+  position:absolute;left:10px !important;right:auto !important;top:10px;
+  inset-inline-start:auto;inset-inline-end:auto;
   width:32px;height:32px;border-radius:50%;border:1px solid var(--line);
   background:var(--card);color:var(--muted);font-size:15px;cursor:pointer;z-index:3;
 }
