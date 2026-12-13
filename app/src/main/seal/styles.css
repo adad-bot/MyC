@@ -10524,3 +10524,32 @@ html[data-locked="1"] body{overflow:hidden}
 
 :root[data-theme="dark"] .exp-card{background:#141a24;border-color:#2c3a52}
 :root[data-theme="dark"] .code-input{background:#141a24;border-color:#2c3a52;color:#E7EDF6}
+
+
+/* =========================================================
+   دیالوگ یادآور: بدنهٔ اسکرول‌شو + نوار دکمهٔ چسبیده به پایین
+   ========================================================= */
+/* remDlg __sticky */
+#remDlg{
+  max-height:calc(100dvh - 24px);
+  overflow:hidden;
+}
+#remDlg > form{
+  max-height:calc(100dvh - 24px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:0 !important;
+}
+#remDlg .dact{
+  position:sticky;
+  bottom:0;
+  z-index:5;
+  margin-top:12px;
+  padding:10px 0 calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  background:var(--card);
+  box-shadow:0 -12px 20px -12px color-mix(in srgb, var(--card) 92%, transparent);
+}
+:root[data-theme="dark"] #remDlg .dact{
+  background:var(--card);
+}

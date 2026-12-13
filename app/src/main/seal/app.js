@@ -1346,6 +1346,7 @@ $('remFrm').addEventListener('submit', ev => {
   renderCal();
   renderDayRem();
   scheduleNotifications();
+  try { render(); } catch (e2) { }
   try {
     licDialog('یادآوری ثبت شد ✅',
       '<div class="bk-file">' +
@@ -1368,6 +1369,7 @@ $('remDelete').addEventListener('click', () => {
   renderCal();
   renderDayRem();
   scheduleNotifications();
+  try { render(); } catch (e2) { }
   toast('حذف شد');
 });
 
@@ -21338,4 +21340,92 @@ function mycNoteNeedTitle() {
     if (!expired) { refresh(); }
     hideLock();
   }, 1500);
+})();
+
+
+/* ---------- به‌روزرسانی فوری دایره‌های صفحهٔ اصلی پس از هر ذخیره ---------- */
+(function () {
+  if (window.__mycRingLive) return;
+  window.__mycRingLive = true;
+
+  function sig() {
+    try {
+      var c = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
+      var items = (typeof dueItems === 'function') ? dueItems() : [];
+      items.forEach(function (x) {
+        var b = (typeof bucketOf === 'function') ? bucketOf(x.days) : null;
+        if (b && c[b] != null) c[b] += 1;
+      });
+      return c.today + '|' + c.tomorrow + '|' + c.d23 + '|' + c.d45;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  var last = sig();
+  var timer = null;
+  var busy = false;
+
+  function check() {
+    timer = null;
+    if (busy) return;
+
+    var now = sig();
+    if (now === last) return;
+
+    busy = true;
+    try {
+      if (S.tab === 'home') render();
+    } catch (e) { }
+    last = sig();
+    busy = false;
+  }
+
+  try {
+    var origSave = save;
+    save = function () {
+      var r = origSave.apply(null, arguments);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(check, 110);
+      return r;
+    };
+  } catch (e) { }
+
+  setInterval(function () { if (!timer) check(); }, 1400);
+})();
+
+
+/* ---------- دکمهٔ «ذخیره» یادآور: اولین لمس هم ثبت شود ---------- */
+(function () {
+  if (window.__mycRemSaveTap) return;
+  window.__mycRemSaveTap = true;
+
+  function ready() {
+    var frm = document.getElementById('remFrm');
+    if (!frm) return;
+    if (frm.dataset.saveTap === '1') return;
+    frm.dataset.saveTap = '1';
+
+    /* لمس روی نوار دکمه‌ها: فوکوس/بلور مزاحم را کنار بزن و ذخیره کن */
+    var bar = frm.querySelector('.dact');
+    if (!bar) return;
+
+    bar.addEventListener('pointerdown', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('button[type="submit"]') : null;
+      if (!b) return;
+
+      try {
+        var ae = document.activeElement;
+        if (ae && ae !== b && typeof ae.blur === 'function') ae.blur();
+      } catch (e) { }
+    }, true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ready);
+  } else {
+    ready();
+  }
+  setTimeout(ready, 800);
+  setTimeout(ready, 2000);
 })();
