@@ -648,6 +648,14 @@ function showPinWelcome() {
     }
 
     d.showModal();
+
+    /* حالا که واقعاً نمایش داده شد، ثبت کن */
+    try {
+      if (!(S.d.settings && S.d.settings.pinWelcomeDone)) {
+        S.d.settings.pinWelcomeDone = true;
+        save();
+      }
+    } catch (e) { }
   } catch (e) { }
 }
 
@@ -674,12 +682,12 @@ function startLock(mode) {
 
   /* پیام خوش‌آمد و امنیت، فقط بار اول و فقط در حالت «تعیین رمز» */
   try {
-    if (mode === 'setup1' && !(S.d.settings && S.d.settings.pinWelcomeDone)) {
-      S.d.settings.pinWelcomeDone = true;
-      try { save(); } catch (e) { }
-
-      setTimeout(function () {
-        try { if (lockMode === 'setup1') showPinWelcome(); } catch (e) { }
+    if (mode === 'setup1' && !(S.d.settings && S.d.settings.pinWelcomeDone) && !window.__pinWelcomeTimer) {
+      window.__pinWelcomeTimer = setTimeout(function () {
+        window.__pinWelcomeTimer = null;
+        try {
+          if (lockMode === 'setup1') showPinWelcome();
+        } catch (e) { }
       }, 1000);
     }
   } catch (e) { }

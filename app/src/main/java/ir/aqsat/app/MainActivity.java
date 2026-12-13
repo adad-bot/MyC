@@ -316,6 +316,7 @@ public class MainActivity extends Activity {
                          final WebView target, final int attempt) {
         if (attempt > 40) {
             try { sp.edit().putBoolean("done_v1", true).apply(); } catch (Throwable t) { }
+            try { tmp.destroy(); } catch (Throwable t) { }
             return;
         }
 
@@ -345,6 +346,8 @@ public class MainActivity extends Activity {
                     target.post(() -> {
                         try { target.reload(); } catch (Throwable t) { }
                     });
+
+                    try { tmp.destroy(); } catch (Throwable t) { }
                 } catch (Throwable t) { }
             });
         } catch (Throwable t) {
