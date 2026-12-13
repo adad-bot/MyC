@@ -237,11 +237,53 @@ function persistData(json) {
   return IDB.set('data', json).then(function () {
     return true;
   }).catch(function (err) {
-    const name = (err && (err.name || err.message)) || '';
+    const name = String((err && (err.name || err.message)) || '');
+    const isQuota = /quota|QuotaExceeded/i.test(name);
 
-    if (/quota|QuotaExceeded/i.test(String(name))) storageFullDialog();
-    else toast('ذخیره در حافظهٔ داخلی انجام نشد');
+    /* پر شدن حافظه: مرحله‌به‌مرحله سبک‌سازی کن و دوباره بنویس */
+    if (isQuota) {
+      try {
+        var changed = false;
 
+        /* مرحله ۱: حذف تصاویر چک‌های قدیمی‌تر از ۹۰ روز */
+        var today = effToday();
+        (S.d.cheques || []).forEach(function (c) {
+          if (!c.photo) return;
+          var d = 0;
+          try { d = today - jdnOf(c); } catch (e) { d = 0; }
+          if (d > 90) { c.photo = ''; changed = true; }
+        });
+
+        if (changed) {
+          toast('برای آزادکردن حافظه، تصویر چک‌های قدیمی حذف شد');
+          return IDB.set('data', JSON.stringify(S.d)).then(function () { return true; }).catch(function () {
+            storageFullDialog();
+            return false;
+          });
+        }
+
+        /* مرحله ۲: حذف نیمی از تصاویر (قدیمی‌ترها) */
+        var withPhoto = (S.d.cheques || []).filter(function (c) { return c.photo; })
+          .sort(function (a, b) { return jdnOf(a) - jdnOf(b); });
+
+        if (withPhoto.length) {
+          var half = Math.ceil(withPhoto.length / 2);
+          for (var i = 0; i < half; i++) withPhoto[i].photo = '';
+
+          toast('برای آزادکردن حافظه، برخی تصاویر چک حذف شد');
+
+          return IDB.set('data', JSON.stringify(S.d)).then(function () { return true; }).catch(function () {
+            storageFullDialog();
+            return false;
+          });
+        }
+      } catch (e) { }
+
+      storageFullDialog();
+      return false;
+    }
+
+    toast('ذخیره در حافظهٔ داخلی انجام نشد');
     return false;
   });
 }
@@ -2137,7 +2179,7 @@ function redrawPhoto(img, w, h, filter, rot, cropPct, rect) {
   g.translate(c.width / 2, c.height / 2);
   g.rotate(rot * Math.PI / 180);
   g.drawImage(img, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
-  return c.toDataURL('image/jpeg', 0.62);
+  return c.toDataURL('image/jpeg', 0.55);
 }
 
 function editPhoto(filter, cropPct) {
@@ -2158,7 +2200,7 @@ $('chqPhotoFile').addEventListener('change', ev => {
   fr.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const max = 820;
+      const max = 700;
       let w = img.width, h = img.height;
       if (Math.max(w, h) > max) {
         const k = max / Math.max(w, h);
@@ -2167,7 +2209,7 @@ $('chqPhotoFile').addEventListener('change', ev => {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       c.getContext('2d').drawImage(img, 0, 0, w, h);
-      setChqPhoto(c.toDataURL('image/jpeg', 0.55));
+      setChqPhoto(c.toDataURL('image/jpeg', 0.5));
       toast('تصویر چک اضافه شد');
     };
     img.src = String(fr.result);
@@ -11055,7 +11097,7 @@ function smartScan() {
       } catch (e) { }
 
       /* ۴) اندازهٔ نهایی و بهبود نور */
-      const k = Math.min(1, 1400 / Math.max(work.width, work.height));
+      const k = Math.min(1, 1000 / Math.max(work.width, work.height));
       const out = document.createElement('canvas');
       out.width = Math.max(1, Math.round(work.width * k));
       out.height = Math.max(1, Math.round(work.height * k));
@@ -11063,7 +11105,7 @@ function smartScan() {
 
       try { enhanceDocument(out); } catch (e) { }
 
-      setChqPhoto(out.toDataURL('image/jpeg', 0.85));
+      setChqPhoto(out.toDataURL('image/jpeg', 0.72));
       toast('اسکن هوشمند انجام شد ✅');
     } catch (err) {
       toast('اسکن ممکن نشد؛ دوباره تلاش کن');
