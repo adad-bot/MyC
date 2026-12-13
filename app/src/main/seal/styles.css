@@ -10124,3 +10124,21 @@ html[data-locked="1"] body{overflow:hidden}
   #remDlg .dact{grid-template-columns:1fr 1fr}
   #remDlg .dact .primary{grid-column:1 / -1}
 }
+
+
+/* نوار دکمه‌های عمودی دیالوگ (مثل تأیید یادآور) */
+#licActs{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:8px !important;
+}
+#licActs button{
+  width:100% !important;
+  flex:0 0 auto !important;
+  padding:12px 14px !important;
+  border-radius:13px !important;
+  font-size:13px !important;
+  font-weight:800 !important;
+  box-sizing:border-box !important;
+}
