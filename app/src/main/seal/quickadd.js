@@ -226,10 +226,7 @@
 
       /* شمارندهٔ یادآورهای امروز روی خود دکمه */
       var n = 0;
-      try {
-        var t = window.todayJdn ? window.todayJdn() : 0;
-        n = (S.d.reminders || []).filter(function (r) { return window.jdnOf(r) === t; }).length;
-      } catch (e) { n = 0; }
+      try { n = (S.d.reminders || []).length; } catch (e) { n = 0; }
 
       if (n !== lastBadge) {
         badgeEl.textContent = n > 0 ? fa(n) : '';
@@ -321,7 +318,7 @@
 
     if (moveMode) { stopMoveMode(); return; }
 
-    openMenu();
+    openRemListDialog();
   }
 
   /* ---------------- حالت جابجایی ---------------- */
@@ -367,6 +364,156 @@
   }
 
   /* ---------------- پنجرهٔ «ثبت یادآوری» ---------------- */
+  /* ---------------- فهرست یادآوری‌ها ---------------- */
+  function remListRows() {
+    var list = [];
+    try { list = (S.d.reminders || []).slice(); } catch (e) { list = []; }
+
+    list.sort(function (a, b) {
+      try { return window.jdnOf(a) - window.jdnOf(b); } catch (e) { return 0; }
+    });
+
+    return list;
+  }
+
+  function openRemListDialog() {
+    try {
+      var dlg = document.getElementById('qaRemListDlg');
+
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'qaRemListDlg';
+        dlg.className = 'qa-dlg qa-rem-list';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '<button type="button" class="qa-x" id="qrX" aria-label="بستن">✕</button>' +
+          '<div class="qr-head">' +
+          '  <div class="qr-title">یادآوری‌ها</div>' +
+          '  <div class="qr-sub" id="qrSub"></div>' +
+          '</div>' +
+          '<div class="qr-actions">' +
+          '  <button type="button" class="qr-new" id="qrNew">+ یادآوری جدید</button>' +
+          '  <button type="button" class="qr-gear" id="qrGear" aria-label="تنظیمات دکمه">⚙</button>' +
+          '</div>' +
+          '<div class="qr-list" id="qrList"></div>' +
+          '<div class="dact"><button type="button" class="primary" id="qrClose">بستن</button></div>' +
+          '</form>';
+
+        document.body.appendChild(dlg);
+
+        dlg.querySelector('#qrX').onclick = function () { try { dlg.close(); } catch (e) { } };
+        dlg.querySelector('#qrClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+        dlg.querySelector('#qrGear').onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          setTimeout(openMenu, 140);
+        };
+
+        dlg.querySelector('#qrNew').onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          setTimeout(function () {
+            try {
+              if (typeof window.openRem === 'function') window.openRem(null);
+            } catch (e) { }
+          }, 140);
+        };
+      }
+
+      var list = dlg.querySelector('#qrList');
+      list.textContent = '';
+
+      var rows = remListRows();
+      var sub = dlg.querySelector('#qrSub');
+      if (sub) sub.textContent = rows.length ? fa(rows.length) + ' یادآور' : 'هنوز یادآوری نداری';
+
+      if (!rows.length) {
+        var empty = document.createElement('div');
+        empty.className = 'qr-empty';
+        empty.innerHTML = '<b>یادآوری‌ای ثبت نشده</b><span>با دکمهٔ «+ یادآوری جدید» یکی بساز</span>';
+        list.appendChild(empty);
+      }
+
+      rows.forEach(function (r) {
+        var row = document.createElement('div');
+        row.className = 'qr-row';
+
+        var main = document.createElement('button');
+        main.type = 'button';
+        main.className = 'qr-main';
+
+        var t = document.createElement('div');
+        t.className = 'qr-t';
+        t.textContent = r.title || 'یادآور';
+
+        var meta = document.createElement('div');
+        meta.className = 'qr-meta';
+        try {
+          meta.textContent = (window.dateLabel ? window.dateLabel(r) : '') +
+            (r.hour != null ? ' · ' + fa(String(r.hour).padStart(2, '0')) + ':' + fa(String(r.minute == null ? 0 : r.minute).padStart(2, '0')) : '');
+        } catch (e) { meta.textContent = ''; }
+
+        main.appendChild(t);
+        main.appendChild(meta);
+
+        main.onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          setTimeout(function () {
+            try { if (typeof window.openRem === 'function') window.openRem(r); } catch (e) { }
+          }, 150);
+        };
+
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'qr-del';
+        del.setAttribute('aria-label', 'حذف یادآور');
+        del.textContent = '🗑';
+
+        del.onclick = function (ev) {
+          try { ev.stopPropagation(); } catch (e) { }
+
+          var doDelete = function () {
+            try {
+              var i = S.d.reminders.findIndex(function (x) { return x.id === r.id; });
+              if (i >= 0) S.d.reminders.splice(i, 1);
+
+              try {
+                var tg = (S.d.settings && S.d.settings.tags) || null;
+                if (tg) {
+                  ['positions', 'hidden', 'colors', 'shapes', 'textModes', 'customTexts', 'sizes'].forEach(function (k) {
+                    try { if (tg[k]) delete tg[k][r.id]; } catch (e) { }
+                  });
+                }
+              } catch (e) { }
+
+              save();
+              try { scheduleNotifications(); } catch (e) { }
+              try { render(); } catch (e) { }
+              try { renderCal(); } catch (e) { }
+              try { renderDayRem(); } catch (e) { }
+
+              openRemListDialog();
+              try { if (window.toast) toast('یادآور حذف شد'); } catch (e) { }
+            } catch (e) { }
+          };
+
+          try {
+            if (typeof mycConfirm === 'function') {
+              mycConfirm('این یادآور حذف شود؟', doDelete, null, { danger: true, title: 'حذف یادآور', yes: 'حذف کن' });
+            } else if (confirm('این یادآور حذف شود؟')) {
+              doDelete();
+            }
+          } catch (e) { }
+        };
+
+        row.appendChild(main);
+        row.appendChild(del);
+        list.appendChild(row);
+      });
+
+      if (!dlg.open) dlg.showModal();
+    } catch (e) { }
+  }
+
   function openMenu() {
     try {
       var dlg = document.getElementById('qaMenuDlg');
