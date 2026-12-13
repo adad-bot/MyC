@@ -29,7 +29,12 @@ public final class LicenseGuard {
 
     private static final String PREF = "myc_guard";
     private static final String KEY_SEEN = "seen_jdn";
+    private static final String KEY_EXT = "ext_end";
+    private static final String EXT_KEY = "myc_ext_end";
     private static final String FILE_NAME = "myc_guard.dat";
+
+    /** سقف «مادام‌العمر» */
+    public static final long LIFE_JDN = 9999999L;
 
     private LicenseGuard() { }
 
@@ -103,7 +108,45 @@ public final class LicenseGuard {
             if (n <= 0) return 0L;
 
             String txt = new String(buf, 0, n, "UTF-8").trim();
+            if (txt.indexOf('\n') >= 0) txt = txt.substring(0, txt.indexOf('\n')).trim();
+            else if (txt.indexOf(' ') >= 0) txt = txt.substring(0, txt.indexOf(' ')).trim();
             return Long.parseLong(txt);
+        } catch (Throwable t) {
+            return 0L;
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable t) { }
+            try { if (c != null) c.close(); } catch (Throwable t) { }
+        }
+    }
+
+    /** خواندن تاریخ تمدید از فایل عمومی */
+    private static long readPublicExt(Context ctx) {
+        Cursor c = null;
+        InputStream in = null;
+        try {
+            Uri base = MediaStore.Files.getContentUri("external");
+            String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+            String[] args = new String[]{"myc_guard%"};
+
+            c = ctx.getContentResolver().query(base,
+                    new String[]{MediaStore.MediaColumns._ID}, sel, args, "_id DESC");
+            if (c == null || !c.moveToFirst()) return 0L;
+
+            long id = c.getLong(0);
+            Uri fileUri = android.content.ContentUris.withAppendedId(base, id);
+            in = ctx.getContentResolver().openInputStream(fileUri);
+            if (in == null) return 0L;
+
+            byte[] buf = new byte[128];
+            int n = in.read(buf);
+            if (n <= 0) return 0L;
+
+            String txt = new String(buf, 0, n, "UTF-8").trim();
+            int nl = txt.indexOf('\n');
+            if (nl < 0) return 0L;
+            String second = txt.substring(nl + 1).trim();
+            if (second.indexOf('\n') >= 0) second = second.substring(0, second.indexOf('\n')).trim();
+            return Long.parseLong(second);
         } catch (Throwable t) {
             return 0L;
         } finally {
@@ -127,7 +170,8 @@ public final class LicenseGuard {
                 c.close();
             }
 
-            byte[] data = String.valueOf(jdn).getBytes("UTF-8");
+            long ext = extEnd(ctx);
+            byte[] data = (String.valueOf(jdn) + "\n" + String.valueOf(ext)).getBytes("UTF-8");
 
             if (existingId > 0) {
                 Uri uri = android.content.ContentUris.withAppendedId(base, existingId);
@@ -198,7 +242,7 @@ public final class LicenseGuard {
                             long jdn = gregorianToJdn(c.get(java.util.Calendar.YEAR),
                                     c.get(java.util.Calendar.MONTH) + 1,
                                     c.get(java.util.Calendar.DAY_OF_MONTH));
-                            if (jdn >= cutoffJdn()) {
+                            if (jdn >= limitJdn(ctx)) {
                                 locked = true;
                             }
                             /* ثبت تاریخ معتبر برای اجراهای بعدی */
@@ -231,6 +275,76 @@ public final class LicenseGuard {
         }).start();
     }
 
+    /* ---------- تمدید ---------- */
+
+    /** تاریخ پایان تمدید (۰ = بدون تمدید) */
+    public static long extEnd(Context ctx) {
+        long a = 0L, b = 0L;
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            a = sp.getLong(KEY_EXT, 0L);
+        } catch (Throwable t) { }
+        try { b = readPublicExt(ctx); } catch (Throwable t) { }
+        return Math.max(a, b);
+    }
+
+    public static void setExtEnd(Context ctx, long jdn) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+            sp.edit().putLong(KEY_EXT, jdn).apply();
+        } catch (Throwable t) { }
+        try { writePublic(ctx, maxSeen(ctx)); } catch (Throwable t) { }
+    }
+
+    public static boolean isLifetime(Context ctx) {
+        return extEnd(ctx) >= LIFE_JDN;
+    }
+
+    /** حد نهایی استفاده = بیشترین مقدار تاریخ انقضا و تمدید */
+    public static long limitJdn(Context ctx) {
+        return Math.max(cutoffJdn(), extEnd(ctx));
+    }
+
+    private static String sha256(String s) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(s.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** فعال‌سازی کد تمدید: "1m" | "3m" | "life" | "bad" */
+    public static String grant(Context ctx, String code) {
+        if (code == null) return "bad";
+        String c = code.trim();
+        if (c.length() == 0) return "bad";
+
+        String h = sha256(c);
+
+        long base = Math.max(todayJdn(), Math.max(cutoffJdn(), extEnd(ctx)));
+        long end;
+
+        if ("b212929d17f865c2f665f3cd305c8b7441875d9422e9631da29aee8ceff5a718".equals(h)) {
+            end = base + 30L;
+            setExtEnd(ctx, end);
+            return "1m";
+        }
+        if ("759b412fedc46db9a93e6fe3f4c06f2fb0c2ff21f3bc0151eb67a8748655e030".equals(h)) {
+            end = base + 90L;
+            setExtEnd(ctx, end);
+            return "3m";
+        }
+        if ("27bf4892d9383a09055d7db42e31d3da11fd9790547019b3c2ada445080492d4".equals(h)) {
+            setExtEnd(ctx, LIFE_JDN);
+            return "life";
+        }
+        return "bad";
+    }
+
     /* ---------- منطق اصلی ---------- */
 
     /** بیشترین روزی که تا حالا دیده شده (داخلی + عمومی) */
@@ -252,7 +366,7 @@ public final class LicenseGuard {
             writePublic(ctx, eff);
         }
 
-        return eff >= cutoffJdn();
+        return eff >= limitJdn(ctx);
     }
 
     /** آیا سابقه‌ای از اجرای قبلی وجود دارد؟ */

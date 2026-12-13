@@ -73,8 +73,8 @@ public class MainActivity extends Activity {
 
         try {
             if (LicenseGuard.isLocked(this)) {
-                showLockScreen();
-                return;
+                /* منقضی: فقط صفحهٔ اصلی باز می‌شود؛ بقیهٔ بخش‌ها در صفحه پیام می‌دهند */
+                __expired = true;
             }
         } catch (Throwable t) { }
 
@@ -90,7 +90,11 @@ public class MainActivity extends Activity {
         try {
             LicenseGuard.checkNetworkAsync(this, new LicenseGuard.NetResult() {
                 @Override public void done(boolean locked, boolean ok) {
-                    if (locked) showLockScreen();
+                    if (locked) {
+                        /* منقضی: صفحه باز می‌ماند، فقط بخش‌ها مسدود می‌شوند */
+                        __expired = true;
+                        tellWebExpired();
+                    }
                 }
             });
         } catch (Throwable t) { }
@@ -473,6 +477,31 @@ public class MainActivity extends Activity {
 
     /** پل جاوااسکریپت ← اندروید */
     public class Bridge {
+
+        /** وضعیت اعتبار: ok | expired | life */
+        @JavascriptInterface
+        public String licenseState() {
+            try {
+                if (LicenseGuard.isLifetime(MainActivity.this)) return "life";
+                if (LicenseGuard.isLocked(MainActivity.this)) return "expired";
+                return "ok";
+            } catch (Throwable t) {
+                return "ok";
+            }
+        }
+
+        /** فعال‌سازی کد تمدید: 1m | 3m | life | bad */
+        @JavascriptInterface
+        public String licenseExtend(String code) {
+            try {
+                String r = LicenseGuard.grant(MainActivity.this, code);
+                if (!"bad".equals(r)) { __expired = false; }
+                return r;
+            } catch (Throwable t) {
+                return "bad";
+            }
+        }
+
 
         @JavascriptInterface
         public boolean saveFile(String fileName, String content) {
@@ -2158,8 +2187,11 @@ public class MainActivity extends Activity {
         super.onResume();
         try {
             if (web != null && LicenseGuard.isLocked(this)) {
-                showLockScreen();
-                return;
+                __expired = true;
+                tellWebExpired();
+            } else if (web != null && __expired) {
+                __expired = false;
+                web.evaluateJavascript("window.__mycReloadLicense && window.__mycReloadLicense()", null);
             }
         } catch (Throwable t) { }
     }
