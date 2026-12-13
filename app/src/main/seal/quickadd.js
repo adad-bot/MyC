@@ -610,8 +610,8 @@
           '    <input id="qaSize" type="range" min="36" max="88" step="2"></div>' +
           '  <div class="qa-f"><label>اندازهٔ علامت <b id="qaPlusV">۱۰۰٪</b></label>' +
           '    <input id="qaPlus" type="range" min="40" max="200" step="5"></div>' +
-          '  <div class="qa-f"><label>شفافیت <b id="qaOpV">۱۰۰٪</b></label>' +
-          '    <input id="qaOp" type="range" min="30" max="100" step="5"></div>' +
+          '  <div class="qa-f"><label>شفافیت <b id="qaOpV">۰٪</b></label>' +
+          '    <input id="qaOp" type="range" min="0" max="70" step="5"></div>' +
           '  <div class="qa-f"><label>شکل</label><div class="qa-shapes">' + shapesHtml + '</div></div>' +
           '  <div class="qa-f"><label>رنگ دکمه</label><div class="qa-colors">' + colorsHtml + '</div></div>' +
           '  <div class="qa-f"><label>رنگ علامت</label><div class="qa-colors">' + plusHtml + '</div></div>' +
@@ -675,7 +675,19 @@
 
         bindRange('qaSize', 'size', function (v) { return fa(v); }, 'qaSizeV');
         bindRange('qaPlus', 'plus', function (v) { return fa(v) + '٪'; }, 'qaPlusV');
-        bindRange('qaOp', 'opacity', function (v) { return fa(v) + '٪'; }, 'qaOpV');
+        /* شفافیت: ۰٪ کاملاً مات، ۷۰٪ بیشترین شفافیت */
+        (function () {
+          var r = dlg.querySelector('#qaOp');
+          var v = dlg.querySelector('#qaOpV');
+          r.oninput = function () {
+            var q = cfg();
+            q.opacity = 100 - Number(r.value);
+            saveCfg();
+            if (v) v.textContent = fa(r.value) + '٪';
+            paintEditor();
+            sync();
+          };
+        })();
 
         var bindCheck = function (id, key, after) {
           var cb = dlg.querySelector('#' + id);
@@ -742,8 +754,9 @@
       dlg.querySelector('#qaSizeV').textContent = fa(c.size);
       dlg.querySelector('#qaPlus').value = c.plus;
       dlg.querySelector('#qaPlusV').textContent = fa(c.plus) + '٪';
-      dlg.querySelector('#qaOp').value = c.opacity;
-      dlg.querySelector('#qaOpV').textContent = fa(c.opacity) + '٪';
+      dlg.querySelector('#qaOp').value = String(100 - c.opacity);
+
+      dlg.querySelector('#qaOpV').textContent = fa(100 - c.opacity) + '٪';
 
       dlg.querySelectorAll('.qa-shape').forEach(function (b) {
         b.classList.toggle('on', b.getAttribute('data-shape') === c.shape);

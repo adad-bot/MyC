@@ -222,7 +222,7 @@
         tag.style.cssText =
           'position:fixed;left:' + pos.x + 'px;top:' + pos.y + 'px;' +
           shapeCss(tagShape(rem, c), size) + ';' +
-          'background:' + color + ';opacity:' + (c.opacity || 0.92) + ';' +
+          'background:' + color + ';opacity:' + (c.opacity == null ? 0.92 : c.opacity) + ';' +
           'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
           'gap:2px;padding:6px;cursor:grab;touch-action:none;z-index:60;' +
           'box-shadow:0 8px 22px rgba(15,23,42,.28), inset 0 0 0 1px rgba(255,255,255,.18);' +
@@ -365,8 +365,8 @@
           '    </select>' +
           '    <input id="teCustom" type="text" maxlength="24" placeholder="متن دلخواه">' +
           '  </div>' +
-          '  <div class="te-group"><label>شفافیت <b id="teOpVal">۹۲٪</b></label>' +
-          '    <input id="teOpacity" type="range" min="30" max="100" step="2">' +
+          '  <div class="te-group"><label>شفافیت <b id="teOpVal">۸٪</b></label>' +
+          '    <input id="teOpacity" type="range" min="0" max="70" step="2">' +
           '  </div>' +
           '  <div class="te-group"><label>اندازه <b id="teSizeVal">۷۶</b></label>' +
           '    <input id="teSize" type="range" min="52" max="120" step="2">' +
@@ -453,11 +453,11 @@
 
       var op = dlg.querySelector('#teOpacity');
       var opVal = dlg.querySelector('#teOpVal');
-      op.value = Math.round((c.opacity || 0.92) * 100);
+      op.value = String(Math.round((1 - (c.opacity == null ? 0.92 : c.opacity)) * 100));
       opVal.textContent = fa(op.value) + '٪';
 
       op.oninput = function () {
-        c.opacity = Number(op.value) / 100;
+        c.opacity = 1 - Number(op.value) / 100;
         opVal.textContent = fa(op.value) + '٪';
         saveCfg();
         render();
@@ -580,7 +580,7 @@
           '      <option value="custom">متن دلخواه</option>' +
           '    </select>' +
           '  </div>' +
-          '  <div class="te-group"><label>شفافیت <b id="tsOpVal">۹۲٪</b></label><input id="tsOpacity" type="range" min="30" max="100" step="2"></div>' +
+          '  <div class="te-group"><label>شفافیت <b id="tsOpVal">۸٪</b></label><input id="tsOpacity" type="range" min="0" max="70" step="2"></div>' +
           '  <div class="te-group"><label>اندازه <b id="tsSizeVal">۷۶</b></label><input id="tsSize" type="range" min="52" max="120" step="2"></div>' +
           '  <div class="te-group">' +
           '    <label>دکمهٔ «ثبت یادآوری»</label>' +
@@ -631,9 +631,9 @@
 
       var op = dlg.querySelector('#tsOpacity');
       var opVal = dlg.querySelector('#tsOpVal');
-      op.value = Math.round((c.opacity || 0.92) * 100);
+      op.value = String(Math.round((1 - (c.opacity == null ? 0.92 : c.opacity)) * 100));
       opVal.textContent = fa(op.value) + '٪';
-      op.oninput = function () { c.opacity = Number(op.value) / 100; opVal.textContent = fa(op.value) + '٪'; saveCfg(); render(); };
+      op.oninput = function () { c.opacity = 1 - Number(op.value) / 100; opVal.textContent = fa(op.value) + '٪'; saveCfg(); render(); };
 
       var sz = dlg.querySelector('#tsSize');
       var szVal = dlg.querySelector('#tsSizeVal');
