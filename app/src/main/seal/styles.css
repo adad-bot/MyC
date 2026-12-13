@@ -11175,3 +11175,170 @@ dialog .row-btns > button{min-height:44px}
 }
 :root[data-theme="dark"] .te-custom-lbl{background:#141a24;border-color:#2c3a52;color:#93a2b8}
 :root[data-theme="dark"] .te-custom-lbl input[type="color"]{border-color:#2c3a52}
+
+
+/* =========================================================
+   کارت زیبای قسط/وام
+   ========================================================= */
+.loan-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+  margin:0 0 12px;
+  padding:14px 14px 12px;
+  border-radius:20px;
+  border:1px solid color-mix(in srgb, var(--brand) 14%, var(--line));
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--brand) 12%, transparent) 0%, transparent 62%),
+    linear-gradient(160deg, var(--card) 0%, color-mix(in srgb, var(--brand) 4%, var(--card)) 100%);
+  box-shadow:0 10px 26px rgba(30,41,59,.08), inset 0 1px 0 rgba(255,255,255,.65);
+  cursor:pointer;
+  overflow:hidden;
+  transition:transform .12s ease, box-shadow .2s ease;
+}
+.loan-card:active{transform:scale(.994)}
+.loan-card::before{
+  content:'';
+  position:absolute;
+  inset-inline-start:0;
+  top:14px;bottom:14px;
+  width:4px;
+  border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg, var(--brand), var(--brand2));
+  opacity:.85;
+}
+.loan-card.settled::before{background:linear-gradient(180deg,#16a34a,#4ade80)}
+
+/* سرصفحه */
+.lc-top{display:flex;align-items:center;gap:10px}
+.lc-ico{
+  flex:0 0 auto;
+  width:44px;height:44px;
+  display:grid;place-items:center;
+  border-radius:14px;
+  font-size:20px;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--brand) 16%, var(--card)), color-mix(in srgb, var(--brand) 6%, var(--card)));
+  border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+  box-shadow:0 6px 14px rgba(79,70,229,.16);
+}
+.lc-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lc-title{
+  font-size:14px;
+  font-weight:900;
+  color:var(--ink);
+  letter-spacing:-.2px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.lc-sub{
+  font-style:normal;
+  font-size:10px;
+  font-weight:800;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.lc-badge{
+  flex:0 0 auto;
+  padding:6px 10px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:900;
+  color:var(--brand);
+  background:color-mix(in srgb, var(--brand) 10%, var(--card));
+  border:1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
+}
+.loan-card.settled .lc-badge{
+  color:#15803d;
+  background:#ecfdf5;
+  border-color:#bbf7d0;
+}
+
+/* مبلغ */
+.lc-amount{display:flex;flex-direction:column;gap:2px;margin-top:1px}
+.lc-amount > span{font-size:9.5px;font-weight:900;color:var(--muted)}
+.lc-amount b{
+  font-size:19px;
+  font-weight:900;
+  color:var(--ink);
+  letter-spacing:-.4px;
+  line-height:1.35;
+}
+.lc-amount b em{
+  font-style:normal;
+  font-size:10px;
+  font-weight:800;
+  color:var(--muted);
+  margin-inline-start:5px;
+}
+.loan-card.settled .lc-amount b{color:#15803d}
+
+/* پیشرفت */
+.lc-progress{display:flex;flex-direction:column;gap:6px}
+.lc-track{
+  height:9px;
+  border-radius:999px;
+  background:color-mix(in srgb, var(--brand) 10%, var(--soft));
+  overflow:hidden;
+}
+.lc-track i{
+  display:block;
+  height:100%;
+  width:0;
+  border-radius:999px;
+  background:linear-gradient(90deg, var(--brand2), var(--brand));
+  transition:width .55s cubic-bezier(.22,.9,.28,1);
+}
+.loan-card.settled .lc-track i{background:linear-gradient(90deg,#4ade80,#16a34a)}
+.lc-prog-meta{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:9.5px;
+  font-weight:900;
+  color:var(--muted);
+}
+
+/* پاصفحه */
+.lc-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:1px;
+  padding-top:10px;
+  border-top:1px dashed color-mix(in srgb, var(--brand) 14%, var(--line));
+}
+.lc-next{
+  font-size:10.5px;
+  font-weight:900;
+  color:var(--ink);
+  line-height:1.7;
+}
+.lc-next em{
+  font-style:normal;
+  font-weight:800;
+  color:var(--brand);
+}
+.lc-next em.late{color:var(--red)}
+.lc-go{flex:0 0 auto;font-size:17px;font-weight:900;color:var(--brand);opacity:.75}
+
+/* تم تیره */
+:root[data-theme="dark"] .loan-card{
+  border-color:#2c3a52;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(139,124,246,.16) 0%, transparent 62%),
+    linear-gradient(160deg,#141a24 0%,#171f2d 100%);
+  box-shadow:0 10px 26px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+}
+:root[data-theme="dark"] .lc-title,
+:root[data-theme="dark"] .lc-next,
+:root[data-theme="dark"] .lc-amount b{color:#e7edf6}
+:root[data-theme="dark"] .lc-badge{background:#20293a;border-color:#8b8cf8;color:#c7d2fe}
+:root[data-theme="dark"] .lc-track{background:#1e2740}
+:root[data-theme="dark"] .lc-ico{background:#20293a;border-color:#3a4a6b}
+:root[data-theme="dark"] .loan-card.settled .lc-amount b{color:#4ade80}
+:root[data-theme="dark"] .loan-card.settled .lc-badge{background:#123324;border-color:#1f6b45;color:#86efac}

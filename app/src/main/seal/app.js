@@ -7057,18 +7057,75 @@ function renderLoans() {
     const remain = loan.installments.filter(i => !i.paid).reduce((s, i) => s + i.amount, 0);
     const next = loan.installments.filter(i => !i.paid).sort((a, b) => jdnOf(a) - jdnOf(b))[0];
 
-    const card = el('div', 'card loan');
-    const h = el('h3');
-    h.appendChild(document.createTextNode(loan.title));
-    h.appendChild(el('span', null, fa(paid.length) + ' از ' + fa(total)));
-    const bar = el('div', 'bar');
+    const pct = total ? Math.round(paid.length / total * 100) : 0;
+    const settled = total > 0 && paid.length === total;
+
+    const card = el('article', 'loan-card' + (settled ? ' settled' : ''));
+
+    /* سرصفحه: آیکون + عنوان + شمارنده */
+    const top = el('div', 'lc-top');
+
+    const ico = el('span', 'lc-ico', settled ? '✅' : '🏦');
+
+    const tx = el('div', 'lc-tx');
+    tx.appendChild(el('b', 'lc-title', loan.title || 'قسط/وام'));
+
+    const sub = el('i', 'lc-sub',
+      'هر قسط ' + money(loan.defaultAmount || (loan.installments[0] ? loan.installments[0].amount : 0)) +
+      (loan.note ? ' · ' + loan.note : ''));
+    tx.appendChild(sub);
+
+    const badge = el('span', 'lc-badge', fa(paid.length) + ' از ' + fa(total));
+
+    top.append(ico, tx, badge);
+    card.appendChild(top);
+
+    /* مبلغ مانده */
+    const amt = el('div', 'lc-amount');
+    amt.appendChild(el('span', null, settled ? 'تسویه شد' : 'مانده'));
+    const big = el('b');
+    big.textContent = NUM.format(Math.round(remain || 0));
+    const unit = el('em', null, 'تومان');
+    big.appendChild(unit);
+    amt.appendChild(big);
+    card.appendChild(amt);
+
+    /* نوار پیشرفت */
+    const prog = el('div', 'lc-progress');
+    const track = el('div', 'lc-track');
     const fill = el('i');
-    fill.style.width = (total ? Math.round(paid.length / total * 100) : 0) + '%';
-    bar.appendChild(fill);
-    const meta = el('div', 'meta');
-    meta.appendChild(el('span', null, next ? 'قسط بعدی: ' + dateLabel(next) : 'همه پرداخت شده'));
-    meta.appendChild(el('span', null, 'مانده: ' + money(remain)));
-    card.append(h, bar, meta);
+    fill.style.width = '0%';
+    track.appendChild(fill);
+    prog.appendChild(track);
+
+    const pm = el('div', 'lc-prog-meta');
+    pm.appendChild(el('span', null, fa(pct) + '٪ پرداخت‌شده'));
+    pm.appendChild(el('span', null, settled ? 'همهٔ اقساط پرداخت شد' : (fa(total - paid.length) + ' قسط مانده')));
+    prog.appendChild(pm);
+
+    card.appendChild(prog);
+    requestAnimationFrame(function () { fill.style.width = Math.max(2, pct) + '%'; });
+
+    /* پاصفحه: قسط بعدی */
+    const foot = el('div', 'lc-foot');
+    const nx = el('span', 'lc-next');
+
+    if (next) {
+      var dleft = jdnOf(next) - effToday();
+      var lab = dleft < 0 ? (fa(Math.abs(dleft)) + ' روز گذشته') :
+        (dleft === 0 ? 'امروز' : (dleft === 1 ? 'فردا' : (fa(dleft) + ' روز مانده')));
+
+      nx.appendChild(document.createTextNode('قسط بعدی: ' + dateLabel(next) + ' '));
+      var em = el('em', null, '· ' + lab);
+      if (dleft < 0) em.classList.add('late');
+      nx.appendChild(em);
+    } else {
+      nx.textContent = 'قسط بعدی ندارد — همه پرداخت شده';
+    }
+
+    foot.append(nx, el('span', 'lc-go', '‹'));
+    card.appendChild(foot);
+
     card.addEventListener('click', () => { S.detailLoan = loan.id; render(); });
     view.appendChild(card);
   }
@@ -7132,7 +7189,7 @@ function renderLoanDetail() {
   view.appendChild(barsCard);
 
   const btns = el('div', 'row-btns');
-  const bEdit = el('button', 'btn', 'ویرایش قسط/وام');
+  const bEdit = el('button', 'btn', 'ویرایش');
   bEdit.addEventListener('click', () => openLoan(loan));
   const bAdd = el('button', 'btn', 'افزودن قسط');
   bAdd.addEventListener('click', () => {
@@ -7141,7 +7198,7 @@ function renderLoanDetail() {
     loan.installments.push({ id: uid(), amount: loan.defaultAmount, jy: d.jy, jm: d.jm, jd: d.jd, paid: false, custom: false });
     save(); render(); toast('قسط اضافه شد');
   });
-  const bDel = el('button', 'btn danger', 'حذف قسط/وام');
+  const bDel = el('button', 'btn danger', 'حذف');
   bDel.addEventListener('click', () => {
     if (!confirm('قسط/وام «' + loan.title + '» با همهٔ اقساطش حذف شود؟')) return;
     const idx = S.d.loans.indexOf(loan);
@@ -7177,11 +7234,7 @@ function renderLoanDetail() {
     if (inst.custom) m.appendChild(el('span', null, 'مبلغ متفاوت'));
     main.appendChild(m);
     const amt = el('div', 'amt', NUM.format(inst.amount));
-    if (inst.paid) {
-      const okp = el('span', 'chq-done', '✔');
-      okp.title = 'این قسط تمام شده است';
-      main.appendChild(okp);
-    }
+
 
     row.append(chk, main, amt);
     row.addEventListener('click', () => openInst(loan, inst));
@@ -7204,11 +7257,13 @@ function renderCheques() {
     var clearedSt = function (c) { return c.status === 'cleared' || c.status === 'deposited' || c.cleared === true; };
 
     if (S.chqFilter === 'cleared') {
+      /* فقط پاس/دریافت‌شده‌ها */
       items = items.filter(clearedSt);
+    } else if (S.chqFilter === 'all') {
+      /* همهٔ چک‌ها: باز و پاس‌شده، دریافتی و صادره */
     } else {
-      /* چک‌های پاس‌شده از فهرست اصلی خارج می‌شوند */
-      items = items.filter(function (c) { return !clearedSt(c); });
-      if (S.chqFilter !== 'all') items = items.filter(c => c.kind === S.chqFilter);
+      /* تب نوع: همهٔ چک‌های همان نوع، چه باز چه پاس‌شده */
+      items = items.filter(c => c.kind === S.chqFilter);
     }
 
     const chqR = rangeOf(S.chqRange, S.chqCustom);
@@ -8958,7 +9013,15 @@ $('chqFrm').addEventListener('submit', ev => {
   } else {
     S.d.cheques.push(rec);
   }
-  save(); $('chqDlg').close(); S.tab = 'obl'; S.oblTab = 'cheques'; render();
+  save();
+  $('chqDlg').close();
+
+  /* کاربر بلافاصله چک تازه را در فهرست ببیند */
+  S.tab = 'obl';
+  S.oblTab = 'cheques';
+  S.chqFilter = rec.kind;
+  try { S.chqRange = 'all'; } catch (e) { }
+  render();
   /* پیام هوشمند ذخیرهٔ چک */
   (function () {
     try {
