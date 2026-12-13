@@ -21011,12 +21011,46 @@ function mycNoteNeedTitle() {
     }
   }
 
+  /* همگام‌سازی وضعیت لایسنس داخلی با وضعیت نیتیو */
+  function syncAppLicense() {
+    try {
+      var st = nativeState();
+      if (st === null) return;
+
+      var want;
+      if (st === 'ok' || st === 'life') want = Date.now() + 3650 * 86400000;
+      else if (st === 'expired') want = 1;
+      else return;
+
+      var raw = '';
+      try { raw = localStorage.getItem('myc_lic_v1') || ''; } catch (e) { raw = ''; }
+
+      var obj = null;
+      try { obj = JSON.parse(raw); } catch (e) { obj = null; }
+      if (!obj) obj = {};
+
+      var cur = Number(obj.licensedUntil) || 0;
+      var isOk = (st === 'ok' || st === 'life');
+      if (isOk && cur > Date.now() + 86400000) return;
+      if (!isOk && cur === 1) return;
+
+      obj.licensedUntil = want;
+      if (isOk) obj.licensed = true;
+
+      var txt = JSON.stringify(obj);
+      try { localStorage.setItem('myc_lic_v1', txt); } catch (e) { }
+      try { if (window.AndroidAqsat && AndroidAqsat.saveLic) AndroidAqsat.saveLic(txt); } catch (e) { }
+    } catch (e) { }
+  }
+
   function refresh() {
     var st = nativeState();
     if (st === 'ok' || st === 'life') expired = false;
     else if (st === 'expired') expired = true;
     else if (st === null) expired = localExpired();
     else expired = !!window.__MYC_LOCKED__;
+
+    syncAppLicense();
     return expired;
   }
 
@@ -21167,6 +21201,7 @@ function mycNoteNeedTitle() {
 
     expired = false;
     window.__MYC_LOCKED__ = false;
+    try { syncAppLicense(); } catch (e) { }
     try { document.documentElement.removeAttribute('data-locked'); } catch (e) { }
 
     try { d.close(); } catch (e) { }
