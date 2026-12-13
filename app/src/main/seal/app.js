@@ -7043,6 +7043,7 @@ function renderSmartReport() {
     ['expense', 'هزینه'], ['income', 'درآمد'], ['both', 'هزینه و درآمد'],
     ['cheques', 'چک‌ها'], ['loans', 'اقساط'], ['accounts', 'تعهدات']
   ].forEach(([v, t]) => ts.add(new Option(t, v)));
+  try { ts.id = 'srTopic'; } catch (e) { }
   ts.value = SR.topic;
   ts.addEventListener('change', () => {
     const prev = SR.topic;
@@ -7060,6 +7061,7 @@ function renderSmartReport() {
     gf.appendChild(el('div', 'sr-lbl', 'نوع گزارش'));
     const gs = document.createElement('select');
     [['month', 'ماهیانه'], ['year', 'سالیانه']].forEach(([v, t]) => gs.add(new Option(t, v)));
+    try { gs.id = 'srType'; } catch (e) { }
     gs.value = SR.type === 'year' ? 'year' : 'month';
     gs.addEventListener('change', () => { SR.type = gs.value; render(); });
     gf.appendChild(gs);
