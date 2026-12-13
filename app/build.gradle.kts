@@ -124,7 +124,8 @@ android {
         getByName("debug") {
             signingConfig = signingConfigs.getByName("myc")
             isMinifyEnabled = true
-            isShrinkResources = false
+            isShrinkResources = true
+            isDebuggable = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         getByName("release") {
