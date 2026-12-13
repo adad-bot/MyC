@@ -90,7 +90,11 @@ public class MainActivity extends Activity {
         try {
             LicenseGuard.checkNetworkAsync(this, new LicenseGuard.NetResult() {
                 @Override public void done(boolean locked, boolean ok) {
-                    if (locked) showLockScreen();
+                    if (locked) {
+                        /* منقضی: صفحه باز می‌ماند، فقط بخش‌ها مسدود می‌شوند */
+                        __expired = true;
+                        tellWebExpired();
+                    }
                 }
             });
         } catch (Throwable t) { }
