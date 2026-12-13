@@ -14,7 +14,7 @@
     textMode: 'title',
     size: 76,
     fontSize: 11,
-    defaultColor: '#4f46e5',
+    defaultColor: '#0e9f8f',
     positions: {},
     hidden: {},
     colors: {},
@@ -26,10 +26,33 @@
 
   var SHAPES = ['circle', 'square', 'ellipse', 'pill', 'hexagon', 'blob'];
 
+  /* پالت تازه: رنگ اول، پیش‌فرض زیبا و هماهنگ با تم */
   var PALETTE = [
-    '#4f46e5', '#7c3aed', '#dc2626', '#ea580c', '#16a34a',
-    '#0891b2', '#db2777', '#ca8a04', '#0f766e', '#475569'
+    '#0e9f8f', '#6366f1', '#8b5cf6', '#e11d48', '#f97316',
+    '#eab308', '#16a34a', '#0ea5e9', '#db2777', '#475569'
   ];
+
+  /* روشن‌کردن رنگ برای گرادیان ملایم */
+  function lighten(hex, amt) {
+    try {
+      var h = String(hex || '').replace('#', '');
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      var r = parseInt(h.slice(0, 2), 16);
+      var g = parseInt(h.slice(2, 4), 16);
+      var b = parseInt(h.slice(4, 6), 16);
+      if (!isFinite(r) || !isFinite(g) || !isFinite(b)) return hex;
+
+      var k = Math.max(0, Math.min(1, amt == null ? 0.22 : amt));
+      r = Math.round(r + (255 - r) * k);
+      g = Math.round(g + (255 - g) * k);
+      b = Math.round(b + (255 - b) * k);
+
+      return '#' + [r, g, b].map(function (v) {
+        var t = v.toString(16);
+        return t.length === 1 ? '0' + t : t;
+      }).join('');
+    } catch (e) { return hex; }
+  }
 
   function cfg() {
     try {
@@ -222,7 +245,8 @@
         tag.style.cssText =
           'position:fixed;left:' + pos.x + 'px;top:' + pos.y + 'px;' +
           shapeCss(tagShape(rem, c), size) + ';' +
-          'background:' + color + ';opacity:' + (c.opacity == null ? 0.92 : c.opacity) + ';' +
+          'background:linear-gradient(145deg, ' + lighten(color, 0.26) + ' 0%, ' + color + ' 62%, ' + color + ' 100%);' +
+          'opacity:' + (c.opacity == null ? 0.92 : c.opacity) + ';' +
           'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
           'gap:2px;padding:6px;cursor:grab;touch-action:none;z-index:60;' +
           'box-shadow:0 8px 22px rgba(15,23,42,.28), inset 0 0 0 1px rgba(255,255,255,.18);' +
@@ -355,7 +379,14 @@
           '  <div class="te-sub" id="teCountdown"></div>' +
           '</div>' +
           '<div class="te-body">' +
-          '  <div class="te-group"><label>رنگ</label><div class="te-colors" id="teColors"></div></div>' +
+          '  <div class="te-group"><label>رنگ</label><div class="te-colors" id="teColors"></div>' +
+          '    <div class="te-custom-row">' +
+          '      <label class="te-custom-lbl">رنگ دلخواه' +
+          '        <input type="color" id="teCustomColor" value="#0e9f8f">' +
+          '      </label>' +
+          '      <button type="button" class="te-btn ghost" id="teColorReset">رنگ پیش‌فرض</button>' +
+          '    </div>' +
+          '  </div>' +
           '  <div class="te-group"><label>شکل</label><div class="te-shapes" id="teShapes"></div></div>' +
           '  <div class="te-group"><label>متن</label>' +
           '    <select id="teTextMode">' +
@@ -395,6 +426,7 @@
         b.dataset.color = col;
 
         if ((c.colors[id] || '') === col) b.classList.add('on');
+        if (c.colors[id] && PALETTE.indexOf(c.colors[id]) < 0) b.classList.remove('on');
 
         b.onclick = function () {
           c.colors[id] = col;
@@ -406,6 +438,38 @@
 
         colorsBox.appendChild(b);
       });
+
+      /* رنگ دلخواه */
+      var customColor = dlg.querySelector('#teCustomColor');
+      var resetBtn = dlg.querySelector('#teColorReset');
+
+      if (customColor) {
+        var curCol = c.colors[id] || PALETTE[0];
+
+        try {
+          customColor.value = /^#[0-9a-f]{6}$/i.test(curCol) ? curCol : PALETTE[0];
+        } catch (e) { }
+
+        customColor.oninput = function () {
+          c.colors[id] = customColor.value;
+          saveCfg();
+          colorsBox.querySelectorAll('.te-color').forEach(function (x) { x.classList.remove('on'); });
+          render();
+        };
+      }
+
+      if (resetBtn) {
+        resetBtn.onclick = function () {
+          try { delete c.colors[id]; } catch (e) { }
+          saveCfg();
+          if (customColor) {
+            try { customColor.value = PALETTE[0]; } catch (e) { }
+          }
+          colorsBox.querySelectorAll('.te-color').forEach(function (x) { x.classList.remove('on'); });
+          render();
+          try { if (window.toast) toast('رنگ پیش‌فرض برگشت'); } catch (e) { }
+        };
+      }
 
       var shapesBox = dlg.querySelector('#teShapes');
       shapesBox.textContent = '';

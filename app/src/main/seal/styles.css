@@ -11130,3 +11130,48 @@ dialog .row-btns > button{min-height:44px}
 /* دکمهٔ اسکن QR: متن و آیکون هم‌تراز */
 .scan-btn{gap:9px;line-height:1.5}
 .scan-btn span{flex:1 1 auto;text-align:center}
+
+
+/* ---------- انتخاب رنگ دلخواه برای تگ یادآور ---------- */
+.te-custom-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:9px;
+  flex-wrap:wrap;
+}
+.te-custom-lbl{
+  flex:1 1 150px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 10px;
+  border-radius:12px;
+  border:1.4px solid var(--line);
+  background:var(--soft);
+  font-size:10.5px;
+  font-weight:900;
+  color:var(--muted);
+}
+.te-custom-lbl input[type="color"]{
+  width:44px;
+  height:30px;
+  padding:0;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:transparent;
+  cursor:pointer;
+}
+.te-custom-lbl input[type="color"]::-webkit-color-swatch-wrapper{padding:2px}
+.te-custom-lbl input[type="color"]::-webkit-color-swatch{
+  border:none;
+  border-radius:7px;
+}
+.te-btn.ghost{
+  background:transparent;
+  color:var(--brand);
+  border:1.4px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+}
+:root[data-theme="dark"] .te-custom-lbl{background:#141a24;border-color:#2c3a52;color:#93a2b8}
+:root[data-theme="dark"] .te-custom-lbl input[type="color"]{border-color:#2c3a52}
