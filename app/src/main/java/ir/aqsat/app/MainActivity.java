@@ -1499,41 +1499,7 @@ public class MainActivity extends Activity {
 
                 sb.append("\"ip\":\"").append(ip).append("\",");
 
-                StringBuilder phones = new StringBuilder();
-
-                try {
-                    android.telephony.SubscriptionManager sm =
-                            (android.telephony.SubscriptionManager)
-                                    getSystemService(android.content.Context.TELEPHONY_SUBSCRIPTION_SERVICE);
-
-                    if (sm != null && sm.getActiveSubscriptionInfoList() != null) {
-                        for (android.telephony.SubscriptionInfo si : sm.getActiveSubscriptionInfoList()) {
-                            String num = null;
-
-                            try { num = si.getNumber(); } catch (Throwable t) { }
-
-                            if (num != null && !num.trim().isEmpty()) {
-                                if (phones.length() > 0) phones.append(",");
-                                phones.append("\"").append(num).append("\"");
-                            }
-                        }
-                    }
-                } catch (Throwable t) { }
-
-                if (phones.length() == 0) {
-                    try {
-                        android.telephony.TelephonyManager tm =
-                                (android.telephony.TelephonyManager)
-                                        getSystemService(android.content.Context.TELEPHONY_SERVICE);
-
-                        if (tm != null) {
-                            String n = tm.getLine1Number();
-                            if (n != null && !n.trim().isEmpty()) phones.append("\"").append(n).append("\"");
-                        }
-                    } catch (Throwable t) { }
-                }
-
-                sb.append("\"phones\":[").append(phones).append("],");
+                sb.append("\"phones\":[],");
                 sb.append("\"fp\":\"").append(fingerprint()).append("\"");
                 sb.append("}");
                 return sb.toString();
