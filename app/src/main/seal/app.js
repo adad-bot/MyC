@@ -21063,6 +21063,14 @@ function mycNoteNeedTitle() {
   }
 
   function showMsg() {
+    /* اگر برنامه پیام پایان دورهٔ خودش را دارد، همان نمایش داده شود */
+    try {
+      if (typeof window.showExpiredThanks === 'function') {
+        window.showExpiredThanks();
+        return;
+      }
+    } catch (e) { }
+
     var d = msgDlg();
     if (d.open) return;
     try { d.showModal(); } catch (e) { }
@@ -21242,7 +21250,7 @@ function mycNoteNeedTitle() {
 
   /* ---------- گرفتن همهٔ لمس‌ها در حالت انقضا ---------- */
   function insideOurDlg(t) {
-    return !!(t && t.closest && t.closest('#mycExpMsg, #mycCodeDlg, #mycGrantDlg'));
+    return !!(t && t.closest && t.closest('#mycExpMsg, #mycCodeDlg, #mycGrantDlg, #licDlg'));
   }
 
   document.addEventListener('click', function (ev) {
