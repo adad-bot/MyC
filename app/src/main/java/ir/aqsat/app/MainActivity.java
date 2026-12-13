@@ -1842,9 +1842,19 @@ public class MainActivity extends Activity {
                         || pm.hasSystemFeature("android.hardware.iris");
                 if (!hw) return false;
 
-                android.app.KeyguardManager km =
-                        (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
-                return km != null && km.isDeviceSecure();
+                if (Build.VERSION.SDK_INT >= 30) {
+                    android.hardware.biometrics.BiometricManager bm =
+                            getSystemService(android.hardware.biometrics.BiometricManager.class);
+                    if (bm == null) return false;
+                    return bm.canAuthenticate(
+                            android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                            == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+                }
+
+                android.hardware.fingerprint.FingerprintManager fm =
+                        (android.hardware.fingerprint.FingerprintManager)
+                                getSystemService(android.content.Context.FINGERPRINT_SERVICE);
+                return fm != null && fm.isHardwareDetected() && fm.hasEnrolledFingerprints();
             } catch (Exception e) {
                 return false;
             }
@@ -1859,12 +1869,18 @@ public class MainActivity extends Activity {
                 try {
                     java.util.concurrent.Executor ex = getMainExecutor();
 
-                    android.hardware.biometrics.BiometricPrompt prompt =
+                    android.hardware.biometrics.BiometricPrompt.Builder pb =
                             new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this)
                                     .setTitle("ورود به MyC")
                                     .setSubtitle("انگشت را روی حسگر بگذار")
-                                    .setNegativeButton("انصراف", ex, (d, w) -> { })
-                                    .build();
+                                    .setNegativeButton("انصراف", ex, (d, w) -> { });
+
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        pb.setAllowedAuthenticators(
+                                android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG);
+                    }
+
+                    android.hardware.biometrics.BiometricPrompt prompt = pb.build();
 
                     prompt.authenticate(new android.os.CancellationSignal(), ex,
                             new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
