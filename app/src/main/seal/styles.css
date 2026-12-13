@@ -10717,3 +10717,24 @@ select.no-arrow:root[data-theme]{
   background-position:left 13px center !important;
   background-size:11px 11px !important;
 }
+
+
+/* ---------- فلش فهرست «نوع جستجو» در نوار جستجو */
+/* searchField-arrow-final */
+#searchBar #searchField{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>") !important;
+  background-repeat:no-repeat !important;
+  background-position:left 8px center !important;
+  background-size:10px 10px !important;
+  background-color:var(--brand-soft) !important;
+  -webkit-appearance:none !important;
+  appearance:none !important;
+  padding-inline-start:22px !important;
+}
+
+:root[data-theme="dark"] #searchBar #searchField{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a5b4fc' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 9l7 7 7-7'/></svg>") !important;
+  background-repeat:no-repeat !important;
+  background-position:left 8px center !important;
+  background-size:10px 10px !important;
+}
