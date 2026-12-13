@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=327">
+<link rel="stylesheet" href="styles.css?v=328">
 <script>
 (function () {
   try {
@@ -583,12 +583,17 @@
   </form>
 </dialog>
 
-<dialog id="occDlg">
+<dialog id="occDlg" class="occ-dlg">
   <form method="dialog">
-    <h2 id="occTitle">مناسبت</h2>
-    <p id="occBody" style="font-size:13px;line-height:2;text-align:justify"></p>
-    <div id="occHadith" class="card pad" style="font-size:12.5px;line-height:2;margin-top:10px"></div>
-    <div class="dact"><button type="button" class="primary" id="occOk">فهمیدم</button></div>
+    <div class="occ-hero">
+      <div class="occ-hero-ico" id="occHeroIco">🕌</div>
+      <h2 id="occTitle">مناسبت</h2>
+      <div class="occ-dates" id="occDates"></div>
+    </div>
+    <div id="occBody" class="occ-body"></div>
+    <div id="occFacts" class="occ-facts hidden"></div>
+    <div id="occHadith" class="occ-hadith hidden"></div>
+    <div class="dact"><button type="button" class="primary" id="occOk">بستن</button></div>
   </form>
 </dialog>
 
@@ -1168,7 +1173,7 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=290"></script>
+<script src="app.js?v=291"></script>
 <script src="tags.js?v=4"></script>
 <script src="money.js?v=3"></script>
 <script src="quickadd.js?v=13"></script>

@@ -10960,3 +10960,141 @@ dialog .row-btns > button{min-height:44px}
   border-color:#8b8cf8;
   color:#c7d2fe;
 }
+
+
+/* =========================================================
+   صفحهٔ تفصیلی مناسبت‌ها
+   ========================================================= */
+.occ-dlg{
+  max-width:430px;
+  width:calc(100% - 20px);
+}
+.occ-dlg form{display:flex;flex-direction:column;gap:10px}
+
+.occ-hero{
+  text-align:center;
+  padding:4px 0 2px;
+}
+.occ-hero-ico{
+  width:54px;height:54px;margin:0 auto 8px;
+  display:grid;place-items:center;
+  font-size:24px;
+  border-radius:18px;
+  background:linear-gradient(140deg,color-mix(in srgb,var(--brand) 14%,var(--card)),var(--card));
+  border:1px solid color-mix(in srgb,var(--brand) 20%,var(--line));
+  box-shadow:0 8px 20px rgba(79,70,229,.14);
+}
+.occ-hero h2{
+  font-size:16px;
+  font-weight:900;
+  color:var(--ink);
+  margin:0 0 8px;
+  line-height:1.6;
+}
+.occ-dates{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  justify-content:center;
+}
+.occ-chip{
+  font-size:10.5px;
+  font-weight:900;
+  padding:5px 10px;
+  border-radius:999px;
+  background:var(--soft);
+  border:1px solid var(--line);
+  color:var(--ink);
+  direction:rtl;
+}
+.occ-chip.hij{
+  background:color-mix(in srgb,var(--brand) 9%,var(--card));
+  border-color:color-mix(in srgb,var(--brand) 24%,var(--line));
+  color:var(--brand);
+}
+.occ-chip.gre{color:var(--muted)}
+
+.occ-body{font-size:12.5px;line-height:2;color:var(--ink);text-align:justify}
+.occ-lead{margin:0}
+.occ-kind{
+  display:inline-block;
+  margin-bottom:6px;
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:9.5px;
+  font-weight:900;
+  color:var(--brand);
+  background:color-mix(in srgb,var(--brand) 10%,var(--card));
+  border:1px solid color-mix(in srgb,var(--brand) 22%,var(--line));
+}
+.occ-note{
+  margin:8px 0 0;
+  font-size:11px;
+  font-weight:800;
+  color:var(--muted);
+  line-height:1.95;
+}
+
+.occ-facts{display:flex;flex-direction:column;gap:6px}
+.occ-fact{
+  display:flex;
+  gap:8px;
+  align-items:flex-start;
+  padding:9px 10px;
+  border-radius:13px;
+  background:var(--soft);
+  border:1px solid var(--line);
+}
+.occ-fact-ic{flex:0 0 auto;font-size:14px;line-height:1.6}
+.occ-fact-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.occ-fact-tx b{font-size:9.5px;font-weight:900;color:var(--muted)}
+.occ-fact-tx span{font-size:11.5px;font-weight:800;color:var(--ink);line-height:1.9}
+
+.occ-hadith{
+  padding:11px 12px;
+  border-radius:14px;
+  background:color-mix(in srgb,var(--brand) 7%,var(--card));
+  border:1px dashed color-mix(in srgb,var(--brand) 26%,var(--line));
+  font-size:11.5px;
+  font-weight:800;
+  color:var(--brand);
+  line-height:2;
+  text-align:center;
+}
+
+.occ-list{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.occ-item{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  padding:10px 11px;
+  border-radius:14px;
+  border:1.4px solid var(--line);
+  background:var(--card);
+  font-family:inherit;
+  text-align:right;
+  cursor:pointer;
+}
+.occ-item:active{transform:scale(.995)}
+.occ-item-ic{
+  flex:0 0 32px;height:32px;border-radius:11px;
+  display:grid;place-items:center;font-size:15px;
+  background:color-mix(in srgb,var(--brand) 9%,var(--soft));
+}
+.occ-item-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.occ-item-tx b{font-size:12px;font-weight:900;color:var(--ink)}
+.occ-item-tx i{font-style:normal;font-size:10px;font-weight:800;color:var(--muted);line-height:1.8}
+.occ-item.red .occ-item-tx b{color:var(--red)}
+.occ-item-go{flex:0 0 auto;font-size:15px;font-weight:900;color:var(--brand);opacity:.7}
+
+:root[data-theme="dark"] .occ-hero-ico{
+  background:#20293a;border-color:#3a4a6b;
+}
+:root[data-theme="dark"] .occ-chip{background:#141a24;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .occ-chip.hij{background:#232c40;border-color:#8b8cf8;color:#c7d2fe}
+:root[data-theme="dark"] .occ-fact{background:#141a24;border-color:#2c3a52}
+:root[data-theme="dark"] .occ-fact-tx span{color:#e7edf6}
+:root[data-theme="dark"] .occ-hadith{background:#20293a;border-color:#3a4a6b;color:#c7d2fe}
+:root[data-theme="dark"] .occ-item{background:#141a24;border-color:#2c3a52}
+:root[data-theme="dark"] .occ-item-tx b{color:#e7edf6}

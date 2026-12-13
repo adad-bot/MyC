@@ -1168,62 +1168,557 @@ function bucketOf(days) {
   return null;
 }
 
+/* ==========================================================
+   پروندهٔ تفصیلی مناسبت‌ها (اشخاص، اعیاد، مناسبت‌های ملی)
+   ========================================================== */
+const OCC_INFO = {
+  'امام محمد باقر': {
+    kind: 'امام شیعه',
+    born: { d: '۱ رجب ۵۷ هجری قمری', c: 'مدینه' },
+    father: 'امام علی بن الحسین (سجاد)',
+    mother: 'فاطمه (اُم‌فروه) دختر امام حسن مجتبی',
+    life: 'لقبش «باقرالعلوم» یعنی شکافندهٔ دانش است. در دوران امامت خود مکتب علمی شیعه را بنیاد گذاشت، شاگردان بسیاری تربیت کرد و زمینه را برای نهضت علمی امام صادق (ع) فراهم ساخت.',
+    death: { d: '۷ ذی‌الحجه ۱۱۴ هجری قمری', c: 'مدینه', why: 'مسموم شد؛ بنا بر منابع شیعی به دستور هشام بن عبدالملک' },
+    tomb: { c: 'مدینه', p: 'قبرستان بقیع' }
+  },
+  'امام جعفر صادق': {
+    kind: 'امام شیعه',
+    born: { d: '۱۷ ربیع‌الاول ۸۳ هجری قمری', c: 'مدینه' },
+    father: 'امام محمد باقر (ع)',
+    mother: 'اُم‌فروه (فاطمه) دختر قاسم بن محمد بن ابی‌بکر',
+    life: 'بنیان‌گذار فقه جعفری و بزرگ‌ترین مدرسهٔ حدیثی شیعه؛ در دوران امامتش بیش از چهار هزار شاگرد از جمله جابر بن حیان و هشام بن حکم پرورش یافت.',
+    death: { d: '۲۵ شوال ۱۴۸ هجری قمری', c: 'مدینه', why: 'مسموم شد؛ بنا بر منابع شیعی به دستور منصور عباسی' },
+    tomb: { c: 'مدینه', p: 'قبرستان بقیع' }
+  },
+  'امام علی': {
+    kind: 'امام اول شیعه',
+    born: { d: '۱۳ رجب، حدود ۳۰ سال پس از عام‌الفیل (۲۳ سال پیش از هجرت)', c: 'مکه، داخل کعبه' },
+    father: 'ابوطالب بن عبدالمطلب',
+    mother: 'فاطمه بنت اسد',
+    life: 'نخستین ایمان‌آورنده به پیامبر (ص)، پسرعمو و داماد او و همسر حضرت فاطمه (س). در جنگ‌های بدر، احد و خندق پرچم‌دار اسلام بود و در سال ۳۵ هجری به خلافت رسید.',
+    death: { d: '۲۱ رمضان ۴۰ هجری قمری', c: 'کوفه، محراب مسجد', why: 'با ضربت شمشیر عبدالرحمن بن ملجم مرادی (خوارج) به شهادت رسید' },
+    tomb: { c: 'عراق', p: 'نجف اشرف' }
+  },
+  'امام حسن مجتبی': {
+    kind: 'امام دوم شیعه',
+    born: { d: '۱۵ رمضان ۳ هجری قمری', c: 'مدینه' },
+    father: 'امام علی (ع)',
+    mother: 'حضرت فاطمه (س)',
+    life: 'نخستین فرزند امام علی و حضرت فاطمه؛ پس از شهادت پدر در سال ۴۰ هجری به امامت رسید و برای جلوگیری از خون‌ریزی، صلح با معاویه را پذیرفت.',
+    death: { d: '۲۸ صفر ۵۰ هجری قمری', c: 'مدینه', why: 'مسموم شد؛ بنا بر منابع شیعی به تحریک معاویه و به دست همسرش جَعده' },
+    tomb: { c: 'مدینه', p: 'قبرستان بقیع' }
+  },
+  'امام حسین': {
+    kind: 'امام سوم شیعه',
+    born: { d: '۳ شعبان ۴ هجری قمری', c: 'مدینه' },
+    father: 'امام علی (ع)',
+    mother: 'حضرت فاطمه (س)',
+    life: 'سالار شهیدان؛ در سال ۶۱ هجری در برابر بیعت با یزید قیام کرد و با ۷۲ تن از یارانش در دشت کربلا ایستاد.',
+    death: { d: '۱۰ محرم ۶۱ هجری قمری', c: 'کربلا', why: 'در نبرد با سپاه یزید به فرماندهی عمر بن سعد به شهادت رسید' },
+    tomb: { c: 'عراق', p: 'حرم امام حسین، کربلا' }
+  },
+  'امام سجاد': {
+    kind: 'امام چهارم شیعه',
+    born: { d: '۵ شعبان ۳۸ هجری قمری', c: 'مدینه' },
+    father: 'امام حسین (ع)',
+    mother: 'شهربانو (بنا بر روایات مشهور)',
+    life: 'در واقعهٔ کربلا حاضر بود و پس از آن امامت شیعه را بر عهده گرفت. «صحیفهٔ سجادیه» و «رسالهٔ حقوق» از آثار اوست.',
+    death: { d: '۲۵ محرم ۹۵ هجری قمری', c: 'مدینه', why: 'مسموم شد؛ بنا بر منابع شیعی به دستور ولید بن عبدالملک' },
+    tomb: { c: 'مدینه', p: 'قبرستان بقیع' }
+  },
+  'امام رضا': {
+    kind: 'امام هشتم شیعه',
+    born: { d: '۱۱ ذی‌القعده ۱۴۸ هجری قمری', c: 'مدینه' },
+    father: 'امام موسی کاظم (ع)',
+    mother: 'نجمه (طاهره)',
+    life: 'به دستور مأمون عباسی از مدینه به خراسان آورده شد و ولایتعهدی را با شروطی پذیرفت. مناظرات علمی او با دانشمندان ادیان دیگر مشهور است.',
+    death: { d: '۳۰ صفر ۲۰۳ هجری قمری', c: 'سناباد (مشهد)', why: 'مسموم شد؛ بنا بر منابع شیعی به دستور مأمون عباسی' },
+    tomb: { c: 'ایران', p: 'حرم امام رضا، مشهد' }
+  },
+  'امام موسی کاظم': {
+    kind: 'امام هفتم شیعه',
+    born: { d: '۷ صفر ۱۲۸ هجری قمری', c: 'ابواء (میان مکه و مدینه)' },
+    father: 'امام جعفر صادق (ع)',
+    mother: 'حمیده مصفا',
+    life: 'به «کاظم» یعنی فروخورندهٔ خشم مشهور است. در دوران خلافت هارون عباسی سال‌ها در زندان بصره و بغداد بود و شاگردان بسیاری تربیت کرد.',
+    death: { d: '۲۵ رجب ۱۸۳ هجری قمری', c: 'بغداد، زندان', why: 'مسموم شد؛ بنا بر منابع شیعی به دستور هارون الرشید' },
+    tomb: { c: 'عراق', p: 'حرم کاظمین، بغداد' }
+  },
+  'امام محمد تقی': {
+    kind: 'امام نهم شیعه (جوادالائمه)',
+    born: { d: '۱۰ رجب ۱۹۵ هجری قمری', c: 'مدینه' },
+    father: 'امام علی بن موسی الرضا (ع)',
+    mother: 'سبیکه (خَیزُران)',
+    life: 'در هفت سالگی به امامت رسید و به «جواد» یعنی بخشنده مشهور شد. مناظرات علمی او در کودکی با دانشمندان دربار مأمون مشهور است.',
+    death: { d: '۲۹ ذی‌القعده ۲۲۰ هجری قمری', c: 'بغداد', why: 'مسموم شد؛ بنا بر منابع شیعی به دستور معتصم عباسی' },
+    tomb: { c: 'عراق', p: 'حرم کاظمین، بغداد' }
+  },
+  'امام علی النقی': {
+    kind: 'امام دهم شیعه (هادی)',
+    born: { d: '۱۵ ذی‌الحجه ۲۱۲ هجری قمری (بنا بر روایتی ۵ رجب)', c: 'صریا، نزدیک مدینه' },
+    father: 'امام محمد تقی (ع)',
+    mother: 'سَمَانه',
+    life: 'به «هادی» و «نقی» مشهور است. در سامرا زیر نظر خلفای عباسی زندگی کرد و زیارت «جامعهٔ کبیره» از او نقل شده است.',
+    death: { d: '۳ رجب ۲۵۴ هجری قمری', c: 'سامرا', why: 'مسموم شد؛ بنا بر منابع شیعی به دستور معتز عباسی' },
+    tomb: { c: 'عراق', p: 'حرم عسکریین، سامرا' }
+  },
+  'امام حسن عسکری': {
+    kind: 'امام یازدهم شیعه',
+    born: { d: '۸ ربیع‌الثانی ۲۳۲ هجری قمری', c: 'مدینه' },
+    father: 'امام علی النقی (ع)',
+    mother: 'حدیث (سوسن)',
+    life: 'به «عسکری» مشهور است چون در سامرا (اردوگاه نظامی) زیر نظر خلفا زندگی می‌کرد. بیشتر عمرش در تقیه گذشت و پدر امام زمان (عج) است.',
+    death: { d: '۸ ربیع‌الاول ۲۶۰ هجری قمری', c: 'سامرا', why: 'مسموم شد؛ بنا بر منابع شیعی به دستور معتمد عباسی' },
+    tomb: { c: 'عراق', p: 'حرم عسکریین، سامرا' }
+  },
+  'امام مهدی': {
+    kind: 'امام دوازدهم شیعه',
+    born: { d: '۱۵ شعبان ۲۵۵ هجری قمری', c: 'سامرا' },
+    father: 'امام حسن عسکری (ع)',
+    mother: 'نرجس خاتون',
+    life: 'در پنج سالگی پس از شهادت پدر به امامت رسید؛ غیبت صغری (۲۶۰ تا ۳۲۹ هجری) و سپس غیبت کبری آغاز شد.',
+    death: null,
+    tomb: null,
+    note: 'بنا بر اعتقاد شیعه، زنده است و در غیبت به سر می‌برد.'
+  },
+  'حضرت فاطمه': {
+    kind: 'دختر پیامبر (ص)',
+    born: { d: '۲۰ جمادی‌الثانی ۵ هجری قمری (بنا بر روایت شیعه)', c: 'مکه' },
+    father: 'حضرت محمد (ص)',
+    mother: 'حضرت خدیجه (س)',
+    life: 'همسر امام علی (ع) و مادر امام حسن و امام حسین (ع)؛ زنان مدینه را آموزش می‌داد و در دفاع از ولایت ایستاد.',
+    death: { d: '۳ جمادی‌الثانی ۱۱ هجری قمری (بنا بر روایت شیعه)', c: 'مدینه', why: 'بنا بر منابع شیعی بر اثر آسیب‌های واردشده در واقعهٔ هجوم به خانه‌اش' },
+    tomb: { c: 'مدینه', p: 'قبر او بنا بر روایات پنهان است؛ بقیع یا خانهٔ خودش' }
+  },
+  'حضرت خدیجه': {
+    kind: 'همسر پیامبر (ص)',
+    born: { d: 'حدود ۶۸ سال پیش از هجرت', c: 'مکه' },
+    father: 'خویلد بن اسد',
+    mother: 'فاطمه بنت زائده',
+    life: 'نخستین همسر پیامبر (ص) و نخستین زنی که اسلام آورد؛ تمام ثروتش را در راه گسترش اسلام بخشید.',
+    death: { d: '۱۰ رمضان ۳ سال پیش از هجرت (عام‌الحزن)', c: 'مکه', why: 'در محاصرهٔ شعب ابی‌طالب بیمار شد و درگذشت' },
+    tomb: { c: 'مکه', p: 'قبرستان حَجون (جنت‌المعلی)' }
+  },
+  'حضرت محمد': {
+    kind: 'پیامبر اسلام',
+    born: { d: '۱۷ ربیع‌الاول عام‌الفیل (۵۳ سال پیش از هجرت)', c: 'مکه' },
+    father: 'عبدالله بن عبدالمطلب (پیش از تولد درگذشت)',
+    mother: 'آمنه بنت وهب',
+    life: 'در چهل‌سالگی در غار حرا به پیامبری رسید؛ قرآن بر او نازل شد و در سال ۶۲۲ میلادی به مدینه هجرت کرد.',
+    death: { d: '۲۸ صفر ۱۱ هجری قمری', c: 'مدینه', why: 'پس از بیماری درگذشت' },
+    tomb: { c: 'مدینه', p: 'مسجدالنبی، خانهٔ خود پیامبر' }
+  },
+  'حضرت عباس': {
+    kind: 'یار امام حسین (ع)',
+    born: { d: '۴ شعبان ۲۶ هجری قمری', c: 'مدینه' },
+    father: 'امام علی (ع)',
+    mother: 'اُمّ‌البنین',
+    life: 'پرچم‌دار سپاه امام حسین (ع) در کربلا و مسئول آوردن آب برای کودکان؛ به «ابوالفضل» و «قمر بنی‌هاشم» مشهور است.',
+    death: { d: '۱۰ محرم ۶۱ هجری قمری', c: 'کربلا', why: 'در نبرد با سپاه یزید به شهادت رسید' },
+    tomb: { c: 'عراق', p: 'حرم حضرت عباس، کربلا' }
+  },
+  'حضرت زینب': {
+    kind: 'خواهر امام حسین (ع)',
+    born: { d: '۵ جمادی‌الاول ۶ هجری قمری (بنا بر روایات)', c: 'مدینه' },
+    father: 'امام علی (ع)',
+    mother: 'حضرت فاطمه (س)',
+    life: 'در واقعهٔ کربلا اسیر شد و خطبهٔ معروفش در کوفه و شام، پیام عاشورا را زنده نگه داشت.',
+    death: { d: '۱۵ رجب ۶۲ هجری قمری (بنا بر روایتی)', c: 'دمشق', why: 'پس از بازگشت از اسارت درگذشت' },
+    tomb: { c: 'سوریه', p: 'حرم حضرت زینب، دمشق (بنا بر روایت مشهور)' }
+  },
+  'مرتضی مطهری': {
+    kind: 'استاد و اندیشمند',
+    born: { d: '۱۳ بهمن ۱۲۹۸ هجری شمسی', c: 'فریمان، خراسان' },
+    father: 'شیخ محمدحسین مطهری',
+    mother: 'سکینه (از خانوادهٔ روحانی فریمان)',
+    life: 'استاد فلسفه و کلام اسلامی در دانشگاه تهران و از یاران نزدیک امام خمینی. آثار او مانند «مسئلهٔ حجاب»، «عدل الهی» و «انسان و سرنوشت» از منابع مهم اندیشهٔ اسلامی معاصر است.',
+    death: { d: '۱۲ اردیبهشت ۱۳۵۸ هجری شمسی', c: 'تهران', why: 'توسط گروه فرقان ترور شد' },
+    note: 'مناسبت «روز معلم» به یاد او نام‌گذاری شده است.'
+  },
+  'محمد مفتح': {
+    kind: 'روحانی و اندیشمند',
+    born: { d: '۱۳۰۷ هجری شمسی', c: 'همدان' },
+    life: 'از روحانیان مبارز و استاد دانشگاه تهران؛ در شکل‌گیری نهضت اسلامی و وحدت حوزه و دانشگاه نقش داشت.',
+    death: { d: '۲۷ آذر ۱۳۵۸ هجری شمسی', c: 'تهران', why: 'توسط گروه فرقان ترور شد' },
+    note: 'روز وحدت حوزه و دانشگاه به یاد او نام‌گذاری شده است.'
+  },
+  'روز صنعت مس': {
+    kind: 'مناسبت ملی',
+    life: 'روز صنعت مس، مناسبتی ملی برای بزرگداشت یکی از صنایع پایهٔ کشور است. مس در صنایع برق، ساختمان، خودرو و فناوری کاربرد گسترده دارد و ایران با معادن بزرگ مانند سرچشمه و مس شهید باهنر از تولیدکنندگان مهم این فلز است. این روز فرصتی برای قدردانی از کارکنان این صنعت و آشنایی با نقش آن در اقتصاد کشور است.',
+    note: 'مناسبت تقویمی؛ مربوط به یک شخص نیست.'
+  },
+  'روز ملی شدن صنعت نفت ایران': {
+    kind: 'مناسبت ملی',
+    life: 'در ۲۹ اسفند ۱۳۲۹، مجلس شورای ملی قانون ملی شدن صنعت نفت ایران را تصویب کرد؛ نقطة عطفی در تاریخ ایران که با تلاش دکتر محمد مصدق و همراهی مردم به نتیجه رسید.',
+    note: 'مناسبت تقویمی؛ مربوط به یک شخص نیست.'
+  },
+  'حضرت معصومه': {
+    kind: 'دختر امام کاظم (ع)',
+    born: { d: '۱ ذی‌القعده ۱۷۳ هجری قمری', c: 'مدینه' },
+    father: 'امام موسی کاظم (ع)',
+    mother: 'نجمه',
+    life: 'برای دیدار برادرش امام رضا (ع) به ایران آمد و در قم بیمار شد و درگذشت.',
+    death: { d: '۱۰ ربیع‌الثانی ۲۰۱ هجری قمری', c: 'قم', why: 'در سفر به ایران بیمار شد و درگذشت' },
+    tomb: { c: 'ایران', p: 'حرم حضرت معصومه، قم' }
+  }
+};
+
+/* نام شخص را از عنوان مناسبت بیرون می‌کشد */
+function occPersonKey(title) {
+  try {
+    var t = String(title || '').trim();
+    t = t.replace(/^\(?(ولادت|تولد|میلاد|شهادت|رحلت|وفات|سالروز|شب)\s*/, '');
+    t = t.replace(/\s*\(ع\)/g, '').replace(/\s*\(س\)/g, '').replace(/\s*\(ص\)/g, '');
+    t = t.replace(/\s*(امام|حضرت)\s*/g, '$1 ').trim();
+    t = t.replace(/\s*علیه‌السلام.*$/, '').trim();
+    return t;
+  } catch (e) { return ''; }
+}
+
+function normOccTitle(t) {
+  try {
+    var x = String(t || '');
+    x = x.replace(/[«»"']/g, ' ');
+    x = x.replace(/\([^)]*\)/g, ' ');
+    x = x.replace(/\bه‍?\.?ق\.?/g, ' ');
+    x = x.replace(/\s+/g, ' ').trim();
+    x = x.replace(/^حضرت\s+/, '');
+    x = x.replace(/^امام\s+/, 'امام ');
+    x = x.replace(/«[^»]*»/g, ' ');
+    return x;
+  } catch (e) { return String(t || ''); }
+}
+
+var OCC_ALIAS = {
+  'محمد تقی': 'امام محمد تقی',
+  'جواد': 'امام محمد تقی',
+  'جوادالائمه': 'امام محمد تقی',
+  'علی النقی': 'امام علی النقی',
+  'هادی': 'امام علی النقی',
+  'نقی': 'امام علی النقی',
+  'حسن عسکری': 'امام حسن عسکری',
+  'عسکری': 'امام حسن عسکری',
+  'موسی کاظم': 'امام موسی کاظم',
+  'کاظم': 'امام موسی کاظم',
+  'محمد باقر': 'امام محمد باقر',
+  'باقر': 'امام محمد باقر',
+  'جعفر صادق': 'امام جعفر صادق',
+  'صادق': 'امام جعفر صادق',
+  'علی بن موسی الرضا': 'امام رضا',
+  'رضا': 'امام رضا',
+  'حسن مجتبی': 'امام حسن مجتبی',
+  'حسین': 'امام حسین',
+  'سجاد': 'امام سجاد',
+  'زین‌العابدین': 'امام سجاد',
+  'مهدی': 'امام مهدی',
+  'محمدرضا': 'امام مهدی',
+  'فاطمه زهرا': 'حضرت فاطمه',
+  'زهرا': 'حضرت فاطمه',
+  'خدیجه': 'حضرت خدیجه',
+  'محمد': 'حضرت محمد',
+  'رسول خدا': 'حضرت محمد',
+  'عباس': 'حضرت عباس',
+  'ابوالفضل': 'حضرت عباس',
+  'زینب': 'حضرت زینب',
+  'معصومه': 'حضرت معصومه'
+};
+
+function occInfoFor(o) {
+  try {
+    if (!o) return null;
+
+    var raw = String(o.t || '');
+    var cands = [];
+
+    cands.push(normOccTitle(raw));
+    cands.push(normOccTitle(occPersonKey(raw)));
+
+    /* حذف پیشوندهای مناسبت */
+    var stripped = normOccTitle(raw)
+      .replace(/^(ولادت|تولد|میلاد|شهادت|رحلت|وفات|سالروز|شب|عید)\s+/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    cands.push(stripped);
+
+    /* نام‌های خاص داخل عنوان */
+    var m = stripped.match(/امام\s+[^\s]+(\s+[^\s]+)?/);
+    if (m) cands.push(m[0]);
+
+    var m2 = stripped.match(/حضرت\s+[^\s]+/);
+    if (m2) cands.push(m2[0]);
+
+    var keys = Object.keys(OCC_INFO);
+
+    for (var i = 0; i < cands.length; i++) {
+      var c = (cands[i] || '').trim();
+      if (!c) continue;
+
+      if (OCC_INFO[c]) return OCC_INFO[c];
+
+      /* مطابقت مستقیم با کلید */
+      for (var j = 0; j < keys.length; j++) {
+        var k = keys[j];
+        if (c === k || c.indexOf(k) >= 0 || k.indexOf(c) >= 0) return OCC_INFO[k];
+      }
+
+      /* مطابقت با نام کوتاه: فقط برابری یا شروع عبارت (نه هر جای متن) */
+      var ak = Object.keys(OCC_ALIAS);
+      for (var n = 0; n < ak.length; n++) {
+        var al = ak[n];
+        var hit = (c === al) || (c.indexOf(al + ' ') === 0);
+        if (hit && OCC_INFO[OCC_ALIAS[al]]) return OCC_INFO[OCC_ALIAS[al]];
+      }
+    }
+  } catch (e) { }
+  return null;
+}
+
 function isRedOcc(o) {
   return !!o.h || /شهادت|ولادت/.test(o.t);
 }
 
+/* ---------- صفحهٔ تفصیلی مناسبت ---------- */
+function occDateLine(jdn) {
+  try {
+    var j = d2j(jdn);
+    var jal = fa(j.jd) + ' ' + MONTHS[j.jm - 1] + ' ' + fa(j.jy);
+    var hij = hLabel(jdn);
+    var gre = gLabel(jdn);
+    return { jal: jal, hij: hij, gre: gre };
+  } catch (e) {
+    return { jal: '', hij: '', gre: '' };
+  }
+}
+
+function occFact(icon, label, value) {
+  if (!value) return null;
+  var row = document.createElement('div');
+  row.className = 'occ-fact';
+
+  var i = document.createElement('span');
+  i.className = 'occ-fact-ic';
+  i.textContent = icon;
+
+  var t = document.createElement('div');
+  t.className = 'occ-fact-tx';
+
+  var l = document.createElement('b');
+  l.textContent = label;
+
+  var v = document.createElement('span');
+  v.textContent = value;
+
+  t.append(l, v);
+  row.append(i, t);
+  return row;
+}
+
+function showOccDetail(o, jdn) {
+  try {
+    var dlg = $('occDlg');
+    if (!dlg) return;
+
+    var info = occInfoFor(o);
+    var day = (typeof jdn === 'number' && jdn) ? jdn : (typeof calSel === 'number' && calSel ? calSel : effToday());
+
+    /* عنوان */
+    var title = (info && info.title) || o.t || 'مناسبت';
+    $('occTitle').textContent = title;
+
+    /* آیکون سرصفحه */
+    try {
+      var hIco = $('occHeroIco');
+      if (hIco) hIco.textContent = /امام|حضرت|پیامبر|شهادت|ولادت|رحلت|وفات|عید/.test(title) ? '🕌' : '✨';
+      dlg.classList.toggle('red', isRedOcc(o));
+    } catch (e) { }
+
+    /* تاریخ‌ها */
+    var dl = occDateLine(day);
+    var dates = $('occDates');
+    if (dates) {
+      dates.textContent = '';
+
+      if (dl.jal) {
+        var c1 = document.createElement('span');
+        c1.className = 'occ-chip';
+        c1.textContent = '☀ ' + dl.jal;
+        dates.appendChild(c1);
+      }
+      if (dl.hij) {
+        var c2 = document.createElement('span');
+        c2.className = 'occ-chip hij';
+        c2.textContent = '🌙 ' + dl.hij;
+        dates.appendChild(c2);
+      }
+      if (dl.gre) {
+        var c3 = document.createElement('span');
+        c3.className = 'occ-chip gre';
+        c3.textContent = dl.gre;
+        dates.appendChild(c3);
+      }
+    }
+
+    /* متن */
+    var body = $('occBody');
+    body.textContent = '';
+
+    var lead = document.createElement('p');
+    lead.className = 'occ-lead';
+
+    if (info && info.kind) {
+      var tag = document.createElement('span');
+      tag.className = 'occ-kind';
+      tag.textContent = info.kind;
+      body.appendChild(tag);
+    }
+
+    lead.textContent = (info && info.life) || o.d || 'توضیحی برای این مناسبت ثبت نشده است.';
+    body.appendChild(lead);
+
+    if (o.d && info && info.life && o.d !== info.life) {
+      var note = document.createElement('p');
+      note.className = 'occ-note';
+      note.textContent = o.d;
+      body.appendChild(note);
+    }
+
+    /* کارت اطلاعات */
+    var facts = $('occFacts');
+    if (facts) {
+      facts.textContent = '';
+
+      if (info) {
+        if (info.born) facts.appendChild(occFact('🎂', 'تولد', info.born.d + (info.born.c ? ' — ' + info.born.c : '')));
+        if (info.father) facts.appendChild(occFact('👨', 'پدر', info.father));
+        if (info.mother) facts.appendChild(occFact('👩', 'مادر', info.mother));
+
+        if (info.death) {
+          var lbl = (/شهادت/.test(o.t || '') || /مسموم|شهید|به شهادت/.test(info.death.why || '')) ? 'شهادت' : 'وفات';
+          var dv = info.death.d + (info.death.c ? ' — ' + info.death.c : '');
+          if (info.death.why) dv += ' · ' + info.death.why;
+          facts.appendChild(occFact('🕯', lbl, dv));
+        } else if (info.note) {
+          facts.appendChild(occFact('ℹ', 'توضیح', info.note));
+        }
+
+        if (info.tomb) facts.appendChild(occFact('🕌', 'مدفن', info.tomb.p + (info.tomb.c ? ' — ' + info.tomb.c : '')));
+      }
+
+      /* مناسبت‌های غیرشخصی: توضیح کوتاه */
+      if (!info && o.d) {
+        facts.appendChild(occFact('📌', 'دربارهٔ این روز', o.d));
+      }
+
+      if (!facts.children.length) facts.classList.add('hidden');
+      else facts.classList.remove('hidden');
+    }
+
+    /* حدیث */
+    var hs = o.hadiths || (o.hadith ? [o.hadith] : []);
+    var hbox = $('occHadith');
+    if (hbox) {
+      if (hs.length) {
+        hbox.textContent = '«' + hs[Math.floor(Math.random() * hs.length)] + '»';
+        hbox.classList.remove('hidden');
+      } else {
+        hbox.classList.add('hidden');
+      }
+    }
+
+    if (!dlg.open) dlg.showModal();
+  } catch (e) { }
+}
+
 function openOcc(o) {
-  $('occTitle').textContent = o.t || 'مناسبت';
-  const body = $('occBody');
-  body.textContent = '';
-  const d = document.createElement('div');
-  d.textContent = o.d || 'توضیحی برای این مناسبت ثبت نشده است.';
-  body.appendChild(d);
-  $('occHadith').classList.add('hidden');
-  $('occDlg').showModal();
+  showOccDetail(o, (typeof calSel === 'number' && calSel) ? calSel : effToday());
 }
 
 function openOccDay(jdn) {
-  const list = allOcc(jdn);
+  var list = allOcc(jdn);
   if (!list.length) return;
 
-  $('occTitle').textContent = 'مناسبت‌های ' + dateLabel(d2j(jdn));
-
-  const body = $('occBody');
-  body.textContent = '';
-
-  for (const o of list) {
-    const wrap = document.createElement('div');
-    wrap.style.marginBottom = '12px';
-
-    const t = document.createElement('div');
-    t.textContent = o.t;
-    t.style.fontWeight = '800';
-    t.style.fontSize = '14px';
-    t.style.color = isRedOcc(o) ? 'var(--red)' : 'var(--ink)';
-    wrap.appendChild(t);
-
-    const d = document.createElement('div');
-    d.textContent = o.d || '';
-    d.style.marginTop = '4px';
-    d.style.color = 'var(--ink)';
-    wrap.appendChild(d);
-
-    const hs = o.hadiths || (o.hadith ? [o.hadith] : []);
-    if (hs.length) {
-      const h = document.createElement('div');
-      h.className = 'hint';
-      h.style.marginTop = '6px';
-      h.style.lineHeight = '1.9';
-      h.textContent = hs[Math.floor(Math.random() * hs.length)];
-      wrap.appendChild(h);
-    }
-
-    body.appendChild(wrap);
+  /* یک مناسبت: مستقیم صفحهٔ توضیح */
+  if (list.length === 1) {
+    showOccDetail(list[0], jdn);
+    return;
   }
 
-  $('occHadith').classList.add('hidden');
-  $('occDlg').showModal();
+  /* چند مناسبت: فهرست قابل انتخاب */
+  var dlg = $('occDlg');
+  $('occTitle').textContent = 'مناسبت‌های ' + dateLabel(d2j(jdn));
+
+  var dl = occDateLine(jdn);
+  var dates = $('occDates');
+  if (dates) {
+    dates.textContent = '';
+
+    if (dl.jal) {
+      var c1 = document.createElement('span');
+      c1.className = 'occ-chip';
+      c1.textContent = '☀ ' + dl.jal;
+      dates.appendChild(c1);
+    }
+    if (dl.hij) {
+      var c2 = document.createElement('span');
+      c2.className = 'occ-chip hij';
+      c2.textContent = '🌙 ' + dl.hij;
+      dates.appendChild(c2);
+    }
+  }
+
+  var body = $('occBody');
+  body.textContent = '';
+
+  var hint = document.createElement('p');
+  hint.className = 'occ-note';
+  hint.textContent = 'برای دیدن توضیح هر مناسبت، روی آن بزن:';
+  body.appendChild(hint);
+
+  var listBox = document.createElement('div');
+  listBox.className = 'occ-list';
+
+  list.forEach(function (o) {
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'occ-item' + (isRedOcc(o) ? ' red' : '');
+
+    var ico = document.createElement('span');
+    ico.className = 'occ-item-ic';
+    ico.textContent = isRedOcc(o) ? '🕌' : '✨';
+
+    var tx = document.createElement('span');
+    tx.className = 'occ-item-tx';
+
+    var b = document.createElement('b');
+    b.textContent = o.t || 'مناسبت';
+    tx.appendChild(b);
+
+    if (o.d) {
+      var sm = document.createElement('i');
+      sm.textContent = o.d;
+      tx.appendChild(sm);
+    }
+
+    var go = document.createElement('span');
+    go.className = 'occ-item-go';
+    go.textContent = '‹';
+
+    row.append(ico, tx, go);
+    row.onclick = function () { showOccDetail(o, jdn); };
+
+    listBox.appendChild(row);
+  });
+
+  body.appendChild(listBox);
+
+  var facts = $('occFacts');
+  if (facts) { facts.textContent = ''; facts.classList.add('hidden'); }
+
+  var hbox = $('occHadith');
+  if (hbox) { hbox.textContent = ''; hbox.classList.add('hidden'); }
+
+  if (!dlg.open) dlg.showModal();
 }
 
 $('occOk').addEventListener('click', () => $('occDlg').close());
@@ -3532,9 +4027,63 @@ function hijriOcc(jdn) {
   return HIJRI_OCCASIONS[p.m + '-' + p.d] || [];
 }
 
+/* ---------- توضیح خودکار برای مناسبت‌های بدون متن ---------- */
+function autoOccDesc(title) {
+  try {
+    var t = String(title || '').trim();
+    if (!t) return '';
+
+    var core = t
+      .replace(/\s*\([^)]*\)\s*/g, ' ')
+      .replace(/\s*«[^»]*»\s*/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    var isDay = /^روز\s+/.test(core);
+    var subject = core.replace(/^روز\s+/, '').trim();
+
+    if (isDay) {
+      /* صنعت‌ها و حرفه‌ها */
+      if (/^صنعت\s+/.test(subject)) {
+        var ind = subject.replace(/^صنعت\s+/, '').replace(/\s+و.*$/, '').trim();
+        return 'روز بزرگداشت صنعت ' + ind + ' و فعالان آن در ایران است؛ فرصتی برای آشنایی با نقش این صنعت در تولید، اشتغال و اقتصاد کشور و قدردانی از کارکنان و متخصصان آن.';
+      }
+
+      if (/^(دفاتر|بازارس|کارشناس|حسابدار|آرایشگر|ویراستار|مشاور|معلم|پزشک|پرستار|مهندس|وکیل|قاضی|راننده|کشاورز|کارگر)/.test(subject)) {
+        return 'روزی برای بزرگداشت ' + subject + ' و قدردانی از تلاش و خدمات آن‌ها به جامعه است.';
+      }
+
+      if (/^(جهانی|بین‌المللی)/.test(subject)) {
+        return 'مناسبتی بین‌المللی برای ' + subject + ' که با هدف آگاهی‌بخشی و همکاری جهانی گرامی داشته می‌شود.';
+      }
+
+      return 'مناسبتی برای بزرگداشت ' + (subject || t) + ' و آگاهی‌بخشی دربارهٔ آن در تقویم رسمی کشور ثبت شده است.';
+    }
+
+    /* مناسبت‌های تاریخی و مذهبی */
+    if (/^(سالروز|شهادت|ولادت|تولد|رحلت|وفات|آغاز|پایان|پیروزی|فتح|هجوم|قیام|انفجار)/.test(core)) {
+      return 'این مناسبت یادآور ' + core + ' است و هر سال در تقویم رسمی گرامی داشته می‌شود.';
+    }
+
+    return 'مناسبت «' + core + '»؛ برای دیدن جزئیات بیشتر دربارهٔ این روز، از منابع معتبر تاریخی استفاده کن.';
+  } catch (e) { return ''; }
+}
+
 function allOcc(jdn) {
   const j = d2j(jdn);
-  return occList(j.jm, j.jd).concat(hijriOcc(jdn)).concat(worldOcc(jdn));
+  const list = occList(j.jm, j.jd).concat(hijriOcc(jdn)).concat(worldOcc(jdn));
+
+  /* هر مناسبت باید توضیح داشته باشد */
+  list.forEach(function (o) {
+    try {
+      if (o && !o.d) {
+        var info = occInfoFor(o);
+        o.d = (info && info.life) ? info.life : autoOccDesc(o.t);
+      }
+    } catch (e) { }
+  });
+
+  return list;
 }
 
 /* مناسبت‌های رسمی و تکمیلی (h = تعطیل رسمی) */
@@ -4724,7 +5273,11 @@ function renderOccDayBox() {
     box.appendChild(more);
   }
 
-  const sub = el('div', 'occ-day-sub', fa(j.jd) + ' ' + MONTHS[j.jm - 1] + ' ' + fa(j.jy) + ' — برای توضیح بیشتر بزن');
+  var _h = '';
+  try { _h = hLabel(calSel) ? ' (' + hLabel(calSel) + ')' : ''; } catch (e) { }
+
+  const sub = el('div', 'occ-day-sub',
+    fa(j.jd) + ' ' + MONTHS[j.jm - 1] + ' ' + fa(j.jy) + _h + ' — برای توضیح بزن');
   box.appendChild(sub);
 
   box.appendChild(el('span', 'occ-day-go', '‹'));
