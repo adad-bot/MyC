@@ -11571,7 +11571,7 @@ dialog select:focus-visible{outline:none !important}
 /* ---------- دکمهٔ راهنما در همهٔ پنجره‌ها ---------- */
 dialog{position:relative}
 .dlg-help-btn{
-  position:absolute;
+  position:fixed;
   top:8px;
   inset-inline-end:8px;
   inset-inline-start:auto;
@@ -11832,7 +11832,7 @@ dialog{position:relative}
 
 /* ---------- دکمهٔ بازگشت (مثلث) در همهٔ پنجره‌ها ---------- */
 .dlg-back-btn{
-  position:absolute;
+  position:fixed;
   top:8px;
   inset-inline-start:8px;
   inset-inline-end:auto;
@@ -12142,7 +12142,7 @@ body:not(.tab-home) #fab{bottom:calc(145px + env(safe-area-inset-bottom, 0px)) !
 .pr-times .pr-t{width:100% !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important}
 
 /* حرکت نرم دکمهٔ راهنما هنگام جای‌گذاری هوشمند */
-.dlg-help-btn{transition:top .16s ease, left .16s ease, right .16s ease}
+.dlg-help-btn{transition:opacity .18s ease}
 
 /* ورود نرم شکلک فقط در ایجاد اولیه */
 .myc-tag.tag-in{animation:tagIn .28s ease-out both}

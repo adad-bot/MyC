@@ -1876,13 +1876,13 @@ function openRem(r) {
 }
 
 /* ---------- تکرار یادآور ---------- */
-function remNextJdn(r) {
+function remNextJdn(r, anchorJdn) {
   try {
     var base = jdnOf(r);
     var rep2 = r && r.repeat;
     if (!rep2 || rep2 === 'once') return base;
 
-    var today = effToday();
+    var today = anchorJdn || effToday();
     var j = base;
     var guard = 0;
 
@@ -3032,7 +3032,7 @@ function formError(key, title, lines, short, opts) {
           } catch (e) { }
         }
       }],
-      { icon: repeat ? "💡" : "⚠", tone: repeat ? "info" : "warn" }
+      { icon: repeat ? "💡" : "⚠", tone: repeat ? "info" : "warn", force: true }
     );
   } catch (e) {
     try { toast(short || "اطلاعات ناقص است"); } catch (e2) { }
@@ -4644,29 +4644,33 @@ function __sunModeSafe() {
 
 function applySunVars() {
   try {
-    var c = document.querySelector('.dc-circle');
-    if (!c) return;
+    var circles = document.querySelectorAll('.dc-circle');
+    if (!circles.length) return;
 
     var st = sunState();
     var mn = (st.mode === 'night') ? moonState() : null;
 
-    if (st.mode === 'night' && mn) {
-      c.style.setProperty('--sun-x', mn.x.toFixed(4));
-      c.style.setProperty('--sun-y', mn.y.toFixed(4));
-      c.style.setProperty('--sun-op', mn.op.toFixed(3));
-      c.style.setProperty('--sh-x', mn.sx + 'px');
-      c.style.setProperty('--sh-y', mn.sy + 'px');
-      c.style.setProperty('--sh-op', mn.shadowOp.toFixed(3));
-      c.style.setProperty('--moon-glow', (0.25 * mn.K).toFixed(3));
-    } else {
-      c.style.setProperty('--sun-x', st.x.toFixed(4));
-      c.style.setProperty('--sun-y', st.y.toFixed(4));
-      c.style.setProperty('--sun-op', (st.mode === 'day' ? st.op : 0).toFixed(3));
-      c.style.setProperty('--sh-x', st.sx + 'px');
-      c.style.setProperty('--sh-y', st.sy + 'px');
-      c.style.setProperty('--sh-op', '0.30');
-      c.style.setProperty('--moon-glow', '0');
-    }
+    [].forEach.call(circles, function (c) {
+      try {
+        if (st.mode === 'night' && mn) {
+          c.style.setProperty('--sun-x', mn.x.toFixed(4));
+          c.style.setProperty('--sun-y', mn.y.toFixed(4));
+          c.style.setProperty('--sun-op', mn.op.toFixed(3));
+          c.style.setProperty('--sh-x', mn.sx + 'px');
+          c.style.setProperty('--sh-y', mn.sy + 'px');
+          c.style.setProperty('--sh-op', mn.shadowOp.toFixed(3));
+          c.style.setProperty('--moon-glow', (0.25 * mn.K).toFixed(3));
+        } else {
+          c.style.setProperty('--sun-x', st.x.toFixed(4));
+          c.style.setProperty('--sun-y', st.y.toFixed(4));
+          c.style.setProperty('--sun-op', (st.mode === 'day' ? st.op : 0).toFixed(3));
+          c.style.setProperty('--sh-x', st.sx + 'px');
+          c.style.setProperty('--sh-y', st.sy + 'px');
+          c.style.setProperty('--sh-op', '0.30');
+          c.style.setProperty('--moon-glow', '0');
+        }
+      } catch (e) { }
+    });
   } catch (e) { }
 }
 
@@ -4843,56 +4847,82 @@ function cloudSvg(size, uid) {
     '</svg>';
 }
 
-/* ---------- ابرها: تولید تصادفی با زمان‌بندی و لایه ---------- */
+/* ---------- ابرها: یک وضعیت مشترک برای دایرهٔ خانه و تقویم ---------- */
 var __cloudTimer = null;
+var __cloudSpec = null;
+var __cloudPrefixSeq = 0;
 
 function cloudLayerChoose() {
   /* خورشید در بالا-راست است؛ ابر در لایهٔ بالا می‌تواند از جلوی آن بگذرد */
   return Math.random() < 0.5 ? 'top' : 'bottom';
 }
 
-function cloudHtmlOne(size, layer, idx) {
-  var cls = 'dc-cloud dc-cloud-' + layer + ' ' + size;
-  var uid = 'c' + idx + Math.random().toString(36).slice(2, 6);
-  var dur = (18 + Math.random() * 10).toFixed(1);
-  var delay = (-Math.random() * 4).toFixed(2);
-  return '<div class="' + cls + '" style="animation-duration:' + dur + 's;animation-delay:' + delay + 's" aria-hidden="true">' + cloudSvg(size, uid) + '</div>';
-}
-
-function skyCloudHtml() {
-  /* ۰ تا ۳ ابر در هر چرخه؛ گاهی هیچ ابری نیست */
+function makeCloudSpec() {
   var r = Math.random();
   var count = r < 0.18 ? 0 : (r < 0.55 ? 1 : (r < 0.85 ? 2 : 3));
-  if (!count) return '';
-
-  var sizes = ['cl-s', 'cl-m', 'cl-l'];
-  var html = '';
+  var arr = [];
   for (var k = 0; k < count; k++) {
     var rr = Math.random();
     var size = rr < 0.45 ? 'cl-s' : (rr < 0.82 ? 'cl-m' : 'cl-l');
-    var layer = cloudLayerChoose();
-    html += cloudHtmlOne(size, layer, k);
+    arr.push({ size: size, layer: cloudLayerChoose(), dur: +(18 + Math.random() * 10).toFixed(1) });
+  }
+  return arr;
+}
+
+/* HTML ابرها برای یک دایره؛ ساختار از مشخصات مشترک و فاز انیمیشن از ساعت مطلق */
+function cloudHtmlForCircle(circle) {
+  if (!__cloudSpec) __cloudSpec = makeCloudSpec();
+  if (!circle) return '';
+  if (!circle.__cldPrefix) circle.__cldPrefix = 'd' + (++__cloudPrefixSeq);
+  var nowS = Date.now() / 1000;
+  var html = '';
+  for (var k = 0; k < __cloudSpec.length; k++) {
+    var sp = __cloudSpec[k];
+    var cls = 'dc-cloud dc-cloud-' + sp.layer + ' ' + sp.size;
+    var uid = circle.__cldPrefix + 'c' + k;
+    var delay = (-(nowS % sp.dur)).toFixed(2);
+    html += '<div class="' + cls + '" style="animation-duration:' + sp.dur + 's;animation-delay:' + delay + 's" aria-hidden="true">' + cloudSvg(sp.size, uid) + '</div>';
   }
   return html;
 }
 
-/* بازتولید دوره‌ای ابرها با فواصل تصادفی (۵ تا ۱۴ ثانیه) */
+function skyCloudHtml() {
+  if (!__cloudSpec) __cloudSpec = makeCloudSpec();
+  var tmpPrefix = 's' + (++__cloudPrefixSeq);
+  var nowS = Date.now() / 1000;
+  var html = '';
+  for (var k = 0; k < __cloudSpec.length; k++) {
+    var sp = __cloudSpec[k];
+    var cls = 'dc-cloud dc-cloud-' + sp.layer + ' ' + sp.size;
+    var uid = tmpPrefix + 'c' + k;
+    var delay = (-(nowS % sp.dur)).toFixed(2);
+    html += '<div class="' + cls + '" style="animation-duration:' + sp.dur + 's;animation-delay:' + delay + 's" aria-hidden="true">' + cloudSvg(sp.size, uid) + '</div>';
+  }
+  return html;
+}
+
+/* بازتولید دوره‌ای ابرها با فواصل تصادفی (۱۴ تا ۲۴ ثانیه) — همهٔ دایره‌ها هم‌زمان و یکسان */
 var __cloudGen = function () {
   try {
-    var box = document.querySelector('.dc-circle.dc-dyn');
-    if (!box) return;
-    box.querySelectorAll('.dc-cloud').forEach(function (n) { n.remove(); });
-    var html = skyCloudHtml();
-    if (html) box.insertAdjacentHTML('beforeend', html);
+    __cloudSpec = makeCloudSpec();
+    var boxes = document.querySelectorAll('.dc-circle.dc-dyn');
+    [].forEach.call(boxes, function (box) {
+      try {
+        box.querySelectorAll('.dc-cloud').forEach(function (n) { n.remove(); });
+        var html = cloudHtmlForCircle(box);
+        if (html) box.insertAdjacentHTML('beforeend', html);
+      } catch (e) { }
+    });
   } catch (e) { }
   __cloudTimer = setTimeout(__cloudGen, 14000 + Math.random() * 10000);
 };
 
 function startCloudCycle() {
   try {
-    stopCloudCycle();
     if (typeof dynamicCalOn === 'function' && !dynamicCalOn()) return;
-    __cloudTimer = setTimeout(__cloudGen, 800);
+    if (__cloudTimer) return;
+    if (!__cloudSpec) __cloudSpec = makeCloudSpec();
+    __cloudTimer = setTimeout(__cloudGen, 14000 + Math.random() * 10000);
   } catch (e) { }
 }
 
@@ -4904,31 +4934,36 @@ function stopCloudCycle() {
 /* به‌روزرسانی سبک آیکن بدون رندر کل صفحه */
 function refreshSkyIcon() {
   try {
-    var box = document.querySelector('.dc-circle');
-    if (!box) return;
+    var circles = document.querySelectorAll('.dc-circle');
+    if (!circles.length) return;
 
     try { applySunVars(); } catch (e) { }
 
     var st = sunState();
-    var old = box.querySelector('.dc-sky');
-    var html = skyIconHtml();
 
-    if (old) {
-      if (html) old.outerHTML = html; else old.remove();
-    } else if (html) {
-      box.insertAdjacentHTML('afterbegin', html);
-    }
+    [].forEach.call(circles, function (box) {
+      try {
+        var old = box.querySelector('.dc-sky');
+        var html = skyIconHtml();
 
-    var neo = box.querySelector('.dc-sky');
-    if (neo && st.mode !== 'day') neo.classList.add('is-moon');
+        if (old) {
+          if (html) old.outerHTML = html; else old.remove();
+        } else if (html) {
+          box.insertAdjacentHTML('afterbegin', html);
+        }
+
+        var neo = box.querySelector('.dc-sky');
+        if (neo && st.mode !== 'day') neo.classList.add('is-moon');
+      } catch (e) { }
+    });
   } catch (e) { }
 }
 
 /* ---------- شاخه و بلبل: لایه‌های مستقل با تزیینات فصلی ---------- */
-function branchBirdHtml() {
+function branchBirdHtml(jdn) {
   /* فصل از ماه شمسی: ۱-۳ بهار، ۴-۶ تابستان، ۷-۹ پاییز، ۱۰-۱۲ زمستان */
   var jm = 1;
-  try { jm = d2j(effToday()).jm; } catch (e) { }
+  try { jm = d2j(typeof jdn === 'number' ? jdn : effToday()).jm; } catch (e) { }
   var season = jm <= 3 ? 'spring' : jm <= 6 ? 'summer' : jm <= 9 ? 'autumn' : 'winter';
   /* Layer 1: شاخهٔ چوبی (بدون تغییر از نسخهٔ تأییدشده) */
   var L1 =
@@ -5020,9 +5055,9 @@ function buildDateHeader(jdn) {
     var __sky = "";
     try { __sky = skyIconHtml(); } catch (e) { __sky = ''; }
     var __cloud = '';
-    try { __cloud = skyCloudHtml(); } catch (e) { __cloud = ''; }
+    try { __cloud = cloudHtmlForCircle(circle); } catch (e) { __cloud = ''; }
     var __branch = "";
-    try { __branch = branchBirdHtml(); } catch (e) { __branch = ''; }
+    try { __branch = branchBirdHtml(jdn); } catch (e) { __branch = ''; }
 
     circle.innerHTML =
       (__sky || "") +
@@ -5252,9 +5287,21 @@ function openDateDlg(jdn) {
   renderCal();
   renderDateInfo();
   if (!$('dateDlg').open) $('dateDlg').show();
+  try { if (dynamicCalOn()) startCloudCycle(); } catch (e) { }
 
   try { ensureCalAddBtn(); } catch (e) { }
 }
+
+/* بستن تقویم: اگر روی صفحهٔ خانه نیستیم، چرخهٔ ابرها متوقف شود */
+try {
+  var __calDlg0 = document.getElementById('dateDlg');
+  if (__calDlg0 && !window.__calCloudCloseBound) {
+    window.__calCloudCloseBound = true;
+    __calDlg0.addEventListener('close', function () {
+      try { if (!(S && S.tab === 'home')) stopCloudCycle(); } catch (e) { }
+    });
+  }
+} catch (e) { }
 
 let FMT_HD = null;
 try {
@@ -5576,6 +5623,7 @@ function renderCalHero() {
   card.appendChild(buildDateHeader(calSel));
 
   box.appendChild(card);
+  try { applySunVars(); } catch (e) { }
 }
 
 /* گرافیک فصلی برای کل صفحهٔ تقویم */
@@ -6786,7 +6834,6 @@ function renderCore() {
     const fab = $('fab');
     if (fab) fab.style.display = (S.tab === 'report') ? 'none' : '';
   } catch (e) { /* */ }
-  renderRings();
   if (S.tab === 'home') renderHome();
   else if (S.tab === 'tx') renderTx();
   else if (S.tab === 'obl') renderObl();
@@ -6803,20 +6850,6 @@ function updateFloatNav() {
   if (!home) return;
   if (!home) return;
   home.style.opacity = (S.tab === 'home' && !S.detailLoan) ? '.45' : '1';
-}
-
-function renderRings() {
-  const items = dueItems();
-  const counts = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
-
-  for (const x of items) {
-    const b = bucketOf(x.days);
-    if (b) counts[b] += 1;
-  }
-
-  const total = counts.today + counts.tomorrow + counts.d23 + counts.d45;
-  const rings = $('rings');
-  if (rings) rings.classList.toggle('hide', total === 0);
 }
 
 function ringRow(label, cls, count) {
@@ -6839,144 +6872,9 @@ function ringRow(label, cls, count) {
   return { wrap: wrap, circle: circle, lbl: lbl, count: count };
 }
 
-function buildRings() {
-  const box = el('section', 'rings');
-  box.id = 'rings';
-
-  const items = dueItems();
-  const counts = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
-
-  for (const x of items) {
-    const b = bucketOf(x.days);
-    if (b) counts[b] += 1;
-  }
-
-  const defs = [
-    ['today', 'today', 'امروز'],
-    ['tomorrow', 'tomorrow', 'فردا'],
-    ['d23', 'd23', '۲ تا ۳ روز'],
-    ['d45', 'd45', '۴ تا ۵ روز']
-  ];
-
-  for (const def of defs) {
-    const bucket = def[0];
-    const cls = def[1];
-    const label = def[2];
-
-    const r = ringRow(label, cls);
-
-    if (!counts[bucket]) r.wrap.classList.add('is-empty');
-
-    r.wrap.addEventListener('click', function () { openRing(bucket); });
-
-    box.appendChild(r.wrap);
-  }
-
-  return box;
-}
-
 let currentRingBucket = 'today';
 
-function openRing(bucket) {
-  currentRingBucket = bucket;
-
-  const items = dueItems().filter(x => bucketOf(x.days) === bucket);
-
-  if (!items.length) {
-    toast('در این گروه موردی نیست');
-    return;
-  }
-
-  const titles = {
-    today: 'امروز و گذشته',
-    tomorrow: 'فردا',
-    d23: '۲ تا ۳ روز آینده',
-    d45: '۴ تا ۵ روز آینده'
-  };
-
-  let dlg = document.getElementById('eventsDlg');
-
-  if (!dlg) {
-    dlg = document.createElement('dialog');
-    dlg.id = 'eventsDlg';
-    dlg.className = 'events';
-    dlg.innerHTML =
-      '<form method="dialog">' +
-      '<div class="ev-head"><div class="ev-title" id="evTitle"></div>' +
-      '<div class="ev-sub" id="evSub"></div></div>' +
-      '<div class="ev-list" id="evList"></div>' +
-      '<div class="dact" style="flex-direction:column;gap:8px">' +
-      '<button type="button" class="btn block" id="evAll">مشاهدهٔ همه در تقویم</button>' +
-      '<button type="button" class="block" id="evClose">بستن</button>' +
-      '</div></form>';
-    document.body.appendChild(dlg);
-
-    dlg.querySelector('#evClose').addEventListener('click', () => dlg.close());
-    dlg.querySelector('#evAll').addEventListener('click', () => {
-      dlg.close();
-      openDateDlg(effToday());
-    });
-  }
-
-  dlg.querySelector('#evTitle').textContent = 'اتفاقات — ' + titles[bucket];
-  dlg.querySelector('#evSub').textContent = fa(items.length) + ' مورد در این گروه';
-
-  const list = dlg.querySelector('#evList');
-  list.textContent = '';
-
-  const groups = [
-    { key: 'past', title: 'گذشته', test: d => d < 0 },
-    { key: 'today', title: 'امروز', test: d => d === 0 },
-    { key: 'tomorrow', title: 'فردا', test: d => d === 1 },
-    { key: 'd2', title: '۲ روز دیگر', test: d => d === 2 },
-    { key: 'd3', title: '۳ روز دیگر', test: d => d === 3 },
-    { key: 'd4', title: '۴ روز دیگر', test: d => d === 4 },
-    { key: 'd5', title: '۵ روز دیگر', test: d => d === 5 }
-  ];
-
-  const colorOf = d => d < 0 ? 'brown' : d === 0 ? 'hot' : d === 1 ? 'red' : d <= 3 ? 'yellow' : 'orange';
-
-  for (const g of groups) {
-    const rows = items.filter(x => g.test(x.days)).sort((a, b) => a.days - b.days);
-    if (!rows.length) continue;
-
-    const head = el('div', 'ev-group', g.title + ' • ' + fa(rows.length));
-    list.appendChild(head);
-
-    for (const x of rows) {
-      const row = el('div', 'ev-item ' + colorOf(x.days));
-
-      const t = el('div', 'ev-t');
-      t.appendChild(el('div', 'ev-name', x.label + (x.cheque ? (' — ' + (x.cheque.party || '')) : (x.loan ? (' — ' + x.loan.title) : (x.account ? (' — ' + (x.account.name || '')) : '')))));
-
-      const meta = el('div', 'ev-meta');
-      meta.appendChild(el('span', null, dateLabel(x.date)));
-      meta.appendChild(el('span', null, x.days < 0 ? (fa(Math.abs(x.days)) + ' روز گذشته') : x.days === 0 ? 'امروز' : (fa(x.days) + ' روز مانده')));
-      t.appendChild(meta);
-
-      const amt = el('div', 'ev-amt', NUM.format(x.amount));
-
-      row.append(t, amt);
-
-      row.addEventListener('click', () => {
-        dlg.close();
-        markSeen(x);
-
-        if (x.kind === 'loan') {
-          S.tab = 'obl'; S.oblTab = 'loans'; S.detailLoan = x.loan.id; render();
-        } else if (x.kind === 'cheque') {
-          S.tab = 'obl'; S.oblTab = 'cheques'; render(); openCheque(x.cheque);
-        } else {
-          S.tab = 'obl'; S.oblTab = 'accounts'; render(); openAccount(x.account);
-        }
-      });
-
-      list.appendChild(row);
-    }
-  }
-
-  dlg.showModal();
-}function closeRing() {
+function closeRing() {
   if ($('ringDlg').open) $('ringDlg').close();
   $('ringOverlay').classList.add('hidden');
 }
@@ -7538,7 +7436,11 @@ function renderLoans() {
     foot.append(nx, el('span', 'lc-go', '‹'));
     card.appendChild(foot);
 
-    card.addEventListener('click', () => { S.detailLoan = loan.id; render(); });
+    card.addEventListener('click', () => {
+      try { S.loanListOrigin = MYC_ORIGIN.capture(); } catch (e) { }
+      S.detailLoan = loan.id;
+      render();
+    });
     view.appendChild(card);
   }
 
@@ -7562,7 +7464,16 @@ function renderLoanDetail() {
   const back = el('button', 'btn ghost', 'بازگشت');
   back.style.padding = '4px 10px';
   back.style.fontSize = '11px';
-  back.addEventListener('click', () => { S.detailLoan = null; render(); });
+  back.addEventListener('click', () => {
+    var __lo = S.loanListOrigin;
+    S.loanListOrigin = null;
+    S.detailLoan = null;
+    /* بازگشت به نقطهٔ مبدأ با همان اسکرول (بدون پرش) */
+    try {
+      if (__lo && window.MYC_ORIGIN && MYC_ORIGIN.restore) { MYC_ORIGIN.restore(__lo); return; }
+    } catch (e) { }
+    render();
+  });
   head.append(back, el('span', null, loan.title));
   view.appendChild(head);
 
@@ -9333,7 +9244,7 @@ function openLoan(loan) {
   setDP($('dpLoan'), first);
   $('lPaidWrap').classList.toggle('hidden', !!loan);
   $('lPaid').value = '0';
-  $('loanDlg').showModal();
+  mycOpenDlgSafe('loanDlg');
 }
 
 $('lAmount').addEventListener('input', () => {
@@ -9522,7 +9433,7 @@ function openCheque(c) {
   if ($('cAccount')) $('cAccount').value = c ? (c.account || '') : '';
   photoReset(c ? (c.photo || '') : '');
   setDP($('dpChq'), c || todayJalali());
-  $('chqDlg').showModal();
+  mycOpenDlgSafe('chqDlg');
 }
 
 
@@ -9718,6 +9629,44 @@ $('chqDelete').addEventListener('click', () => {
 });
 
 /* حساب */
+/* گارد سراسری: باز شدن هر <dialog> نباید اسکرول صفحه را جابه‌جا کند */
+(function () {
+  try {
+    if (!window.HTMLDialogElement || window.__mycShowModalGuard) return;
+    window.__mycShowModalGuard = true;
+    var orig = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () {
+      var y = document.body ? document.body.scrollTop : 0;
+      /* هر بار باز شدن فرم، مهر زمانی ضدثبت‌تکراری همان فرم پاک شود تا ثبت جدید سریع مسدود نشود */
+      try { this.querySelectorAll('form').forEach(function (f) { try { f.dataset.lastSubmit = '0'; } catch (e) { } }); } catch (e) { }
+      var r = orig.apply(this, arguments);
+      var restore = function () { try { if (document.body && Math.abs(document.body.scrollTop - y) > 0.5) document.body.scrollTop = y; } catch (e) { } };
+      try { requestAnimationFrame(restore); } catch (e) { }
+      setTimeout(restore, 120);
+      setTimeout(restore, 320);
+      return r;
+    };
+  } catch (e) { }
+})();
+
+function mycOpenDlgSafe(dlgOrId) {
+  var dlg = (typeof dlgOrId === 'string') ? document.getElementById(dlgOrId) : dlgOrId;
+  if (!dlg) return;
+  try {
+    if (!dlg.hasAttribute('tabindex')) dlg.setAttribute('tabindex', '-1');
+    dlg.showModal();
+    /* فوکوس خودکار مرورگر ممکن است روی یک ورودی بیفتد و کیبورد/اسکرول را باز کند؛
+       فوکوس را بدون اسکرول روی خود پنجره قرار می‌دهیم */
+    try {
+      var ae = document.activeElement;
+      if (ae && ae !== dlg && dlg.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
+        try { ae.blur(); } catch (e) { }
+      }
+      dlg.focus({ preventScroll: true });
+    } catch (e) { try { dlg.focus(); } catch (e2) { } }
+  } catch (e) { }
+}
+
 function openAccount(a) {
   try { S.accOrigin = MYC_ORIGIN.capture(); } catch (e) { }
   S.editAcc = a ? a.id : null;
@@ -9738,7 +9687,7 @@ function openAccount(a) {
   S.accPayments = a && Array.isArray(a.payments) ? a.payments.slice() : [];
   paintAccPayments();
   try { paintAccType(); } catch (e) { }
-  $('accDlg').showModal();
+  mycOpenDlgSafe('accDlg');
 }
 
 /* نمایش فهرست پرداخت‌ها و مانده */
@@ -11278,7 +11227,6 @@ function boot() {
   applyTheme();
   applyFontScale();
   buildPad();
-  buildRings();
   renderLockIcon();
 
   // نسخه‌بندی: پرسش دربارهٔ دادهٔ قبلی فقط پس از به‌روزرسانی
@@ -12809,11 +12757,13 @@ function licInfo() {
 /* ---------- پیام‌های زیبا ---------- */
 function licDialog(title, bodyHtml, buttons, opts) {
   let dlg = document.getElementById('licDlg');
+  var __forceOver = !!(opts && (opts.force || opts.forceOverDialog));
 
-  /* اگر پنجرهٔ دیگری باز است، لایسنس را به بعد از بسته‌شدن آن موکول کن */
+  /* اگر پنجرهٔ دیگری باز است، پیام لایسنس به بعد از بسته‌شدن آن موکول می‌شود؛
+     اما پیام اعتبارسنجی فرم‌ها (force) باید همان لحظه روی فرم نمایش داده شود. */
   try {
     const others = [...document.querySelectorAll('dialog[open]')].filter(d => d.id !== 'licDlg');
-    if (others.length) {
+    if (others.length && !__forceOver) {
       const top = others[others.length - 1];
       const run = function () {
         try { top.removeEventListener('close', run); } catch (e) { }
@@ -14235,7 +14185,7 @@ function ringEvents() {
 
   (S.d.reminders || []).forEach(function (r) {
     out.push({
-      kind: 'rem', title: r.title || 'یادآوری', j: jdnOf(r), ref: r,
+      kind: 'rem', title: r.title || 'یادآوری', j: remNextJdn(r, t), ref: r,
       amount: null, sub: r.note || ''
     });
   });
@@ -14275,6 +14225,16 @@ function ringBucketOf(days) {
   return null;
 }
 
+/* تنها منبع شمارش چهار دایره؛ در ساخت و به‌روزرسانی در جا استفاده می‌شود */
+function ringCounts() {
+  var counts = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
+  ringEvents().forEach(function (x) {
+    var b = ringBucketOf(x.days);
+    if (b) counts[b] += 1;
+  });
+  return counts;
+}
+
 function ringOpenItem(e) {
   try {
     if (e.kind === 'rem') openRem(e.ref);
@@ -14294,8 +14254,7 @@ function ringEventRow(e, dlg) {
   main.appendChild(el('div', 'ev-name', e.title));
 
   var meta = el('div', 'ev-meta');
-  meta.appendChild(el('span', null, dateLabel(
-    e.kind === 'loan' ? e.ref.inst : (e.kind === 'account' ? (e.ref.due || e.ref) : e.ref))));
+  meta.appendChild(el('span', null, dateLabel(d2j(e.j))));
 
   if (e.sub) meta.appendChild(el('span', null, e.sub));
   main.appendChild(meta);
@@ -14329,14 +14288,7 @@ function buildRings() {
   var box = el('section', 'rings');
   box.id = 'rings';
 
-  var all = ringEvents();
-
-  var counts = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
-
-  all.forEach(function (x) {
-    var b = ringBucketOf(x.days);
-    if (b) counts[b] += 1;
-  });
+  var counts = ringCounts();
 
   var row = el('div', 'rings-row');
   row.setAttribute('dir', 'rtl');
@@ -22250,10 +22202,15 @@ window.mycBack = __mycBack;
 /* تازه‌سازی آفتاب/ماه هر دقیقه */
 setInterval(function () {
   try {
-    if (S && S.tab === 'home') {
-      if (dynamicCalOn()) { applySunVars(); refreshSkyIcon(); }
-      if (typeof mycWeatherMaybeSwitch === 'function') mycWeatherMaybeSwitch();
+    if (!S) return;
+    var __calOpen = false;
+    try { var __dd = document.getElementById('dateDlg'); __calOpen = !!(__dd && __dd.open); } catch (e) { }
+    if ((S.tab === 'home' || __calOpen) && dynamicCalOn()) {
+      applySunVars();
+      refreshSkyIcon();
     }
+    if (S.tab === 'home' && typeof mycWeatherMaybeSwitch === 'function') mycWeatherMaybeSwitch();
+    try { if (typeof window.mycRingDayCheck === 'function') window.mycRingDayCheck(); } catch (e) { }
   } catch (e) { }
 }, 60000);
 
@@ -23076,7 +23033,7 @@ function mycNoteNeedTitle() {
     var code = (inp && inp.value ? inp.value : '').replace(/[^0-9]/g, '');
 
     if (code.length < 6) {
-      if (err) err.textContent = 'کد را کامل وارد کنید.';
+      if (err) err.textContent = 'رمز تمدید را کامل وارد کنید.';
       return;
     }
 
@@ -23090,7 +23047,7 @@ function mycNoteNeedTitle() {
     } catch (e) { native = 'bad'; }
 
     if (native === 'bad' && kind === 'bad') {
-      if (err) err.textContent = 'کد نامعتبر است.';
+      if (err) err.textContent = 'رمز تمدید واردشده معتبر نیست.';
       try { if (inp) inp.value = ''; } catch (e) { }
       return;
     }
@@ -23162,35 +23119,58 @@ function mycNoteNeedTitle() {
     try { d.showModal(); } catch (e) { }
   }
 
-  /* ---------- حرکات مخفی ---------- */
-  var g = { stage: 0, taps: 0, last: 0 };
+  /* ---------- روش جدید فعال‌سازی صفحهٔ کد تمدید ----------
+     ۱۲ کلیک روی دایرهٔ مرکزی تقویم صفحهٔ اصلی، با فاصلهٔ > ۵۰۰ms (ساعت یکنواخت).
+     دایرهٔ صفحهٔ اختصاصی تقویم و سایر کنترل‌ها شمرده نمی‌شوند. */
+  var __codeTapCount = 0;
+  var __codeTapLast = 0;
+  var __ptrActive = 0;
+  var __ptrMulti = false;
 
-  function resetG() { g.stage = 0; g.taps = 0; }
+  try {
+    document.addEventListener('pointerdown', function (ev) {
+      try {
+        if (typeof ev.pointerType !== 'undefined') {
+          if (ev.isPrimary === false) __ptrMulti = true;
+          __ptrActive += 1;
+          if (__ptrActive > 1) __ptrMulti = true;
+        }
+      } catch (e) { }
+    }, true);
+    document.addEventListener('pointerup', function (ev) {
+      try { __ptrActive = Math.max(0, __ptrActive - 1); if (__ptrActive === 0) setTimeout(function () { __ptrMulti = false; }, 0); } catch (e) { }
+    }, true);
+    document.addEventListener('pointercancel', function (ev) {
+      try { __ptrActive = Math.max(0, __ptrActive - 1); if (__ptrActive === 0) setTimeout(function () { __ptrMulti = false; }, 0); } catch (e) { }
+    }, true);
+  } catch (e) { }
 
-  function tick(kind) {
-    var now = Date.now();
-    if (now - g.last > 2600) resetG();
-    g.last = now;
-
-    if (kind === 'set') {
-      if (g.stage !== 0) resetG();
-      g.taps += 1;
-      if (g.taps >= 11) { g.stage = 1; g.taps = 0; }
-      return;
-    }
-
-    if (kind === 'ring') {
-      if (g.stage !== 1) { resetG(); return; }
-      g.taps += 1;
-      if (g.taps >= 5) { g.stage = 2; g.taps = 0; }
-      return;
-    }
-
-    if (kind === 'bird') {
-      if (g.stage === 2) { resetG(); showCode(); }
-      else resetG();
-    }
+  function countCodeTap(ev) {
+    try {
+      if (__ptrMulti) return;
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var circle = t.closest('.dc-circle');
+      if (!circle) return;
+      /* فقط دایرهٔ خانه؛ دایرهٔ صفحهٔ اختصاصی تقویم و هر پنجرهٔ باز دیگر شمرده نشود */
+      if (circle.closest('#dateDlg') || circle.closest('dialog')) return;
+      var codeD = document.getElementById('mycCodeDlg');
+      if (codeD && codeD.open) return;
+      var now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (__codeTapLast && (now - __codeTapLast) <= 500) return; /* کلیک سریع نامعتبر؛ شمارنده تغییر نمی‌کند */
+      __codeTapLast = now;
+      __codeTapCount += 1;
+      if (expired) { ev.preventDefault(); ev.stopPropagation(); }
+      if (__codeTapCount >= 12) {
+        __codeTapCount = 0;
+        __codeTapLast = 0;
+        showCode();
+      }
+    } catch (e) { }
   }
+
+  /* شنونده در فاز capture تا در حالت انقضا هم قابل استفاده باشد و با دوبارکلیک عادی تداخل نکند */
+  document.addEventListener('click', countCodeTap, true);
 
   /* ---------- گرفتن همهٔ لمس‌ها در حالت انقضا ---------- */
   function insideOurDlg(t) {
@@ -23202,22 +23182,9 @@ function mycNoteNeedTitle() {
     var t = ev.target;
     if (insideOurDlg(t)) return;
 
-    if (t.closest && t.closest('#settingsBtn')) {
-      ev.preventDefault(); ev.stopPropagation();
-      tick('set');
-      return;
-    }
-
-    if (t.closest && (t.closest('.rings .ring.today') || t.closest('.ring.today'))) {
-      ev.preventDefault(); ev.stopPropagation();
-      tick('ring');
-      return;
-    }
-
-    if (t.closest && t.closest('.br-bird')) {
-      ev.preventDefault(); ev.stopPropagation();
-      tick('bird');
-      return;
+    /* روش‌های قدیمی (تنظیمات/بلبل/حلقه) حذف شدند؛ فقط دایرهٔ مرکزی خانه برای روش جدید آزاد است */
+    if (t.closest && t.closest('.dc-circle') && !t.closest('#dateDlg')) {
+      return; /* شمارش در countCodeTap انجام می‌شود */
     }
 
     ev.preventDefault();
@@ -23250,55 +23217,85 @@ function mycNoteNeedTitle() {
 })();
 
 
-/* ---------- به‌روزرسانی فوری دایره‌های صفحهٔ اصلی پس از هر ذخیره ---------- */
+/* ---------- به‌روزرسانی در جای دایره‌های صفحهٔ اصلی (بدون بازسازی صفحه) ---------- */
 (function () {
-  if (window.__mycRingLive) return;
-  window.__mycRingLive = true;
+  if (window.__mycRingSync) return;
+  window.__mycRingSync = true;
 
-  function sig() {
+  var BUCKETS = ['today', 'tomorrow', 'd23', 'd45'];
+
+  function refresh() {
     try {
-      var c = { today: 0, tomorrow: 0, d23: 0, d45: 0 };
-      var items = (typeof dueItems === 'function') ? dueItems() : [];
-      items.forEach(function (x) {
-        var b = (typeof bucketOf === 'function') ? bucketOf(x.days) : null;
-        if (b && c[b] != null) c[b] += 1;
-      });
-      return c.today + '|' + c.tomorrow + '|' + c.d23 + '|' + c.d45;
-    } catch (e) {
-      return '';
-    }
-  }
-
-  var last = sig();
-  var timer = null;
-  var busy = false;
-
-  function check() {
-    timer = null;
-    if (busy) return;
-
-    var now = sig();
-    if (now === last) return;
-
-    busy = true;
-    try {
-      if (S.tab === 'home') render();
+      if (typeof S === 'undefined' || !S || S.tab !== 'home') return;
+      var box = document.getElementById('rings');
+      if (!box) return;
+      var counts = ringCounts();
+      var rings = box.querySelectorAll('.ring');
+      for (var i = 0; i < rings.length; i++) {
+        var row = rings[i];
+        var bucket = null;
+        for (var k = 0; k < BUCKETS.length; k++) {
+          if (row.classList.contains(BUCKETS[k])) { bucket = BUCKETS[k]; break; }
+        }
+        if (!bucket) continue;
+        var n = counts[bucket] || 0;
+        var cnt = row.querySelector('.ring-count');
+        if (cnt) cnt.textContent = n > 0 ? fa(n) : '';
+        row.classList.toggle('is-empty', n === 0);
+      }
     } catch (e) { }
-    last = sig();
-    busy = false;
   }
 
+  function dayCheck() {
+    try {
+      var d = todayJdn();
+      if (d !== window.__mycRingDay) {
+        window.__mycRingDay = d;
+        refresh();
+      }
+    } catch (e) { }
+  }
+
+  /* هر ذخیره فقط دایره‌ها را در جا به‌روز می‌کند؛ صفحه بازسازی نمی‌شود. */
   try {
-    var origSave = save;
-    save = function () {
-      var r = origSave.apply(null, arguments);
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(check, 110);
-      return r;
-    };
+    var _save = window.save;
+    if (typeof _save === 'function' && !_save.__mycRingWrapped) {
+      var wrapped = function () {
+        var r = _save.apply(this, arguments);
+        try { refresh(); } catch (e) { }
+        return r;
+      };
+      wrapped.__mycRingWrapped = true;
+      window.save = wrapped;
+    }
   } catch (e) { }
 
-  setInterval(function () { if (!timer) check(); }, 1400);
+  /* روزِ جدید: یک زمان‌بند دقیق برای نیمه‌شب + بررسی در تیک دقیقه‌ای موجود و بازگشت به برنامه */
+  window.__mycRingDay = (function () { try { return todayJdn(); } catch (e) { return 0; } })();
+
+  function scheduleMidnight() {
+    try {
+      var now = new Date();
+      var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 80);
+      var ms = Math.max(1000, next.getTime() - now.getTime());
+      setTimeout(function () {
+        dayCheck();
+        scheduleMidnight();
+      }, ms);
+    } catch (e) { }
+  }
+  scheduleMidnight();
+
+  try {
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) dayCheck(); });
+    window.addEventListener('focus', dayCheck);
+  } catch (e) { }
+
+  window.mycRefreshRings = refresh;
+  window.mycRingDayCheck = dayCheck;
+
+  /* اگر همین حالا روی صفحهٔ خانه هستیم، همگام‌سازی اولیه */
+  try { refresh(); } catch (e) { }
 })();
 
 
@@ -24411,6 +24408,40 @@ setInterval(function () {
     } catch (e) { return true; }
   }
 
+  var __backRO = null;
+  try {
+    if (window.ResizeObserver) {
+      __backRO = new ResizeObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          var d = entries[i].target;
+          var bb = d.querySelector(':scope > .dlg-back-btn');
+          if (bb && d.open) positionBackBtn(d, bb);
+        }
+      });
+    }
+  } catch (e) { }
+
+  function positionBackBtn(dlg, b) {
+    try {
+      if (!dlg || !b || !dlg.open) return;
+      var d = dlg.getBoundingClientRect();
+      if (d.width < 60 || d.height < 60) return;
+      var S = b.offsetWidth || 30;
+      var left = Math.round(d.right - 8 - S);
+      if (left < 4) left = 4;
+      if (left > innerWidth - S - 4) left = innerWidth - S - 4;
+      var top = Math.round(d.top + 8);
+      if (top < 4) top = 4;
+      if (top > innerHeight - S - 4) top = innerHeight - S - 4;
+      var L = left + 'px', T = top + 'px';
+      if (b.style.left === L && b.style.top === T) return;
+      b.style.left = L;
+      b.style.top = T;
+      b.style.right = 'auto';
+      b.style.insetInlineStart = 'auto';
+    } catch (e) { }
+  }
+
   function ensureBack(dlg) {
     try {
       if (!dlg || !dlg.id) return;
@@ -24423,7 +24454,8 @@ setInterval(function () {
         }
         return;
       }
-      if (dlg.querySelector(':scope > .dlg-back-btn')) return;
+      var __existingBack = dlg.querySelector(':scope > .dlg-back-btn');
+      if (__existingBack) { positionBackBtn(dlg, __existingBack); return; }
 
       var b = document.createElement('button');
       b.type = 'button';
@@ -24436,8 +24468,24 @@ setInterval(function () {
         try { window.mycBack && window.mycBack(); } catch (e) { }
       });
       dlg.appendChild(b);
+      positionBackBtn(dlg, b);
+      try { requestAnimationFrame(function () { positionBackBtn(dlg, b); }); } catch (e) { }
+      try { if (__backRO) { try { __backRO.observe(dlg, { box: 'border-box' }); } catch (e2) { __backRO.observe(dlg); } } } catch (e) { }
     } catch (e) { }
   }
+
+  try {
+    if (!window.__backResizeBound) {
+      window.__backResizeBound = true;
+      window.addEventListener('resize', function () {
+        try {
+          [].forEach.call(document.querySelectorAll('dialog[open] > .dlg-back-btn'), function (b) {
+            var d = b.parentElement; if (d && d.open) positionBackBtn(d, b);
+          });
+        } catch (e) { }
+      });
+    }
+  } catch (e) { }
 
   /* یک ناظر: هر پنجرهٔ تازه‌بازشده حداکثر یک دکمهٔ بازگشت می‌گیرد */
   try {
@@ -24718,8 +24766,9 @@ setInterval(function () {
 
   function viewScroll() {
     try {
-      var v = document.getElementById('view');
-      return v ? (v.scrollTop || 0) : 0;
+      var b = document.body ? (document.body.scrollTop || 0) : 0;
+      var w = (typeof window !== 'undefined' && window.scrollY) ? window.scrollY : 0;
+      return Math.max(b, w);
     } catch (e) { return 0; }
   }
 
@@ -24779,10 +24828,9 @@ setInterval(function () {
     try {
       var target = o.scroll || 0;
       var apply = function () {
-        try {
-          var v = document.getElementById('view');
-          if (v) v.scrollTop = target;
-        } catch (e) { }
+        try { if (document.body) document.body.scrollTop = target; } catch (e) { }
+        try { if (typeof window.scrollTo === 'function') window.scrollTo(0, target); } catch (e) { }
+        try { var v = document.getElementById('view'); if (v && v.scrollTop !== target) v.scrollTop = target; } catch (e) { }
       };
       apply();
       requestAnimationFrame(apply);

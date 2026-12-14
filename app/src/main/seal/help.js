@@ -1417,7 +1417,7 @@
 (function () {
   'use strict';
 
-  var SKIP = { helpCenterDlg: 1, helpMsgDlg: 1, dateDlg: 1, adhanDlg: 1, wxSettingsDlg: 1, styleDlg: 1 };
+  var SKIP = { helpCenterDlg: 1, helpMsgDlg: 1, dateDlg: 1, adhanDlg: 1, wxSettingsDlg: 1, styleDlg: 1, settingsDlg: 1 };
 
   function makeBtn(dlg) {
     try {
@@ -1445,9 +1445,7 @@
       dlg.appendChild(b);
       bindPositioning();
       positionBtn(dlg, b);
-      setTimeout(function () { positionBtn(dlg, b); }, 120);
-      setTimeout(function () { positionBtn(dlg, b); }, 420);
-      setTimeout(function () { positionBtn(dlg, b); }, 760);
+      try { if (__helpDlgRO) { try { __helpDlgRO.observe(dlg, { box: 'border-box' }); } catch (e2) { __helpDlgRO.observe(dlg); } } } catch (e) { }
     } catch (e) { }
   }
 
@@ -1519,11 +1517,13 @@
       if (left < 4) left = 4;
       if (top < 4) top = 4;
 
-      b.style.left = Math.round(left - d.left) + 'px';
-      b.style.top = Math.round(top - d.top) + 'px';
+      var L = Math.round(left) + 'px';
+      var T = Math.round(top) + 'px';
+      if (b.style.left === L && b.style.top === T) return;
+      b.style.left = L;
+      b.style.top = T;
       b.style.right = 'auto';
       b.style.insetInlineStart = 'auto';
-      b.style.position = 'absolute';
 
       /* تصحیح نهایی بر اساس موقعیت واقعی روی صفحه */
       for (var pass = 0; pass < 2; pass++) {
@@ -1553,12 +1553,24 @@
     });
   }
 
+  var __helpDlgRO = null;
+  try {
+    if (window.ResizeObserver) {
+      __helpDlgRO = new ResizeObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          var dlg = entries[i].target;
+          var hb = dlg.querySelector(':scope > .dlg-help-btn');
+          if (hb && dlg.open) positionBtn(dlg, hb);
+        }
+      });
+    }
+  } catch (e) { }
+
   function bindPositioning() {
     if (window.__helpPosBound) return;
     window.__helpPosBound = true;
     window.addEventListener('resize', function () { setTimeout(repositionAll, 60); });
     window.addEventListener('orientationchange', function () { setTimeout(repositionAll, 120); });
-    document.addEventListener('scroll', repositionAll, true);
     try {
       if (window.visualViewport) window.visualViewport.addEventListener('resize', repositionAll);
     } catch (e) { }
@@ -1568,9 +1580,15 @@
     try {
       var list = document.querySelectorAll('dialog[open]');
       for (var i = 0; i < list.length; i++) {
-        makeBtn(list[i]);
-        var hb = list[i].querySelector(':scope > .dlg-help-btn');
-        if (hb) positionBtn(list[i], hb);
+        var d = list[i];
+        if (SKIP[d.id]) {
+          /* اگر قبلاً دکمه‌ای تزریق شده بود (نسخه‌های قبلی) حذف شود */
+          var old = d.querySelector(':scope > .dlg-help-btn');
+          if (old) { try { old.remove(); } catch (e) { } }
+          continue;
+        }
+        /* فقط ساخت؛ موقعیت هنگام ساخت (و تغییر اندازهٔ پنجره) تعیین می‌شود */
+        makeBtn(d);
       }
     } catch (e) { }
   }
