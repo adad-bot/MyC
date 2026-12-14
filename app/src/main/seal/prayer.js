@@ -703,6 +703,7 @@
           '    <label>شهر</label><select id="prCity"></select>' +
           '  </div>' +
           '  <div class="pr-note">مبنای محاسبه: فجر ۱۷٫۷°، مغرب ۴٫۵° (شیعه)</div>' +
+          '  <div class="pr-horizon"><button type="button" class="pr-savehor" id="prSaveHor">💾 ذخیره افق شرعی</button></div>' +
           '  <div class="pr-f"><label>نمایش اوقات شرعی</label>' +
           '    <div class="pr-modes" id="prModes">' +
           '      <button type="button" data-mode="full">کامل</button>' +
@@ -711,11 +712,12 @@
           '    </div>' +
           '  </div>' +
           '  <div class="pr-f"><label>زمینهٔ کارت</label><div class="pr-bgsec" id="prBgSec"></div></div>' +
-'  <div class="pr-f"><label>اذان</label>' +
-          '    <div class="pr-adhan" id="prAdhan"></div>' +
+
+          '  <div class="pr-cardbox">' +
+          '    <div class="pr-cardbox-t">🕌 اوقات شرعی امروز</div>' +
+          '    <div class="pr-arcbox" id="prArcBox"></div>' +
+          '    <div class="pr-times" id="prTimes"></div>' +
           '  </div>' +
-          '  <div class="pr-arcbox" id="prArcBox"></div>' +
-          '  <div class="pr-times" id="prTimes"></div>' +
           '  <div class="pr-menu">' +
           '    <button type="button" class="pr-menurow" id="prAdhanMenu"><span class="pr-mi">🎧</span><span class="pr-mtx"><b>مدیریت پخش اذان</b><i>مؤذن، ربنا و پخش خودکار</i></span><span class="pr-ma">‹</span></button>' +
           '    <button type="button" class="pr-menurow" id="prTutMenu"><span class="pr-mi">📖</span><span class="pr-mtx"><b>آموزش اوقات شرعی</b><i>طلوع، ظهر، غروب، مغرب…</i></span><span class="pr-ma">‹</span></button>' +
@@ -763,27 +765,54 @@
           city.value = c.city || '';
         };
 
-        prov.onchange = function () {
+        var pendH = null;
+
+        function sameHorizon(h) {
           var c = cfg();
-          c.prov = prov.value;
-          c.city = '';
-          c.lat = null;
-          c.lon = null;
-          saveCfg();
+          return !!h && c.prov === h.prov && c.city === h.city;
+        }
+
+        function updateSaveHor() {
+          var b = dlg.querySelector('#prSaveHor');
+          if (!b) return;
+          b.style.display = (pendH && !sameHorizon(pendH)) ? 'block' : 'none';
+        }
+
+        prov.onchange = function () {
           fillCities();
-          paint();
+          pendH = null;
+          updateSaveHor();
         };
 
         city.onchange = function () {
-          var c = cfg();
-          c.prov = prov.value;
-          c.city = city.value;
-          var list = PROVINCES[prov.value] || [];
-          var hit = list.filter(function (x) { return x[0] === city.value; })[0];
-          if (hit) { c.lat = hit[1]; c.lon = hit[2]; }
-          saveCfg();
-          paint();
-          try { render(); } catch (e) { }
+          var pv = prov.value, cv = city.value;
+          var list = PROVINCES[pv] || [];
+          var hit = list.filter(function (x) { return x[0] === cv; })[0];
+          pendH = cv ? { prov: pv, city: cv, lat: hit ? hit[1] : null, lon: hit ? hit[2] : null } : null;
+          updateSaveHor();
+        };
+
+        dlg.querySelector('#prSaveHor').onclick = function () {
+          if (!pendH) return;
+          if (!pendH.lat || !pendH.lon) {
+            try { toast('لطفاً استان و شهر را کامل انتخاب کن'); } catch (e) { }
+            return;
+          }
+          try {
+            var c = cfg();
+            c.prov = pendH.prov;
+            c.city = pendH.city;
+            c.lat = pendH.lat;
+            c.lon = pendH.lon;
+            saveCfg();
+            pendH = null;
+            updateSaveHor();
+            paint();
+            try { render(); } catch (e) { }
+            try { toast('افق شرعی با موفقیت به ' + c.prov + ' ـ ' + c.city + ' تغییر یافت.'); } catch (e) { }
+          } catch (e) {
+            try { toast('ذخیرهٔ افق انجام نشد؛ افق قبلی حفظ شد'); } catch (e2) { }
+          }
         };
 
         dlg.querySelector('#prX').onclick = function () { try { dlg.close(); } catch (e) { } };
@@ -970,180 +999,6 @@
         }
       } catch (e) { }
 
-      /* بخش اذان */
-      try {
-        var ad = dlg.querySelector('#prAdhan');
-        if (ad) {
-          ad.textContent = '';
-
-          function swRow(labelTxt, checked, onChange, sub) {
-            var lb = document.createElement('label');
-            lb.className = 'adh-sw pr-adh-sw';
-
-            var cb = document.createElement('input');
-            cb.type = 'checkbox';
-            cb.checked = !!checked;
-            cb.onchange = onChange;
-
-            var ii = document.createElement('i');
-            var bb = document.createElement('b');
-            bb.textContent = labelTxt;
-
-            lb.append(cb, ii, bb);
-
-            if (sub) {
-              var em = document.createElement('em');
-              em.textContent = sub;
-              lb.appendChild(em);
-            }
-
-            return lb;
-          }
-
-          ad.appendChild(swRow('پخش خودکار اذان در وقت نماز', c.auto !== false, function () {
-            var q = cfg(); q.auto = this.checked; saveCfg(); paint();
-          }));
-
-          ad.appendChild(swRow('ربنا قبل از اذان', !!c.rabbana, function () {
-            var q = cfg(); q.rabbana = this.checked; saveCfg(); paint();
-            try { toast(this.checked ? 'ربنا برای همهٔ اذان‌ها روشن شد' : 'ربنا خاموش شد'); } catch (e) { }
-          }, 'استاد شجریان'));
-
-          var hint = document.createElement('div');
-          hint.className = 'pr-adhan-hint';
-          hint.textContent = c.rabbana
-            ? '«ربنا» ۴ دقیقه و ۲۵ ثانیه قبل از اذان شروع می‌شود تا دقیقاً رأس وقت تمام شود و اذان پخش شود.'
-            : 'اگر روشن باشد، اذانِ انتخابی رأس وقت نماز به‌صورت خودکار پخش می‌شود.';
-          ad.appendChild(hint);
-
-          /* عنوان: گویندهٔ هر اذان */
-          var h1 = document.createElement('div');
-          h1.className = 'pr-adh-h';
-          h1.textContent = 'گویندهٔ هر اذان و ربنا';
-          ad.appendChild(h1);
-
-          var list = document.createElement('div');
-          list.className = 'pr-adh-list';
-
-          ADH_ORDER.forEach(function (k) {
-            var rec = reciterOf(voiceFor(k));
-
-            var wrap = document.createElement('div');
-            wrap.className = 'pr-adh-item';
-
-            var row = document.createElement('button');
-            row.type = 'button';
-            row.className = 'pr-adh-row';
-
-            var ic = document.createElement('span');
-            ic.className = 'pr-adh-row-ic';
-            ic.textContent = '🕌';
-
-            var tx = document.createElement('span');
-            tx.className = 'pr-adh-row-tx';
-
-            var b1 = document.createElement('b');
-            b1.textContent = 'اذان ' + ADH_NAMES[k];
-
-            var i1 = document.createElement('i');
-            i1.textContent = rec.t + (t ? ' · ' + hm(t[k]) : '');
-
-            tx.append(b1, i1);
-
-            var go = document.createElement('span');
-            go.className = 'pr-adh-row-go';
-            go.textContent = '‹';
-
-            row.append(ic, tx, go);
-            row.onclick = function () { openPick(k); };
-
-            /* چیپ ربنا برای همین اذان */
-            var rab = document.createElement('button');
-            rab.type = 'button';
-            rab.className = 'pr-adh-rab' + (rabbanaOn(k) ? ' on' : '');
-            rab.textContent = rabbanaOn(k) ? 'ربنا ✓' : 'ربنا';
-            rab.title = 'ربنا قبل از اذان ' + ADH_NAMES[k];
-            rab.onclick = function (ev) {
-              try { ev.stopPropagation(); } catch (e) { }
-              var q = cfg();
-              if (!q.rabbanaSet) q.rabbanaSet = {};
-              q.rabbanaSet[k] = !rabbanaOn(k);
-              if (q.rabbanaSet[k]) q.rabbana = true;
-              saveCfg();
-              paint();
-              try { toast(q.rabbanaSet[k] ? ('ربنا برای اذان ' + ADH_NAMES[k] + ' روشن شد') : ('ربنا برای اذان ' + ADH_NAMES[k] + ' خاموش شد')); } catch (e) { }
-            };
-
-            wrap.append(row, rab);
-            list.appendChild(wrap);
-          });
-
-          ad.appendChild(list);
-
-          var allBtn = document.createElement('button');
-          allBtn.type = 'button';
-          allBtn.className = 'pr-adh-all';
-          allBtn.textContent = 'یک گوینده برای همهٔ اذان‌ها';
-          allBtn.onclick = function () { openPick('all'); };
-          ad.appendChild(allBtn);
-
-          /* پخش و توقف */
-          var actions = document.createElement('div');
-          actions.className = 'pr-adhan-actions';
-
-          var p1 = document.createElement('button');
-          p1.type = 'button';
-          p1.className = 'pr-adhan-play';
-          p1.textContent = '▶ پخش اذان';
-          p1.onclick = function () {
-            playAdhan();
-            try { toast('پخش اذان: ' + (adhanName(c.adhan) || 'پیش‌فرض')); } catch (e) { }
-          };
-          actions.appendChild(p1);
-
-          var p2 = document.createElement('button');
-          p2.type = 'button';
-          p2.className = 'pr-adhan-play ghost';
-          p2.textContent = '▶ پخش ربنا';
-          p2.onclick = function () {
-            playRabbana();
-            try { toast('پخش ربنا'); } catch (e) { }
-          };
-          actions.appendChild(p2);
-
-          var p3 = document.createElement('button');
-          p3.type = 'button';
-          p3.className = 'pr-adhan-play ghost';
-          p3.textContent = '■ توقف';
-          p3.onclick = function () {
-            stopAudio();
-            try { toast('پخش متوقف شد'); } catch (e) { }
-          };
-          actions.appendChild(p3);
-
-          ad.appendChild(actions);
-
-          /* تنظیمات کامل پخش و هشدار */
-          var more = document.createElement('button');
-          more.type = 'button';
-          more.className = 'pr-adh-more';
-          more.textContent = 'تنظیمات پخش و هشدار اذان';
-          more.onclick = function () { try { openAdhanDlg(); } catch (e) { } };
-          ad.appendChild(more);
-
-          var sel = document.createElement('div');
-          sel.className = 'pr-adhan-note';
-          var defRec = reciterOf(c.adhan || ADHAN[0].f);
-          sel.textContent = 'اذان پیش‌فرض: ' + defRec.t + ' · برای هر اذان گوینده و ربنا را جدا انتخاب کن.';
-          ad.appendChild(sel);
-        }
-      } catch (e) { }
-
-
-      if (c.lat != null) {
-        var b = qibla(Number(c.lat), Number(c.lon));
-        qb.classList.add('on');
-      }
     } catch (e) { }
   }
 

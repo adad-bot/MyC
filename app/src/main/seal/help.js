@@ -208,10 +208,14 @@
     var c = cfg();
     var p = clampPos(c, { x: c.x, y: c.y });
     if (!btn) return;
-    btn.style.left = 'auto';
-    btn.style.top = 'auto';
-    btn.style.right = p.x + 'px';
-    btn.style.bottom = p.y + 'px';
+    var __r = (btn.style.right || '') + '|' + (btn.style.bottom || '');
+    var __w = p.x + 'px|' + p.y + 'px';
+    if (__r !== __w) {
+      btn.style.left = 'auto';
+      btn.style.top = 'auto';
+      btn.style.right = p.x + 'px';
+      btn.style.bottom = p.y + 'px';
+    }
 
     /* اصلاح اگر دکمه از کادر صفحه بیرون زد */
     try {
@@ -232,6 +236,38 @@
         btn.style.right = c.x + 'px';
         btn.style.bottom = c.y + 'px';
       }
+    } catch (e) { }
+
+    /* پرهیز از هم‌پوشانی: از موقعیت پایه محاسبه و فقط در صورت تغییر اعمال شود */
+    try {
+      var baseY = p.y;
+      var blockers = ['fab', 'qaFab', 'globalBack'];
+      var nav = document.querySelector('.nav');
+      var chosen = baseY;
+      for (var g = 0; g < 6; g++) {
+        var testY = baseY + g * 56;
+        var rr = { left: innerWidth - (parseFloat(btn.style.right) || 0) - btn.offsetWidth, right: innerWidth - (parseFloat(btn.style.right) || 0),
+                   top: innerHeight - testY - btn.offsetHeight, bottom: innerHeight - testY };
+        var hit = false;
+        blockers.forEach(function (id) {
+          var el2 = document.getElementById(id);
+          if (!el2 || getComputedStyle(el2).display === 'none') return;
+          var b2 = el2.getBoundingClientRect();
+          var ix = Math.max(0, Math.min(rr.right, b2.right) - Math.max(rr.left, b2.left));
+          var iy = Math.max(0, Math.min(rr.bottom, b2.bottom) - Math.max(rr.top, b2.top));
+          if (ix * iy > 4) hit = true;
+        });
+        if (nav) {
+          var nr = nav.getBoundingClientRect();
+          var nx = Math.max(0, Math.min(rr.right, nr.right) - Math.max(rr.left, nr.left));
+          var ny = Math.max(0, Math.min(rr.bottom, nr.top) - Math.max(rr.top, nr.top));
+          if (nx * ny > 0) hit = true;
+        }
+        if (!hit) { chosen = testY; break; }
+        chosen = testY;
+      }
+      var want = chosen + 'px';
+      if (btn.style.bottom !== want) btn.style.bottom = want;
     } catch (e) { }
   }
 
@@ -305,15 +341,17 @@
     try {
       var c = cfg();
       build();
-      style();
+      var __sig = JSON.stringify(c) + '|' + window.innerWidth + 'x' + window.innerHeight;
+      var __changed = (__sig !== window.__helpSig);
+      if (__changed) { window.__helpSig = __sig; style(); if (!drag) avoidPlus(); }
 
       var show = visible();
       if (show !== lastShow) {
         btn.style.display = show ? 'grid' : 'none';
         lastShow = show;
       }
-      if (!drag) avoidPlus();
-      if (show && !drag) place();
+      if (!drag && __changed) avoidPlus();
+      if (show && !drag && __changed) place();
 
       var g = btn.querySelector('.help-glyph');
       if (g && g.textContent !== iconText()) g.textContent = iconText();
@@ -1405,13 +1443,135 @@
       });
 
       dlg.appendChild(b);
+      bindPositioning();
+      positionBtn(dlg, b);
+      setTimeout(function () { positionBtn(dlg, b); }, 120);
+      setTimeout(function () { positionBtn(dlg, b); }, 420);
+      setTimeout(function () { positionBtn(dlg, b); }, 760);
+    } catch (e) { }
+  }
+
+
+  function overlapArea(a, b) {
+    var x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+    var y = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    return x * y;
+  }
+
+  function positionBtn(dlg, b) {
+    try {
+      if (!dlg || !b || !dlg.open) return;
+      var d = dlg.getBoundingClientRect();
+      if (d.width < 60 || d.height < 60) return;
+
+      var S = 34, M = 6;
+      var targets = [];
+      [].forEach.call(dlg.querySelectorAll('button,input,select,textarea,.chip,.item,[role="button"],.pr-t,.te-color'), function (el) {
+        if (el === b || b.contains(el) || el.contains(b)) return;
+        var st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || +st.opacity === 0) return;
+        var r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) return;
+        targets.push(r);
+      });
+
+      /* نامزدها: گوشه‌ها و چند گام عمودی داخل کادر */
+      var cands = [];
+      var maxX = d.width - S - M, maxY = d.height - S - M;
+      [M, Math.round(maxX)].forEach(function (x) {
+        [M, Math.round(maxY)].forEach(function (y) {
+          cands.push({ x: x, y: y });
+        });
+      });
+      for (var yy = M; yy <= Math.min(maxY, M + 120); yy += 10) {
+        cands.push({ x: M, y: yy });
+        cands.push({ x: Math.round(maxX), y: yy });
+      }
+
+      var best = null;
+      for (var i = 0; i < cands.length; i++) {
+        var c = cands[i];
+        var abs = { left: d.left + c.x, top: d.top + c.y, right: d.left + c.x + S, bottom: d.top + c.y + S };
+        if (abs.left < d.left + 2 || abs.right > d.right - 2 || abs.top < d.top + 2 || abs.bottom > d.bottom - 2) continue;
+        if (abs.left < 4 || abs.top < 4 || abs.right > innerWidth - 4 || abs.bottom > innerHeight - 4) continue;
+
+        var bad = 0;
+        for (var k = 0; k < targets.length; k++) if (overlapArea(abs, targets[k]) > 8) { bad++; }
+        var score = bad * 1000 + c.x + c.y;
+        if (!best || score < best.score) best = { c: c, score: score, bad: bad };
+        if (bad === 0) break;
+      }
+
+      if (!best) return;
+
+      /* محدودسازی نهایی داخل کادر نمایشگر */
+      var left = d.left + best.c.x;
+      var top = d.top + best.c.y;
+      var maxL = innerWidth - S - 4;
+      var maxT = innerHeight - S - 4;
+      if (left < 4) left = 4;
+      if (left > maxL) left = maxL;
+      if (top < 4) top = 4;
+      if (top > maxT) top = maxT;
+      /* اولویت با کادر نمایشگر */
+      if (left > innerWidth - S - 4) left = innerWidth - S - 4;
+      if (top > innerHeight - S - 4) top = innerHeight - S - 4;
+      if (left < 4) left = 4;
+      if (top < 4) top = 4;
+
+      b.style.left = Math.round(left - d.left) + 'px';
+      b.style.top = Math.round(top - d.top) + 'px';
+      b.style.right = 'auto';
+      b.style.insetInlineStart = 'auto';
+      b.style.position = 'absolute';
+
+      /* تصحیح نهایی بر اساس موقعیت واقعی روی صفحه */
+      for (var pass = 0; pass < 2; pass++) {
+        var rr = b.getBoundingClientRect();
+        var dx = 0, dy = 0;
+        if (rr.right > innerWidth - 4) dx = (innerWidth - 4) - rr.right;
+        else if (rr.left < 4) dx = 4 - rr.left;
+        if (rr.bottom > innerHeight - 4) dy = (innerHeight - 4) - rr.bottom;
+        else if (rr.top < 4) dy = 4 - rr.top;
+        if (!dx && !dy) break;
+        b.style.left = (parseFloat(b.style.left || 0) + dx) + 'px';
+        b.style.top = (parseFloat(b.style.top || 0) + dy) + 'px';
+      }
+    } catch (e) { }
+  }
+
+  var raf = 0;
+  function repositionAll() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      try {
+        [].forEach.call(document.querySelectorAll('dialog[open] > .dlg-help-btn'), function (b) {
+          positionBtn(b.parentElement, b);
+        });
+      } catch (e) { }
+    });
+  }
+
+  function bindPositioning() {
+    if (window.__helpPosBound) return;
+    window.__helpPosBound = true;
+    window.addEventListener('resize', function () { setTimeout(repositionAll, 60); });
+    window.addEventListener('orientationchange', function () { setTimeout(repositionAll, 120); });
+    document.addEventListener('scroll', repositionAll, true);
+    try {
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', repositionAll);
     } catch (e) { }
   }
 
   function scan() {
     try {
       var list = document.querySelectorAll('dialog[open]');
-      for (var i = 0; i < list.length; i++) makeBtn(list[i]);
+      for (var i = 0; i < list.length; i++) {
+        makeBtn(list[i]);
+        var hb = list[i].querySelector(':scope > .dlg-help-btn');
+        if (hb) positionBtn(list[i], hb);
+      }
     } catch (e) { }
   }
 

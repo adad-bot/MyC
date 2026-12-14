@@ -206,14 +206,15 @@
   }
 
   /* ---------------- رندر ---------------- */
+  var nodes = {};
+
   function render() {
     try {
       var el = layer();
       var c = cfg();
 
-      el.textContent = '';
-
       if (!shouldShow()) {
+        /* فقط پنهان شود؛ عناصر حفظ می‌شوند تا بازگشت بدون ساخت مجدد و بدون چشمک باشد */
         el.style.display = 'none';
         return;
       }
@@ -223,9 +224,11 @@
       var rems = activeReminders();
       var W = window.innerWidth;
       var H = window.innerHeight;
+      var keep = {};
 
       rems.forEach(function (rem, idx) {
         if (c.hidden[rem.id]) return;
+        keep[rem.id] = 1;
 
         var size = c.sizes[rem.id] || c.size || 76;
         var pos = c.positions[rem.id];
@@ -236,44 +239,78 @@
           pos = { x: W - 20 - size - col * (size + 14), y: 150 + row * (size + 16) };
         }
 
-        var tag = document.createElement('div');
-        tag.className = 'myc-tag shape-' + tagShape(rem, c);
-        tag.dataset.id = rem.id;
-
+        var shape = tagShape(rem, c);
         var color = tagColor(rem, c, idx);
+        var tag = nodes[rem.id];
 
-        tag.style.cssText =
-          'position:fixed;left:' + pos.x + 'px;top:' + pos.y + 'px;' +
-          shapeCss(tagShape(rem, c), size) + ';' +
-          'background:linear-gradient(145deg, ' + lighten(color, 0.26) + ' 0%, ' + color + ' 62%, ' + color + ' 100%);' +
-          'opacity:' + (c.opacity == null ? 0.92 : c.opacity) + ';' +
-          'display:flex;flex-direction:column;align-items:center;justify-content:center;' +
-          'gap:2px;padding:6px;cursor:grab;touch-action:none;z-index:60;' +
-          'box-shadow:0 8px 22px rgba(15,23,42,.28), inset 0 0 0 1px rgba(255,255,255,.18);' +
-          'color:#fff;font-family:inherit;text-align:center;overflow:hidden;' +
-          'user-select:none;-webkit-user-select:none';
+        /* ساخت فقط یک‌بار برای هر شناسه */
+        if (!tag) {
+          tag = document.createElement('div');
+          tag.className = 'myc-tag shape-' + shape;
+          tag.dataset.id = rem.id;
+          tag.style.cssText =
+            'position:fixed;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+            'gap:2px;padding:6px;cursor:grab;touch-action:none;color:#fff;font-family:inherit;text-align:center;' +
+            'overflow:hidden;user-select:none;-webkit-user-select:none;' +
+            'box-shadow:0 8px 22px rgba(15,23,42,.28), inset 0 0 0 1px rgba(255,255,255,.18);';
 
-        var titleEl = document.createElement('div');
-        titleEl.className = 'tag-title';
-        titleEl.textContent = tagText(rem, c);
-        titleEl.style.cssText = 'font-size:' + (c.fontSize || 11) + 'px;font-weight:900;line-height:1.35;max-width:100%;word-break:break-word';
+          var titleEl = document.createElement('div');
+          titleEl.className = 'tag-title';
+          titleEl.style.cssText = 'font-weight:900;line-height:1.35;max-width:100%;word-break:break-word';
 
-        var cdEl = document.createElement('div');
-        cdEl.className = 'tag-cd';
-        cdEl.textContent = countdown(rem);
-        cdEl.style.cssText = 'font-size:' + Math.max(8, (c.fontSize || 11) - 2) + 'px;font-weight:700;opacity:.9;line-height:1.3';
+          var cdEl = document.createElement('div');
+          cdEl.className = 'tag-cd';
+          cdEl.style.cssText = 'font-weight:700;opacity:.9;line-height:1.3';
 
-        if (tagShape(rem, c) === 'hexagon') {
-          titleEl.style.transform = 'rotate(-45deg)';
-          cdEl.style.transform = 'rotate(-45deg)';
+          tag.append(titleEl, cdEl);
+          bindDrag(tag, rem.id);
+          bindTap(tag, rem.id);
+          el.appendChild(tag);
+          nodes[rem.id] = tag;
+
+          /* انیمیشن ورود فقط برای بار اول */
+          tag.classList.add('tag-in');
+          setTimeout(function () { try { tag.classList.remove('tag-in'); } catch (e) { } }, 320);
         }
 
-        tag.append(titleEl, cdEl);
+        /* به‌روزرسانی درجا و فقط در صورت تغییر */
+        var left = pos.x + 'px', top = pos.y + 'px';
+        if (tag.style.left !== left) tag.style.left = left;
+        if (tag.style.top !== top) tag.style.top = top;
 
-        bindDrag(tag, rem.id);
-        bindTap(tag, rem.id);
+        var wantBg = 'linear-gradient(145deg, ' + lighten(color, 0.26) + ' 0%, ' + color + ' 62%, ' + color + ' 100%)';
+        if (tag.style.background !== wantBg) tag.style.background = wantBg;
 
-        el.appendChild(tag);
+        if (tag.dataset.shape !== shape) {
+          tag.dataset.shape = shape;
+          tag.className = 'myc-tag shape-' + shape;
+          tag.style.cssText = tag.style.cssText;
+        }
+
+        var op = String(c.opacity == null ? 0.92 : c.opacity);
+        if (tag.style.opacity !== op) tag.style.opacity = op;
+
+        var titleEl2 = tag.querySelector('.tag-title');
+        var cdEl2 = tag.querySelector('.tag-cd');
+        var fs2 = (c.fontSize || 11) + 'px';
+
+        var txt = tagText(rem, c), cd = countdown(rem);
+        if (titleEl2 && titleEl2.textContent !== txt) titleEl2.textContent = txt;
+        if (cdEl2 && cdEl2.textContent !== cd) cdEl2.textContent = cd;
+
+        if (titleEl2 && titleEl2.style.fontSize !== fs2) titleEl2.style.fontSize = fs2;
+        var fs3 = Math.max(8, (c.fontSize || 11) - 2) + 'px';
+        if (cdEl2 && cdEl2.style.fontSize !== fs3) cdEl2.style.fontSize = fs3;
+
+        var rot = shape === 'hexagon' ? 'rotate(-45deg)' : '';
+        if (titleEl2 && titleEl2.style.transform !== rot) titleEl2.style.transform = rot;
+        if (cdEl2 && cdEl2.style.transform !== rot) cdEl2.style.transform = rot;
+      });
+
+      Object.keys(nodes).forEach(function (id) {
+        if (keep[id]) return;
+        try { nodes[id].remove(); } catch (e) { }
+        delete nodes[id];
       });
     } catch (e) { }
   }

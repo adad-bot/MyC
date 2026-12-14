@@ -2412,7 +2412,7 @@ function openImage(data) {
   $('imgDlg').showModal();
 }
 
-$('imgDlgClose').addEventListener('click', () => $('imgDlg').close());
+var __imgCloseBtn = $('imgDlgClose'); if (__imgCloseBtn) __imgCloseBtn.addEventListener('click', () => $('imgDlg').close());
 /* ---------- تاریخچهٔ ویرایش تصویر (Undo / Redo) ---------- */
 let imgHist = [];
 let imgHistPos = -1;
@@ -2443,7 +2443,7 @@ function imgGo(delta) {
 
 
 
-$('imgDlgClose').addEventListener('click', () => { imgHist = []; imgHistPos = -1; });
+var __ic2 = $('imgDlgClose'); if (__ic2) __ic2.addEventListener('click', () => { imgHist = []; imgHistPos = -1; });
 
 $('imgFull').addEventListener('click', () => {
   $('imgDlg').classList.toggle('full');
@@ -7852,20 +7852,35 @@ function renderCheques() {
 }
 
 /* ---------- پرداخت‌های طلب/بدهی ---------- */
+function accSums(a) {
+  var r = { receive: 0, pay: 0 };
+  try {
+    (a.payments || []).forEach(function (p2) {
+      if (!p2) return;
+      if (p2.acc && p2.acc !== a.id) return;
+      var t = p2.type === 'pay' ? 'pay' : (p2.type === 'receive' ? 'receive' : (a.kind === 'payable' ? 'pay' : 'receive'));
+      r[t] += Number(p2.amt) || 0;
+    });
+  } catch (e) { }
+  return r;
+}
+
 function accPaid(a) {
   try {
     if (!a) return 0;
-    if (Array.isArray(a.payments) && a.payments.length) {
-      return a.payments.reduce((s2, p2) => s2 + (Number(p2.amt) || 0), 0);
-    }
-    if (a.settled) return Number(a.amount) || 0;
-    return Number(a.paid) || 0;
+    var s2 = accSums(a);
+    var paid = (a.kind === 'payable') ? s2.pay : s2.receive;
+    return Math.max(0, Math.min(Number(a.amount) || 0, paid));
   } catch (e) { return 0; }
 }
 
 function accRemain(a) {
   try {
-    return Math.max(0, (Number(a.amount) || 0) - accPaid(a));
+    if (!a) return 0;
+    var base = Number(a.amount) || 0;
+    var s2 = accSums(a);
+    if (a.kind === 'payable') return Math.max(0, base + s2.receive - s2.pay);
+    return Math.max(0, base + s2.pay - s2.receive);
   } catch (e) { return 0; }
 }
 
@@ -9709,6 +9724,7 @@ function openAccount(a) {
   $('accTitle').textContent = a ? 'ویرایش طلب/بدهی' : 'طلب/بدهی جدید';
   $('accDelete').classList.toggle('hidden', !a);
   setSeg($('accKindSeg'), a ? a.kind : 'receivable');
+  S.accPayType = (a && a.kind === 'payable') ? 'pay' : 'receive';
   $('aName').value = a ? a.name : '';
   try { window.mycMoneySet('aAmount', a ? a.amount : ''); } catch (e) { $('aAmount').value = a ? String(a.amount) : ''; }
   $('aAmountHint').textContent = a ? money(a.amount) : '';
@@ -9721,10 +9737,19 @@ function openAccount(a) {
   $('accNoDue').textContent = S.accNoDue ? 'بدون وعده ✓' : 'بدون وعده';
   S.accPayments = a && Array.isArray(a.payments) ? a.payments.slice() : [];
   paintAccPayments();
+  try { paintAccType(); } catch (e) { }
   $('accDlg').showModal();
 }
 
 /* نمایش فهرست پرداخت‌ها و مانده */
+function paintAccType() {
+  var box = document.getElementById('accPayType');
+  if (!box) return;
+  box.querySelectorAll('button[data-t]').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-t') === S.accPayType);
+  });
+}
+
 function paintAccPayments() {
   try {
     var box = document.getElementById('accPayList');
@@ -9735,36 +9760,51 @@ function paintAccPayments() {
     var amount = 0;
     try { amount = mycAmountOf('aAmount'); } catch (e) { amount = 0; }
 
+    var kind = 'receivable';
+    try { kind = segValue($('accKindSeg')); } catch (e) { }
+
     var list = S.accPayments || [];
-    var paid = list.reduce(function (s2, p2) { return s2 + (Number(p2.amt) || 0); }, 0);
-    var remain = Math.max(0, amount - paid);
+    var sumR = 0, sumP = 0;
+    list.forEach(function (p2) {
+      var t = p2.type === 'pay' ? 'pay' : (p2.type === 'receive' ? 'receive' : (kind === 'payable' ? 'pay' : 'receive'));
+      if (t === 'pay') sumP += Number(p2.amt) || 0; else sumR += Number(p2.amt) || 0;
+    });
+
+    var reduceSum = (kind === 'payable') ? sumP : sumR;
+    var remain = (kind === 'payable')
+      ? Math.max(0, amount + sumR - sumP)
+      : Math.max(0, amount + sumP - sumR);
 
     box.textContent = '';
 
-    if (!list.length) {
-      box.appendChild(el('div', 'acc-pay-empty', 'هنوز پرداختی ثبت نشده است'));
-    }
+    if (!list.length) box.appendChild(el('div', 'acc-pay-empty', 'هنوز دریافت یا پرداختی ثبت نشده است'));
 
     list.forEach(function (p2) {
       var row = el('div', 'acc-pay-row');
-      row.appendChild(el('span', 'acc-pay-amt', NUM.format(p2.amt)));
+      var isPay = (p2.type === 'pay') || (!p2.type && kind === 'payable');
+      row.appendChild(el('span', 'acc-pay-tag ' + (isPay ? 'pay' : 'recv'), isPay ? 'پرداخت' : 'دریافت'));
+      row.appendChild(el('span', 'acc-pay-amt', (isPay ? '−' : '+') + NUM.format(p2.amt)));
       row.appendChild(el('span', 'acc-pay-date', p2.date ? dateLabel(p2.date) : ''));
 
       var del = el('button', 'acc-pay-del', '✕');
       del.type = 'button';
-      del.setAttribute('aria-label', 'حذف پرداخت');
+      del.setAttribute('aria-label', 'حذف تراکنش');
       del.addEventListener('click', function () {
         var i = S.accPayments.indexOf(p2);
         if (i >= 0) S.accPayments.splice(i, 1);
         paintAccPayments();
-        toast('پرداخت حذف شد');
+        toast('تراکنش حذف شد');
       });
       row.appendChild(del);
       box.appendChild(row);
     });
 
-    if (sumEl) sumEl.textContent = NUM.format(paid);
-    if (hint) hint.textContent = 'مانده: ' + money(remain) + (remain <= 0 && amount > 0 ? ' — تسویه‌شده' : '');
+    if (sumEl) sumEl.textContent = NUM.format(sumR) + ' / ' + NUM.format(sumP);
+    if (hint) {
+      hint.textContent = 'مانده: ' + money(remain) +
+        (remain <= 0 && amount > 0 ? ' — تسویه‌شده' : '') +
+        ' (دریافت: ' + money(sumR) + ' · پرداخت: ' + money(sumP) + ')';
+    }
 
     try {
       var chk = document.getElementById('aSettled');
@@ -9780,9 +9820,22 @@ $('aAmount').addEventListener('input', function () { try { paintAccPayments(); }
 $('accPayAdd').addEventListener('click', function () {
   try {
     var v = mycAmountOf('accPayAmt');
-    if (!(v > 0)) { toast('مبلغ پرداخت را وارد کن'); return; }
+    if (!(v > 0)) { toast('مبلغ پرداخت/دریافت را وارد کن'); return; }
+    var kindNow = segValue($('accKindSeg'));
+    var amountNow = mycAmountOf('aAmount');
+    var sumsNow = { r: 0, p: 0 };
+    (S.accPayments || []).forEach(function (p2) {
+      var t = p2.type === 'pay' ? 'pay' : (p2.type === 'receive' ? 'receive' : (kindNow === 'payable' ? 'pay' : 'receive'));
+      if (t === 'pay') sumsNow.p += Number(p2.amt) || 0; else sumsNow.r += Number(p2.amt) || 0;
+    });
+    var reduce = (S.accPayType === 'pay') ? (kindNow === 'payable') : (kindNow === 'receivable');
+    var remainNow = (kindNow === 'payable') ? (amountNow + sumsNow.r - sumsNow.p) : (amountNow + sumsNow.p - sumsNow.r);
+    if (reduce && v > remainNow + 0.5) {
+      try { toast('مبلغ واردشده از مانده (' + money(remainNow) + ') بیشتر است'); } catch (e) { }
+      return;
+    }
     S.accPayments = S.accPayments || [];
-    S.accPayments.push({ id: uid(), amt: v, date: todayJalali() });
+    S.accPayments.push({ id: uid(), amt: v, date: todayJalali(), type: S.accPayType, acc: S.editAcc || null });
     document.getElementById('accPayAmt').value = '';
     paintAccPayments();
     toast('پرداخت ثبت شد');
@@ -9821,28 +9874,44 @@ $('accFrm').addEventListener('submit', ev => {
 
   const dt = getDP($('dpAcc'));
   const due = S.accNoDue ? null : getDP($('dpAccDue'));
-  var payments = (S.accPayments || []).slice();
-  var paidSum = payments.reduce(function (s2, p2) { return s2 + (Number(p2.amt) || 0); }, 0);
+  const kind = segValue($('accKindSeg'));
+  const recId = S.editAcc || uid();
 
-  /* تیک «تسویه» = ثبت یک پرداخت برای باقی‌مانده */
+  var payments = (S.accPayments || []).map(function (p2) {
+    return { id: p2.id || uid(), amt: Number(p2.amt) || 0, date: p2.date || todayJalali(), type: p2.type || ((kind === 'payable') ? 'pay' : 'receive'), acc: recId, auto: !!p2.auto };
+  });
+
+  function sumsOf(arr) {
+    var r = 0, p = 0;
+    arr.forEach(function (x) {
+      var t = x.type === 'pay' ? 'pay' : (x.type === 'receive' ? 'receive' : (kind === 'payable' ? 'pay' : 'receive'));
+      if (t === 'pay') p += x.amt; else r += x.amt;
+    });
+    return { r: r, p: p };
+  }
+  function remainOf(arr) {
+    var s2 = sumsOf(arr);
+    return (kind === 'payable') ? Math.max(0, amount + s2.r - s2.p) : Math.max(0, amount + s2.p - s2.r);
+  }
+
+  /* تیک «تسویه» = ثبت یک تراکنش برای باقی‌مانده */
   var wantSettled = $('aSettled').checked;
-  if (wantSettled && paidSum < amount) {
-    payments.push({ id: uid(), amt: amount - paidSum, date: todayJalali(), auto: true });
-    paidSum = amount;
+  if (wantSettled && remainOf(payments) > 0) {
+    payments.push({ id: uid(), amt: remainOf(payments), date: todayJalali(), type: (kind === 'payable' ? 'pay' : 'receive'), acc: recId, auto: true });
   }
-  if (!wantSettled) {
-    payments = payments.filter(function (p2) { return !p2.auto; });
-    paidSum = payments.reduce(function (s2, p2) { return s2 + (Number(p2.amt) || 0); }, 0);
-  }
+  if (!wantSettled) payments = payments.filter(function (p2) { return !p2.auto; });
+
+  var sums = sumsOf(payments);
+  var remainFinal = remainOf(payments);
 
   const rec = {
-    id: S.editAcc || uid(),
-    name: name, amount: amount, kind: segValue($('accKindSeg')),
+    id: recId,
+    name: name, amount: amount, kind: kind,
     jy: dt.jy, jm: dt.jm, jd: dt.jd,
     due: due,
     payments: payments,
-    paid: paidSum,
-    settled: paidSum >= amount,
+    paid: (kind === 'payable') ? sums.p : sums.r,
+    settled: remainFinal <= 0,
     note: $('aNote').value.trim()
   };
 
@@ -18221,9 +18290,8 @@ window.onAndroidBack = function () {
 
     if (kind === 'docx') {
       try {
+        /* پیام موفقیت فقط پس از ذخیرهٔ واقعی فایل (showWordSaved) نمایش داده می‌شود */
         exportSmartReportDocx();
-        var n2 = fileName('docx');
-        successDialog('فایل ورد (DOCX)', n2, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       } catch (e) { toast('صدور ورد ممکن نشد'); }
       return;
     }
@@ -24198,14 +24266,15 @@ setInterval(function () {
         card.onclick = function () { openAlarmPage(); };
       }
 
-      card.innerHTML =
-        '<span class="ahc-ico-wrap">' +
+      var __ahc = '<span class="ahc-ico-wrap">' +
         '  <span class="ahc-ico">' + (next.icon || '⏰') + '</span>' +
         '  <span class="ahc-count" aria-label="تعداد بیدار باش">' + fa(arr.length) + '</span>' +
         '</span>' +
         '<span class="ahc-tx"><b>' + fa2(pad2(next.hour | 0)) + ':' + fa2(pad2(next.minute | 0)) + ' · ' + (next.label || 'بیدار باش') + '</b>' +
         '<i>' + txt + (arr.length > 1 ? ' · ' + fa(arr.length) + ' زنگ فعال' : '') + '</i></span>' +
         '<span class="ahc-go">‹</span>';
+      /* فقط اگر محتوا واقعاً تغییر کرده باشد بازنویسی شود */
+      if (card.__ahcHtml !== __ahc) { card.__ahcHtml = __ahc; card.innerHTML = __ahc; }
 
       var anchor = host.querySelector('.datecard') || host.firstChild;
       if (!card.parentNode) {
@@ -24281,14 +24350,25 @@ setInterval(function () {
     try {
       if (!dlg) return true;
       if (dlg.hasAttribute('data-own-back')) return true;
-      return !!dlg.querySelector('.pr-x, .ap-back, .ap-close, .dlg-back-btn, .dlg-back, #svcBack, #apkX, .apk-x, .dd-x, #ddX, [data-nav-back]');
+      if (dlg.querySelector('.pr-x, .ap-back, .ap-close, .dlg-back, #svcBack, #apkX, .apk-x, .dd-x, #ddX, [data-nav-back]')) return true;
+      /* پنجره‌هایی که دکمهٔ بستن/بازگشت اختصاصی دارند */
+      if (dlg.querySelector('button[id$="Close"], .adh-x, #adhX, .st-home-back, #settingsClose, #dateClose, #imgBack, .qa-x')) return true;
+      return false;
     } catch (e) { return true; }
   }
 
   function ensureBack(dlg) {
     try {
-      if (!dlg || !dlg.id || ownBack(dlg)) return;
-      if (dlg.id === 'dateDlg') return; /* دکمه‌های ماه قبل/بعد در هدر همان پنجره‌اند */
+      if (!dlg || !dlg.id) return;
+      if (dlg.id === 'dateDlg') return;
+      if (ownBack(dlg)) {
+        /* اگر قبلاً دکمهٔ تزریقی ساخته شده، حذفش کن تا دکمهٔ تکراری نماند */
+        var inj = dlg.querySelector(':scope > .dlg-back-btn');
+        if (inj && dlg.querySelector('button[id$="Close"], .adh-x, #adhX, .st-home-back, #settingsClose, #dateClose, #imgBack, .qa-x, .pr-x, .ap-back, .ap-close, .dlg-back, #svcBack, #apkX, .apk-x, .dd-x, #ddX, [data-nav-back]')) {
+          try { inj.remove(); } catch (e) { }
+        }
+        return;
+      }
       if (dlg.querySelector(':scope > .dlg-back-btn')) return;
 
       var b = document.createElement('button');
@@ -24698,4 +24778,17 @@ setInterval(function () {
       try { render = w; } catch (e) { }
     }
   } catch (e) { }
+})();
+
+/* بایند یک‌بارهٔ نوع دریافت/پرداخت */
+(function () {
+  if (window.__accTypeBound) return;
+  window.__accTypeBound = true;
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('#accPayType button[data-t]') : null;
+    if (!b) return;
+    S.accPayType = b.getAttribute('data-t');
+    try { paintAccType(); } catch (e) { }
+    try { paintAccPayments(); } catch (e) { }
+  }, true);
 })();

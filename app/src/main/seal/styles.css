@@ -12117,3 +12117,58 @@ body:not(.tab-home) #fab{bottom:calc(145px + env(safe-area-inset-bottom, 0px)) !
 
 /* rem-dact-static: فوتر یادآور روی چیپ‌های تکرار نیفتد */
 #remDlg .dact{position:static !important;background:var(--card) !important;padding-top:12px !important;z-index:auto !important}
+
+/* دکمهٔ ذخیره افق شرعی */
+.pr-horizon{margin:8px 0 2px}
+.pr-savehor{width:100%;padding:12px 14px;border-radius:14px;border:1.4px solid color-mix(in srgb,var(--brand) 35%,var(--line));background:color-mix(in srgb,var(--brand) 8%,var(--card));color:var(--brand);font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;display:none}
+.pr-savehor.on{display:block}
+
+/* باکس زیبای اوقات شرعی در صفحه */
+.pr-cardbox{margin:12px 0;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--brand) 22%,var(--line));background:linear-gradient(165deg,color-mix(in srgb,var(--brand) 8%,var(--card)),var(--card));box-shadow:0 10px 26px rgba(30,41,59,.08)}
+.pr-cardbox-t{font-size:11px;font-weight:900;color:var(--brand);margin:0 2px 8px;display:flex;align-items:center;gap:6px}
+.pr-cardbox .pr-arcbox{margin-top:0}
+:root[data-theme="dark"] .pr-cardbox{background:linear-gradient(165deg,#1c2433,#141a24);border-color:#2c3a52;box-shadow:none}
+:root[data-theme="dark"] .pr-cardbox-t{color:#a5b4fc}
+
+/* pr-t ایمن در گرید ۴ ستونه */
+.pr-times .pr-t,button.pr-t{min-width:0 !important;box-sizing:border-box !important;overflow:hidden}
+.pr-t span{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pr-t b{max-width:100%;white-space:nowrap}
+
+/* pr-t بدون حاشیهٔ افزاینده */
+.pr-times .pr-t{border:0 !important;box-shadow:inset 0 0 0 1px var(--line);width:auto !important}
+
+.pr-times{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:8px !important}
+.pr-times .pr-t{width:100% !important;max-width:100% !important;min-width:0 !important;box-sizing:border-box !important}
+
+/* حرکت نرم دکمهٔ راهنما هنگام جای‌گذاری هوشمند */
+.dlg-help-btn{transition:top .16s ease, left .16s ease, right .16s ease}
+
+/* ورود نرم شکلک فقط در ایجاد اولیه */
+.myc-tag.tag-in{animation:tagIn .28s ease-out both}
+@keyframes tagIn{from{opacity:0;transform:scale(.92)}to{opacity:.92;transform:scale(1)}}
+
+/* نوع عملیات دریافت/پرداخت در طلب و بدهی */
+.acc-pay-type{display:flex;gap:8px;margin:4px 0 8px}
+.acc-pay-type button{flex:1 1 0;min-width:0;padding:9px 8px;border-radius:12px;border:1.4px solid var(--line);background:var(--soft);color:var(--muted);font-family:inherit;font-size:11px;font-weight:900;cursor:pointer}
+.acc-pay-type button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand)}
+.acc-pay-tag{font-size:9px;font-weight:900;padding:2px 6px;border-radius:999px}
+.acc-pay-tag.pay{background:#fef2f2;color:#b91c1c}
+.acc-pay-tag.recv{background:#ecfdf5;color:#047857}
+.acc-pay-row{display:flex;align-items:center;gap:6px}
+.acc-pay-amt{flex:1 1 auto;font-weight:900;font-size:11px}
+
+/* سربرگ گزارش‌ها: بازگشت راست، راهنما چپ، عنوان وسط */
+.sr-head{display:grid !important;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;column-gap:14px;direction:rtl;text-align:center;padding:2px 6px 10px}
+.sr-back-btn,.sr-help-btn{position:static !important;inset:auto !important;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--brand) 28%,var(--line));background:color-mix(in srgb,var(--brand) 8%,var(--card));color:var(--brand);font-size:16px;font-weight:900;cursor:pointer}
+.sr-back-btn{grid-column:1;justify-self:center}
+.sr-help-btn{grid-column:3;justify-self:center}
+.sr-title{grid-column:2;font-size:16px;font-weight:900;color:var(--brand);line-height:1.5}
+.sr-sub{grid-column:2;font-size:10px;color:var(--muted);margin-top:2px}
+@media (max-width:340px){.sr-head{grid-template-columns:34px minmax(0,1fr) 34px;column-gap:8px}.sr-back-btn,.sr-help-btn{width:34px;height:34px}}
+
+/* ردیف اول سربرگ: بازگشت/عنوان/راهنما هم‌تراز */
+.sr-title{grid-row:1 !important}
+.sr-sub{grid-row:2 !important}
+.sr-back-btn{grid-row:1 !important;align-self:center}
+.sr-help-btn{grid-row:1 !important;align-self:center}

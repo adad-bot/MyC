@@ -209,11 +209,14 @@
     return false;
   }
 
+  var q__lastSig = '';
   function sync() {
     try {
       var c = cfg();
       build();
-      style();
+      var __sig = JSON.stringify(c) + '|' + window.innerWidth + 'x' + window.innerHeight;
+      var __changed = (__sig !== q__lastSig);
+      if (__changed) { q__lastSig = __sig; style(); }
 
       var show = visible();
 
@@ -222,7 +225,7 @@
         lastShow = show;
       }
 
-      if (show && !drag) place();
+      if (show && !drag && __changed) place();
 
       /* شمارندهٔ یادآورهای امروز روی خود دکمه */
       var n = 0;
@@ -407,13 +410,13 @@
           '  <span class="qr-set-tx"><b>شکلک روی صفحه</b><i>اندازه، جای نمایش و شمارنده</i></span>' +
           '  <span class="qr-menu-go">‹</span>' +
           '</button>' +
-          '<div class="dact"><button type="button" class="primary" id="qrClose">بستن</button></div>' +
+          '' +
           '</form>';
 
         document.body.appendChild(dlg);
 
         dlg.querySelector('#qrX').onclick = function () { try { dlg.close(); } catch (e) { } };
-        dlg.querySelector('#qrClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+        
 
         dlg.querySelector('#qrGear').onclick = function () {
           try { dlg.close(); } catch (e) { }
@@ -473,6 +476,8 @@
   /* ---------------- فهرست زیبای یادآوری‌های فعال ---------------- */
   function openActiveList() {
     try {
+      var __d0 = document.getElementById('qaActiveDlg');
+      if (__d0 && __d0.open) return;
       var dlg = document.getElementById('qaActiveDlg');
 
       if (!dlg) {
@@ -509,6 +514,11 @@
           }, 140);
         };
       }
+
+      var sigRows = activeRows();
+      var sig = sigRows.map(function (r) { return r.id + '|' + (r.title || '') + '|' + r.jy + '/' + r.jm + '/' + r.jd + '|' + r.hour + ':' + r.minute + '|' + (r.repeat || '') + '|' + (r.enabled !== false); }).join('~');
+      if (dlg.open && dlg.__sig === sig) return;
+      dlg.__sig = sig;
 
       var list = dlg.querySelector('#qalList');
       list.textContent = '';

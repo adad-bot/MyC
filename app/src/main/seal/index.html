@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=374">
+<link rel="stylesheet" href="styles.css?v=385">
 <script>
 (function () {
   try {
@@ -470,6 +470,10 @@
         <b id="accPaySum">۰</b>
       </div>
       <div class="acc-pay-list" id="accPayList"></div>
+      <div class="acc-pay-type" id="accPayType">
+        <button type="button" data-t="receive">دریافت</button>
+        <button type="button" data-t="pay">پرداخت</button>
+      </div>
       <div class="acc-pay-add">
         <input id="accPayAmt" type="text" inputmode="numeric" placeholder="مبلغ پرداخت/دریافت">
         <button type="button" class="btn primary" id="accPayAdd">ثبت</button>
@@ -507,7 +511,7 @@
     <div class="dact">
       <button type="button" class="primary" id="imgDlgSave">ذخیرهٔ تصویر</button>
       <button type="button" class="btn" id="imgShare">اشتراک/ذخیره در گالری</button>
-      <button type="button" id="imgDlgClose">بستن</button>
+      
     </div>
   </form>
 </dialog>
@@ -1241,12 +1245,12 @@
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=324"></script>
-<script src="tags.js?v=31"></script>
+<script src="app.js?v=332"></script>
+<script src="tags.js?v=3"></script>
 <script src="money.js?v=3"></script>
-<script src="quickadd.js?v=13"></script>
-<script src="prayer.js?v=64"></script>
-<script src="help.js?v=24"></script>
+<script src="quickadd.js?v=17"></script>
+<script src="prayer.js?v=68"></script>
+<script src="help.js?v=35"></script>
 
 <div id="scrollNav" class="scrollnav hidden">
   <button type="button" id="scrollUp" aria-label="بالا">↑</button>
