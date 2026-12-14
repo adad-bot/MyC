@@ -12099,3 +12099,8 @@ body:not(.tab-home) #fab{bottom:calc(145px + env(safe-area-inset-bottom, 0px)) !
 :root[data-theme="dark"] .q-hit{background:#f59e0b;color:#111}
 .qav-foot{padding:10px 12px;border-top:1px solid var(--line)}
 .qav-close{width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer}
+
+/* شمارندهٔ تعداد بیدار باش روی آیکون کارت */
+.ahc-ico-wrap{position:relative;flex:0 0 auto;display:grid;place-items:center}
+.ahc-count{position:absolute;top:-6px;inset-inline-start:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-size:10px;font-weight:900;display:grid;place-items:center;border:2px solid var(--card);box-shadow:0 3px 8px rgba(79,70,229,.35)}
+.alarm-home-card.is-empty .ahc-count{display:none}

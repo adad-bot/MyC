@@ -24199,9 +24199,12 @@ setInterval(function () {
       }
 
       card.innerHTML =
-        '<span class="ahc-ico">' + (next.icon || '⏰') + '</span>' +
+        '<span class="ahc-ico-wrap">' +
+        '  <span class="ahc-ico">' + (next.icon || '⏰') + '</span>' +
+        '  <span class="ahc-count" aria-label="تعداد بیدار باش">' + fa(arr.length) + '</span>' +
+        '</span>' +
         '<span class="ahc-tx"><b>' + fa2(pad2(next.hour | 0)) + ':' + fa2(pad2(next.minute | 0)) + ' · ' + (next.label || 'بیدار باش') + '</b>' +
-        '<i>' + txt + '</i></span>' +
+        '<i>' + txt + (arr.length > 1 ? ' · ' + fa(arr.length) + ' زنگ فعال' : '') + '</i></span>' +
         '<span class="ahc-go">‹</span>';
 
       var anchor = host.querySelector('.datecard') || host.firstChild;
