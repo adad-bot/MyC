@@ -99,6 +99,13 @@
         p.vibrate = false;
 
       }
+      /* نسخهٔ ۳: کارت اوقات شرعی یک‌بار به‌صورت پیش‌فرض روشن شود */
+      if (p.cfgV !== 3) {
+        p.cfgV = 3;
+        p.show = true;
+        try { saveCfg(); } catch (e) { }
+      }
+
       /* اگر «پنهان» بدون انتخاب کاربر ثبت شده باشد، دوباره نمایش داده شود */
       if (p.show === false && !p.showSet) {
         p.show = true;
@@ -772,12 +779,20 @@
 
         dlg.querySelector('#prHide').onclick = function () {
           var c = cfg();
-          c.show = !c.show;
-          c.showSet = true;   /* انتخاب کاربر ثبت شود */
-          saveCfg();
-          paint();
-          try { render(); } catch (e) { }
-          try { toast(c.show ? 'کارت اوقات شرعی نمایش داده می‌شود' : 'کارت اوقات شرعی پنهان شد'); } catch (e) { }
+          var doToggle = function () {
+            c.show = !c.show;
+            c.showSet = true;   /* انتخاب کاربر ثبت شود */
+            saveCfg();
+            paint();
+            try { render(); } catch (e) { }
+            try { toast(c.show ? 'کارت اوقات شرعی نمایش داده می‌شود' : 'کارت اوقات شرعی پنهان شد'); } catch (e) { }
+          };
+          if (c.show && typeof window.mycConfirm === 'function') {
+            window.mycConfirm('کارت اوقات شرعی از صفحهٔ اصلی پنهان شود؟', doToggle, null,
+              { title: 'پنهان‌کردن کارت اوقات شرعی', icon: '🕌', yes: 'پنهان کن' });
+          } else {
+            doToggle();
+          }
         };
 
         dlg.querySelector('#prQibla').onclick = function () {

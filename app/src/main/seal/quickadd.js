@@ -125,7 +125,10 @@
 
     btn = document.createElement('button');
     btn.type = 'button';
-    btn.id = 'qaFab';
+    /* دکمهٔ شناور یادآوری حذف شد؛ دسترسی از بخش «یادآوری‌ها» */
+  btn.id = 'qaFab';
+  btn.setAttribute('aria-hidden', 'true');
+  btn.style.display = 'none';
     btn.className = 'qa-fab';
     btn.setAttribute('aria-label', 'ثبت یادآوری');
 

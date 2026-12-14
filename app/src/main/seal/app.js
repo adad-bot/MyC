@@ -9974,6 +9974,7 @@ if ($('aboutRenewBtn')) $('aboutRenewBtn').addEventListener('click', () => { try
 let navTap = {};
 let fabTap = 0;
 
+try { $('fab').setAttribute('aria-label', 'ثبت تراکنش'); } catch (e) { }
 $('fab').addEventListener('click', () => {
   fabAdd();
 });
