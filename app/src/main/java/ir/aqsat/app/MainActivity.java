@@ -1284,7 +1284,7 @@ public class MainActivity extends Activity {
                                     getSystemService(android.content.Context.PRINT_SERVICE);
 
                             if (pm == null) {
-                                android.widget.android.widget.Toast.makeText(MainActivity.this,
+                                android.widget.Toast.makeText(MainActivity.this,
                                         "سرویس چاپ در دسترس نیست", android.widget.Toast.LENGTH_LONG).show();
                                 return;
                             }
@@ -1297,12 +1297,12 @@ public class MainActivity extends Activity {
                                     .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS)
                                     .build());
 
-                            android.widget.android.widget.Toast.makeText(MainActivity.this,
+                            android.widget.Toast.makeText(MainActivity.this,
                                     "در پنجرهٔ چاپ، «ذخیره به PDF» را انتخاب کن",
                                     android.widget.Toast.LENGTH_LONG).show();
                         } catch (Throwable t) {
                             try {
-                                android.widget.android.widget.Toast.makeText(MainActivity.this,
+                                android.widget.Toast.makeText(MainActivity.this,
                                         "باز کردن پنجرهٔ چاپ ناموفق بود", android.widget.Toast.LENGTH_LONG).show();
                             } catch (Throwable t2) { }
                         }
@@ -1461,7 +1461,7 @@ public class MainActivity extends Activity {
                             MainActivity.this.startActivity(Intent.createChooser(i, "باز کردن فایل"));
                         } catch (Throwable t) {
                             try {
-                                android.widget.android.widget.Toast.makeText(MainActivity.this,
+                                android.widget.Toast.makeText(MainActivity.this,
                                         "برنامه‌ای برای باز کردن این فایل نیست",
                                         android.widget.Toast.LENGTH_LONG).show();
                             } catch (Throwable t2) { }
