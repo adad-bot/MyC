@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MyC — دفتر مالی</title>
 <meta name="theme-color" content="#4f46e5">
-<link rel="stylesheet" href="styles.css?v=334">
+<link rel="stylesheet" href="styles.css?v=355">
 <script>
 (function () {
   try {
@@ -17,7 +17,8 @@
   } catch (e) { }
 })();
 </script>
-  <link rel="stylesheet" href="fx/weather.css">
+  <link rel="stylesheet" href="fx/weather.css?v=2">
+  <link rel="stylesheet" href="quran-audio.css?v=2">
   <link rel="stylesheet" href="fx/reminder.css">
 
 <script>
@@ -279,8 +280,12 @@
 <dialog id="loanDlg">
   <form id="loanFrm" novalidate>
     <h2 id="loanTitle">قسط/وام جدید</h2>
+    <label class="chk"><input type="checkbox" id="remEnabled" checked> یادآوری فعال باشد</label>
     <label>عنوان قسط/وام<span class="req">*</span>
       <input id="lTitle" type="text" maxlength="60" placeholder="مثلاً وام مسکن یا قسط خرید یخچال" required>
+    </label>
+    <label>بانک / مؤسسه (اختیاری)
+      <input id="lBank" type="text" maxlength="40" placeholder="مثلاً بانک ملت">
     </label>
     <label>مبلغ هر قسط (تومان)<span class="req">*</span>
       <input id="lAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
@@ -459,6 +464,18 @@
     <label>توضیح (اختیاری)
       <input id="aNote" type="text" maxlength="100">
     </label>
+    <div class="acc-pay-sec" id="accPaySec">
+      <div class="acc-pay-head">
+        <span>دریافت‌ها / پرداخت‌ها</span>
+        <b id="accPaySum">۰</b>
+      </div>
+      <div class="acc-pay-list" id="accPayList"></div>
+      <div class="acc-pay-add">
+        <input id="accPayAmt" type="text" inputmode="numeric" placeholder="مبلغ پرداخت/دریافت">
+        <button type="button" class="btn primary" id="accPayAdd">ثبت</button>
+      </div>
+      <div class="hint" id="accPayHint"></div>
+    </div>
     <label class="chk"><input type="checkbox" id="aSettled"> تسویه شده است</label>
     <div class="dact">
       <button type="submit" class="primary">ذخیره</button>
@@ -601,7 +618,17 @@
 <dialog id="remDlg">
   <form id="remFrm">
     <h2 id="remTitleH">یادآور جدید</h2>
-    <label class="chk"><input type="checkbox" id="remIcoOn"> شکلک روی صفحه با شمارنده</label>
+    <div class="rem-icon-sec">
+      <div class="rem-icon-sec-t">شکلک یادآور</div>
+      <div class="rem-icon-pick" id="remIconPick"></div>
+    </div>
+
+    <label class="chk rem-ico-row">
+      <input type="checkbox" id="remIcoOn">
+      <span class="rem-ico-tx">نمایش شکلک روی صفحه با شمارنده</span>
+      <span class="rem-ico-prev" id="remIcoPrev" aria-hidden="true">🔔</span>
+      <span class="rem-ico-demo" id="remIcoDemo" aria-hidden="true"><b>۱۰</b><i>روز</i></span>
+    </label>
     <label>عنوان
       <input id="remTitle" type="text" maxlength="60" placeholder="مثلاً پرداخت اجاره" required>
     </label>
@@ -623,7 +650,24 @@
     <label>دقیقه
       <select id="remMinute"></select>
     </label>
-    <label class="chk"><input type="checkbox" id="remSound" checked> با صدا (الارم)</label>
+    <div class="ae-sec rem-repeat-sec">
+      <div class="ae-sec-t">تکرار یادآور</div>
+      <div class="ae-repeat" id="remRepeat">
+        <button type="button" class="ae-chip on" data-rep="once">یک‌بار</button>
+        <button type="button" class="ae-chip" data-rep="daily">هر روز</button>
+        <button type="button" class="ae-chip" data-rep="weekly">هر هفته</button>
+        <button type="button" class="ae-chip" data-rep="monthly">هر ماه</button>
+      </div>
+    </div>
+    <div class="alarm-pick" id="remAlarmPick">
+      <div class="alarm-pick-head">
+        <span class="alarm-pick-ico">🔔</span>
+        <span class="alarm-pick-tt">صدای آلارم</span>
+        <button type="button" class="alarm-prev" id="remSoundPrev" aria-label="شنیدن صدا">▶ پخش</button>
+      </div>
+      <select id="remSoundSel" aria-label="انتخاب صدای آلارم"></select>
+      <div class="alarm-pick-hint" id="remNotifHint"></div>
+    </div>
     <div class="dact">
       <button type="submit" class="primary">ذخیره</button>
       <button type="button" id="remCancel">انصراف</button>
@@ -691,6 +735,15 @@
     </button>
     <button type="button" class="btn danger block" id="resetDataBtn" style="margin-top:8px">پاک کردن داده‌های قبلی…</button>
     <label class="chk"><input type="checkbox" id="soundChk"> اعلان با صدا</label>
+    <div class="alarm-pick" id="defAlarmPick">
+      <div class="alarm-pick-head">
+        <span class="alarm-pick-ico">🔔</span>
+        <span class="alarm-pick-tt">صدای آلارم پیش‌فرض</span>
+        <button type="button" class="alarm-prev" id="defAlarmPrev" aria-label="شنیدن صدا">▶ پخش</button>
+      </div>
+      <select id="defAlarmSel" aria-label="صدای آلارم پیش‌فرض"></select>
+      <div class="alarm-pick-hint">این صدا برای همهٔ یادآورها و اعلان‌ها استفاده می‌شود؛ در هر یادآور می‌توانی صدای جداگانه انتخاب کنی.</div>
+    </div>
     <label class="chk hidden" id="bioRow"><input type="checkbox" id="bioChk"> ورود با اثر انگشت</label>
     <label class="chk"><input type="checkbox" id="seasonChk"> رنگ‌بندی فصلی (بهار/تابستان/پاییز/زمستان)</label>
     <label class="chk"><input type="checkbox" id="fxChk"> گرافیک و انیمیشن (ریزش گل، برگ، برف)</label>
@@ -1183,17 +1236,17 @@
 <script src="pdf.min.js"></script>
 <script src="occ-data.js"></script>
 <script src="occ-iran.js"></script>
-<script src="fx/weather-fx.js"></script>
+<script src="fx/weather-fx.js?v=3"></script>
 <script src="fx/reminder-core.js"></script>
 <script src="astro-data.js"></script>
 <script src="ocr/tesseract.min.js"></script>
 <script src="data-del.js?v=1"></script>
-<script src="app.js?v=300"></script>
+<script src="app.js?v=310"></script>
 <script src="tags.js?v=31"></script>
 <script src="money.js?v=3"></script>
-<script src="quickadd.js?v=7"></script>
+<script src="quickadd.js?v=9"></script>
 <script src="prayer.js?v=22"></script>
-<script src="help.js?v=17"></script>
+<script src="help.js?v=21"></script>
 
 <div id="scrollNav" class="scrollnav hidden">
   <button type="button" id="scrollUp" aria-label="بالا">↑</button>
@@ -1287,6 +1340,9 @@
 
     <div class="dact"><button type="button" class="primary" id="remAllClose">بستن</button></div>
   </form>
-</dialog></body>
+</dialog>  <script src="quran-search.js?v=4"></script>
+  <script src="quran-audio-data.js?v=2"></script>
+  <script src="quran-audio.js?v=2"></script>
+</body>
 </html>
 

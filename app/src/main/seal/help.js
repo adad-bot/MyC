@@ -463,6 +463,157 @@
     } catch (e) { }
   }
 
+  /* =========================================================
+     راهنمای هر پنجره (شامل پنجره‌های تودرتو)
+     ========================================================= */
+  var DLG_TITLES = {
+    settingsDlg: 'تنظیمات',
+    remDlg: 'یادآور',
+    chqDlg: 'چک',
+    txDlg: 'تراکنش',
+    loanDlg: 'قسط/وام',
+    instDlg: 'قسط',
+    accDlg: 'طلب و بدهی',
+    dateDlg: 'تقویم و تاریخ',
+    prayerDlg: 'اوقات شرعی',
+    adhanDlg: 'پخش اذان',
+    aboutDlg: 'دربارهٔ برنامه',
+    helpDlg: 'راهنما',
+    licDlg: 'پیام',
+    mycConfirmDlg: 'تأیید',
+    backupDlg: 'پشتیبان‌گیری',
+    restoreDlg: 'بازیابی',
+    renewDlg: 'تمدید',
+    svcDlg: 'خدمات',
+    occDlg: 'مناسبت‌ها',
+    remListDlg: 'یادآوری‌ها',
+    qaActiveDlg: 'یادآوری‌های فعال',
+    qaRemListDlg: 'یادآوری‌ها',
+    adhanPickDlg: 'انتخاب گوینده',
+    cropDlg: 'برش تصویر',
+    imgDlg: 'تصویر',
+    ringDlg: 'دایرهٔ امروز',
+    dayDlg: 'روز',
+    falDlg: 'فال حافظ',
+    ayahDlg: 'آیه',
+    creatorDlg: 'دربارهٔ سازنده',
+    dateSearch: 'جستجوی تاریخ',
+    noteRemindDlg: 'یادآوری یادداشت',
+    sideDlg: 'منو'
+  };
+
+  function niceDlgTitle(dlg) {
+    try {
+      if (!dlg) return 'این پنجره';
+      var t = dlg.querySelector('h2, .hp-hero-t, .pr-htitle, .rn-title, .qal-ttx b, .qr-title');
+      if (t && t.textContent && t.textContent.trim()) return t.textContent.trim();
+      if (dlg.id && DLG_TITLES[dlg.id]) return DLG_TITLES[dlg.id];
+      return 'این پنجره';
+    } catch (e) { return 'این پنجره'; }
+  }
+
+  function labelOf(el2) {
+    try {
+      if (!el2) return '';
+
+      var a = el2.getAttribute('aria-label');
+      if (a) return a.trim();
+
+      var ph = el2.getAttribute('placeholder');
+      var t = (el2.textContent || '').replace(/\s+/g, ' ').trim();
+
+      var lab = el2.closest('label');
+      if (lab) {
+        try {
+          var clone = lab.cloneNode(true);
+          clone.querySelectorAll('input, select, textarea, option, button, .rem-ico-prev, .dhb-glyph').forEach(function (n) { n.remove(); });
+          var clean = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+          if (clean) return clean.slice(0, 46);
+        } catch (e) { }
+      }
+
+      /* والد: متن بدون گزینه‌ها (مثل ردیف ساعت/دقیقه) */
+      try {
+        var par = el2.parentElement;
+        if (par) {
+          var pc = par.cloneNode(true);
+          pc.querySelectorAll('input, select, textarea, option, button').forEach(function (n) { n.remove(); });
+          var pt = (pc.textContent || '').replace(/\s+/g, ' ').trim();
+          if (pt && !/^[\d۰-۹\s]+$/.test(pt)) return pt.slice(0, 40);
+        }
+      } catch (e) { }
+
+      if (t && !/^[\d۰-۹\s]+$/.test(t)) return t.slice(0, 40);
+      if (ph) return ph.slice(0, 40);
+
+      if (el2.id) {
+        var forLab = document.querySelector('label[for="' + el2.id + '"]');
+        if (forLab) return (forLab.textContent || '').trim().slice(0, 46);
+      }
+
+      return '';
+    } catch (e) { return ''; }
+  }
+
+  /* اقلام راهنما برای یک پنجره: اول داده‌های ثبت‌شده، بعد تولید خودکار */
+  function itemsForDlg(dlg) {
+    var out = [];
+
+    try {
+      dlg.querySelectorAll('[data-h-t]').forEach(function (x) {
+        var t = x.getAttribute('data-h-t');
+        var d = x.getAttribute('data-h-d');
+        if (t && t.trim()) out.push(['◈', t.trim(), (d || '').trim()]);
+      });
+    } catch (e) { }
+
+    if (out.length) return out;
+
+    /* تولید خودکار از کنترل‌های قابل‌مشاهده */
+    var ctrls = [];
+    try {
+      ctrls = Array.prototype.slice.call(
+        dlg.querySelectorAll('button, input:not([type="hidden"]), select, textarea')
+      ).filter(function (x) {
+        try { return x.offsetParent !== null && !x.disabled; } catch (e) { return false; }
+      }).slice(0, 14);
+    } catch (e) { }
+
+    ctrls.forEach(function (x) {
+      var l = labelOf(x);
+      if (!l) return;
+
+      var kind = x.tagName === 'SELECT' ? 'فهرست انتخاب' :
+        (x.type === 'checkbox' ? 'کلید روشن/خاموش' :
+        (x.tagName === 'INPUT' || x.tagName === 'TEXTAREA' ? 'کادر نوشتن' : 'دکمه'));
+
+      var hint = '';
+
+      if (x.type === 'checkbox') hint = 'برای روشن یا خاموش‌کردن همین گزینه بزن.';
+      else if (x.tagName === 'SELECT') hint = 'با زدن روی آن، گزینه‌های موجود باز می‌شود و یکی را انتخاب کن.';
+      else if (x.tagName === 'INPUT' || x.tagName === 'TEXTAREA') hint = 'مقدار لازم را همین‌جا بنویس یا انتخاب کن.';
+      else hint = 'این دکمه همین عمل را انجام می‌دهد؛ اگر نمی‌خواهی، منصرف شو.';
+
+      if (!/^[\d۰-۹\s]+$/.test(l)) {
+        var dup = false;
+        for (var i = 0; i < out.length; i++) {
+          if (out[i][1] === l) { dup = true; break; }
+        }
+        if (!dup) out.push(['•', l, kind + ' — ' + hint]);
+      }
+    });
+
+    return out.slice(0, 10);
+  }
+
+  function topDialog() {
+    try {
+      var list = Array.prototype.slice.call(document.querySelectorAll('dialog[open]'));
+      list = list.filter(function (d) { return d.id !== 'helpCenterDlg' && d.id !== 'helpMsgDlg'; });
+      return list.length ? list[list.length - 1] : null;
+    } catch (e) { return null; }
+  }
+
   function setTab(name) {
     try {
       var dlg = document.getElementById('helpCenterDlg');
@@ -485,6 +636,33 @@
           body.appendChild(card);
         });
       } else if (name === 'page') {
+        var dCtx = topDialog();
+
+        if (dCtx) {
+          var dTitle = niceDlgTitle(dCtx);
+          var dHead = el('div', 'hp-pagetag', 'راهنمای پنجرهٔ «' + dTitle + '»');
+          body.appendChild(dHead);
+
+          var dItems = itemsForDlg(dCtx);
+
+          if (!dItems.length) {
+            dItems = [['◈', dTitle, 'این پنجره برای ثبت و ویرایش همین بخش است؛ فیلدها را به‌ترتیب پر کن و در پایان «ذخیره» را بزن.']];
+          }
+
+          dItems.forEach(function (x) {
+            var card = el('div', 'hp-card');
+            var ic = el('div', 'hp-card-ico', x[0]);
+            var tx = el('div', 'hp-card-tx');
+            tx.append(el('b', null, x[1]), el('p', null, x[2]));
+            card.append(ic, tx);
+            body.appendChild(card);
+          });
+
+          var dTip = el('div', 'hp-tip', 'هیچ موردی اجباری نیست مگر همان‌هایی که با ستاره مشخص شده‌اند؛ تاریخ و ساعت پیش‌فرض خودشان پر هستند.');
+          body.appendChild(dTip);
+          return;
+        }
+
         var tab = (S && S.tab) ? S.tab : 'home';
         var info = PAGES[tab] || PAGES.home;
 
@@ -528,9 +706,14 @@
     try {
       var dlg = document.getElementById('helpCenterDlg');
       if (!dlg) return;
-      var tab = (S && S.tab) ? S.tab : 'home';
-      var nm = (PAGES[tab] || PAGES.home)[0];
-      dlg.querySelector('#hpHeroSub').textContent = 'صفحهٔ فعلی: ' + nm;
+      var dCtx = topDialog();
+      if (dCtx) {
+        dlg.querySelector('#hpHeroSub').textContent = 'راهنمای پنجرهٔ «' + niceDlgTitle(dCtx) + '»';
+      } else {
+        var tab = (S && S.tab) ? S.tab : 'home';
+        var nm = (PAGES[tab] || PAGES.home)[0];
+        dlg.querySelector('#hpHeroSub').textContent = 'صفحهٔ فعلی: ' + nm;
+      }
     } catch (e) { }
   }
 
@@ -924,7 +1107,8 @@
     '#remBefore': ['چند روز قبل اعلان شود', 'اعلان چند روز پیش از تاریخ یادآوری فرستاده شود.'],
     '#remHour': ['ساعت یادآوری', 'ساعتی که یادآوری اطلاع می‌دهد؛ گزینهٔ «—» یعنی بدون ساعت.'],
     '#remMinute': ['دقیقهٔ یادآوری', 'دقیقهٔ ساعت اطلاع‌رسانی.'],
-    '#remSound': ['با صدا (الارم)', 'هنگام اعلان، صدا هم پخش شود.'],
+    '#remSoundSel': ['صدای آلارم', 'صدای اعلان این یادآور را انتخاب کن؛ با دکمهٔ «پخش» می‌توانی بشنوی.'],
+    '#remSoundPrev': ['پخش صدا', 'صدای انتخاب‌شده را یک بار پخش می‌کند تا مطمئن شوی همان است.'],
     '#remIcoOn': ['شکلک روی صفحه با شمارنده', 'با تیک زدن، پس از ذخیره ویرایشگر شکلک باز می‌شود و شکلک با شمارنده روی صفحه می‌آید.'],
     '#remDelete': ['حذف یادآور', 'این یادآور را با تأیید پاک می‌کند.'],
     '#remCancel': ['انصراف', 'بستن فرم بدون ذخیره.'],
@@ -1174,6 +1358,7 @@
   /* ---------------- راه‌اندازی ---------------- */
   window.MYC_HELP = {
     open: open,
+    openPage: function () { try { open(); setTab('page'); } catch (e) { } },
     edit: openEditor,
     startInteractive: startInteractive,
     stopInteractive: stopInteractive,
@@ -1187,3 +1372,56 @@
   setInterval(sync, 900);
   window.addEventListener('resize', function () { place(); sync(); });
 })();
+
+/* =========================================================
+   دکمهٔ راهنما در همهٔ پنجره‌ها (حتی پنجره‌های تودرتو)
+   ========================================================= */
+(function () {
+  'use strict';
+
+  var SKIP = { helpCenterDlg: 1, helpMsgDlg: 1 };
+
+  function makeBtn(dlg) {
+    try {
+      if (!dlg || !dlg.id || SKIP[dlg.id]) return;
+      if (dlg.querySelector(':scope > .dlg-help-btn')) return;
+
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dlg-help-btn';
+      b.setAttribute('aria-label', 'راهنمای این پنجره');
+      b.title = 'راهنمای این پنجره';
+      b.innerHTML = '<span class="dhb-glyph">؟</span>';
+
+      var hasX = dlg.querySelector('.pr-x, .qa-x, .hp-x, #hpX, #prX');
+      if (hasX) b.classList.add('dlg-help-below');
+
+      b.addEventListener('click', function (ev) {
+        try { ev.preventDefault(); ev.stopPropagation(); } catch (e) { }
+        try {
+          if (window.MYC_HELP && MYC_HELP.openPage) MYC_HELP.openPage();
+          else if (window.MYC_HELP && MYC_HELP.open) MYC_HELP.open();
+        } catch (e) { }
+      });
+
+      dlg.appendChild(b);
+    } catch (e) { }
+  }
+
+  function scan() {
+    try {
+      var list = document.querySelectorAll('dialog[open]');
+      for (var i = 0; i < list.length; i++) makeBtn(list[i]);
+    } catch (e) { }
+  }
+
+  try {
+    var mo = new MutationObserver(function () { scan(); });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+  } catch (e) { }
+
+  document.addEventListener('DOMContentLoaded', scan);
+  setInterval(scan, 600);
+  setTimeout(scan, 300);
+})();
+

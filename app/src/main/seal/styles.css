@@ -11358,3 +11358,653 @@ dialog .row-btns > button{min-height:44px}
 .hijri-offset-row .seg{gap:4px}
 .hijri-offset-row .seg button{font-size:10.5px;padding:7px 10px;min-width:44px}
 :root[data-theme="dark"] .hijri-offset-row{background:#141a24;border-color:#2c3a52}
+
+
+/* =========================================================
+   پنل یادآوری‌ها — بازطراحی (منوی یادآوری‌های فعال)
+   ========================================================= */
+.qa-rem-list form{display:flex;flex-direction:column;gap:10px}
+
+.qr-new{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;
+  min-height:52px;
+  border:none;border-radius:16px;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;font-family:inherit;font-size:13.5px;font-weight:900;
+  box-shadow:0 10px 22px rgba(79,70,229,.28);
+  cursor:pointer;
+}
+.qr-new:active{transform:scale(.99)}
+.qr-new-plus{
+  width:22px;height:22px;border-radius:8px;
+  display:grid;place-items:center;
+  background:rgba(255,255,255,.22);
+  font-size:16px;font-weight:900;line-height:1;
+}
+
+.qr-menu-row{
+  display:flex;align-items:center;gap:11px;
+  width:100%;padding:13px 13px;
+  border-radius:18px;
+  border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+  background:
+    radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--brand) 12%, transparent) 0%, transparent 60%),
+    linear-gradient(160deg, var(--card) 0%, color-mix(in srgb, var(--brand) 4%, var(--card)) 100%);
+  box-shadow:0 8px 20px rgba(30,41,59,.07);
+  font-family:inherit;text-align:right;cursor:pointer;
+}
+.qr-menu-row:active{transform:scale(.995)}
+.qr-menu-ico{
+  flex:0 0 auto;width:42px;height:42px;border-radius:14px;
+  display:grid;place-items:center;font-size:19px;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--brand) 16%, var(--card)), color-mix(in srgb, var(--brand) 6%, var(--card)));
+  border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+}
+.qr-menu-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.qr-menu-tx b{font-size:13px;font-weight:900;color:var(--ink)}
+.qr-menu-tx i{font-style:normal;font-size:10px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qr-menu-count{
+  flex:0 0 auto;min-width:26px;height:26px;padding:0 8px;
+  border-radius:999px;display:grid;place-items:center;
+  background:color-mix(in srgb, var(--brand) 12%, var(--card));
+  border:1px solid color-mix(in srgb, var(--brand) 26%, var(--line));
+  color:var(--brand);font-size:11px;font-weight:900;
+}
+.qr-menu-go{flex:0 0 auto;font-size:17px;font-weight:900;color:var(--brand);opacity:.75}
+
+.qr-set-row{
+  display:flex;align-items:center;gap:9px;
+  width:100%;padding:10px 12px;
+  border-radius:14px;
+  border:1px dashed color-mix(in srgb, var(--brand) 26%, var(--line));
+  background:color-mix(in srgb, var(--brand) 5%, var(--card));
+  font-family:inherit;text-align:right;cursor:pointer;
+}
+.qr-set-ico{
+  flex:0 0 auto;width:30px;height:30px;border-radius:10px;
+  display:grid;place-items:center;font-size:15px;
+  background:color-mix(in srgb, var(--brand) 12%, var(--soft));
+  color:var(--brand);
+}
+.qr-set-tx{flex:1 1 auto;font-size:11px;font-weight:900;color:var(--brand)}
+
+/* ---------- فهرست زیبای یادآوری‌های فعال ---------- */
+.qa-active-list form{display:flex;flex-direction:column;gap:10px}
+.qal-head{display:flex;align-items:center;gap:10px;padding:2px 2px 4px}
+.qal-back{
+  flex:0 0 auto;width:36px;height:36px;border-radius:12px;
+  border:1px solid var(--line);background:var(--soft);color:var(--ink);
+  font-size:19px;font-weight:900;line-height:1;cursor:pointer;
+}
+.qal-ttx{flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.qal-ttx b{font-size:14px;font-weight:900;color:var(--ink)}
+.qal-ttx i{font-style:normal;font-size:10px;font-weight:800;color:var(--muted)}
+.qal-new{
+  flex:0 0 auto;width:36px;height:36px;border-radius:12px;border:none;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;font-size:20px;font-weight:900;line-height:1;cursor:pointer;
+  box-shadow:0 6px 14px rgba(79,70,229,.28);
+}
+.qal-list{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;padding:2px}
+.qal-row{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 11px;border-radius:16px;
+  border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--card),color-mix(in srgb, var(--brand) 3%, var(--card)));
+  box-shadow:0 6px 16px rgba(30,41,59,.06);
+  cursor:pointer;
+}
+.qal-row:active{transform:scale(.995)}
+.qal-ico{
+  flex:0 0 auto;width:40px;height:40px;border-radius:13px;
+  display:grid;place-items:center;font-size:19px;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--brand) 15%, var(--card)), color-mix(in srgb, var(--brand) 5%, var(--card)));
+  border:1px solid color-mix(in srgb, var(--brand) 16%, var(--line));
+}
+.qal-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.qal-tx b{font-size:12.5px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qal-tx i{font-style:normal;font-size:10px;font-weight:800;color:var(--muted)}
+.qal-pill{
+  flex:0 0 auto;padding:5px 9px;border-radius:999px;
+  font-size:9.5px;font-weight:900;
+  background:color-mix(in srgb, var(--brand) 9%, var(--card));
+  border:1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
+  color:var(--brand);
+}
+.qal-pill.today{background:#ecfdf5;border-color:#bbf7d0;color:#15803d}
+.qal-pill.late{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+.qal-go{flex:0 0 auto;font-size:16px;font-weight:900;color:var(--brand);opacity:.7}
+.qal-empty{padding:22px 12px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.qal-empty b{font-size:13px;font-weight:900;color:var(--ink)}
+.qal-empty span{font-size:11px;font-weight:800;color:var(--muted)}
+.qal-foot{padding-top:2px}
+.qal-close{
+  width:100%;min-height:46px;border-radius:14px;
+  border:1px solid var(--line);background:var(--soft);
+  color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;
+}
+
+/* ---------- ردیف «نمایش شکلک روی صفحه» در فرم یادآور ---------- */
+.rem-ico-row{
+  display:flex !important;
+  align-items:center !important;
+  gap:9px;
+  padding:11px 12px !important;
+  border-radius:14px !important;
+  border:1.4px solid var(--line) !important;
+  background:var(--soft) !important;
+  font-size:13px !important;
+  font-weight:900 !important;
+  line-height:1.7;
+}
+.rem-ico-row input{flex:0 0 auto;width:20px;height:20px}
+.rem-ico-tx{flex:1 1 auto}
+.rem-ico-prev{
+  flex:0 0 auto;width:38px;height:38px;border-radius:12px;
+  display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--brand) 15%, var(--card)), color-mix(in srgb, var(--brand) 5%, var(--card)));
+  border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+  box-shadow:0 6px 14px rgba(79,70,229,.14);
+}
+
+/* تم تیره */
+:root[data-theme="dark"] .qr-menu-row{background:linear-gradient(160deg,#141a24,#171f2d);border-color:#2c3a52}
+:root[data-theme="dark"] .qr-menu-tx b,
+:root[data-theme="dark"] .qal-ttx b,
+:root[data-theme="dark"] .qal-tx b,
+:root[data-theme="dark"] .qal-empty b{color:#e7edf6}
+:root[data-theme="dark"] .qr-menu-ico,
+:root[data-theme="dark"] .qal-ico,
+:root[data-theme="dark"] .rem-ico-prev{background:#20293a;border-color:#3a4a6b}
+:root[data-theme="dark"] .qr-set-row{background:#141a24;border-color:#3a4a6b}
+:root[data-theme="dark"] .qal-row{background:#141a24;border-color:#2c3a52}
+:root[data-theme="dark"] .qal-back{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .qal-close{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .rem-ico-row{background:#141a24 !important;border-color:#2c3a52 !important}
+
+
+/* ---------- فاصلهٔ کناری عناصر پنل یادآوری‌ها ---------- */
+.qa-dlg.qa-rem-list{
+  width:min(420px, calc(100vw - 24px)) !important;
+  margin:auto;
+}
+.qa-rem-list form > .qr-new,
+.qa-rem-list form > .qr-menu-row,
+.qa-rem-list form > .qr-set-row,
+.qa-rem-list form > .dact{
+  margin-inline:14px;
+}
+.qa-rem-list form > .qr-new{margin-top:12px;margin-bottom:2px}
+.qa-rem-list form > .qr-menu-row{margin-top:10px}
+.qa-rem-list form > .qr-set-row{margin-top:8px}
+.qa-rem-list form > .dact{margin-top:10px;margin-bottom:14px}
+.qa-rem-list form > .qr-new,
+.qa-rem-list form > .qr-menu-row,
+.qa-rem-list form > .qr-set-row{width:calc(100% - 28px)}
+.qa-rem-list form > .dact{padding:0}
+
+
+/* ---------- حلقهٔ تمرکز تمیز داخل پنجره‌ها ---------- */
+dialog button:focus,
+dialog input:focus,
+dialog select:focus,
+dialog textarea:focus{outline:none}
+dialog button:focus-visible{
+  outline:2px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  outline-offset:2px;
+}
+
+
+/* ---------- تمرکز فیلدها داخل پنجره‌ها: حلقهٔ برند به‌جای حلقهٔ سیاه ---------- */
+dialog input:focus,
+dialog textarea:focus,
+dialog select:focus{
+  outline:none !important;
+  border-color:var(--brand) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent) !important;
+}
+dialog input:focus-visible,
+dialog textarea:focus-visible,
+dialog select:focus-visible{outline:none !important}
+
+/* ---------- دکمهٔ راهنما در همهٔ پنجره‌ها ---------- */
+dialog{position:relative}
+.dlg-help-btn{
+  position:absolute;
+  top:8px;
+  inset-inline-end:8px;
+  inset-inline-start:auto;
+  z-index:50;
+  width:30px;height:30px;
+  display:grid;place-items:center;
+  padding:0;
+  border-radius:50%;
+  border:1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+  background:color-mix(in srgb, var(--brand) 10%, var(--card));
+  color:var(--brand);
+  font-family:inherit;
+  font-size:10px;
+  font-weight:900;
+  cursor:pointer;
+  box-shadow:0 6px 14px rgba(79,70,229,.16);
+}
+.dlg-help-btn:active{transform:scale(.96)}
+.dhb-glyph{
+  width:30px;height:30px;border-radius:50%;
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;font-size:14px;font-weight:900;
+}
+.dlg-help-btn.dlg-help-below{
+  top:46px;
+}
+:root[data-theme="dark"] .dlg-help-btn{
+  background:#20293a;border-color:#8b8cf8;color:#c7d2fe;
+}
+
+
+/* ---------- انتخاب صدای آلارم در فرم یادآور ---------- */
+.alarm-pick{
+  display:flex;flex-direction:column;gap:8px;
+  padding:11px 12px;
+  border-radius:16px;
+  border:1.4px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+  background:linear-gradient(160deg, color-mix(in srgb, var(--brand) 5%, var(--card)), var(--card));
+}
+.alarm-pick-head{display:flex;align-items:center;gap:8px}
+.alarm-pick-ico{
+  width:32px;height:32px;border-radius:11px;
+  display:grid;place-items:center;font-size:16px;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--brand) 16%, var(--card)), color-mix(in srgb, var(--brand) 5%, var(--card)));
+  border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+}
+.alarm-pick-tt{flex:1 1 auto;font-size:12.5px;font-weight:900;color:var(--ink)}
+.alarm-prev{
+  flex:0 0 auto;
+  padding:7px 12px;border-radius:999px;
+  border:1px solid color-mix(in srgb, var(--brand) 34%, var(--line));
+  background:color-mix(in srgb, var(--brand) 10%, var(--card));
+  color:var(--brand);font-family:inherit;font-size:10.5px;font-weight:900;
+  cursor:pointer;
+}
+.alarm-prev:active{transform:scale(.97)}
+.alarm-pick select{width:100%}
+.alarm-pick-hint{font-size:10px;font-weight:800;color:var(--muted);line-height:1.8}
+.alarm-pick-hint.warn{color:#b45309;cursor:pointer;text-decoration:underline}
+:root[data-theme="dark"] .alarm-pick{background:#141a24;border-color:#2c3a52}
+:root[data-theme="dark"] .alarm-pick-tt{color:#e7edf6}
+:root[data-theme="dark"] .alarm-prev{background:#20293a;border-color:#8b8cf8;color:#c7d2fe}
+
+
+/* =========================================================
+   بیدار باش — صفحه، کارت‌ها و ویرایشگر
+   ========================================================= */
+.alarm-home-card{
+  display:flex;align-items:center;gap:10px;
+  width:100%;
+  margin:10px 0 2px;
+  padding:12px 13px;
+  border-radius:18px;
+  border:1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
+  background:
+    radial-gradient(120% 130% at 100% 0%, color-mix(in srgb, var(--brand) 14%, transparent) 0%, transparent 62%),
+    linear-gradient(160deg, var(--card), color-mix(in srgb, var(--brand) 4%, var(--card)));
+  box-shadow:0 10px 24px rgba(30,41,59,.08);
+  font-family:inherit;text-align:right;cursor:pointer;
+}
+.alarm-home-card:active{transform:scale(.995)}
+.ahc-ico{
+  flex:0 0 auto;width:42px;height:42px;border-radius:14px;
+  display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--brand) 16%, var(--card)), color-mix(in srgb, var(--brand) 5%, var(--card)));
+  border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+}
+.ahc-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ahc-tx b{font-size:12.5px;font-weight:900;color:var(--ink)}
+.ahc-tx i{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted)}
+.ahc-go{flex:0 0 auto;font-size:17px;font-weight:900;color:var(--brand);opacity:.75}
+
+.alarm-page-dlg{
+  width:min(460px, calc(100vw - 16px));
+  max-height:calc(100vh - 16px);
+  border:0;border-radius:26px;padding:0;
+  background:var(--card);color:var(--ink);
+  box-shadow:0 30px 70px rgba(8,10,20,.45);
+  overflow:hidden;direction:rtl;font-family:inherit;
+}
+.alarm-page-dlg::backdrop{background:rgba(8,10,16,.62);backdrop-filter:blur(6px)}
+.ap-wrap{display:flex;flex-direction:column;max-height:calc(100vh - 16px)}
+
+.ap-top{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 14px 10px;
+  background:linear-gradient(135deg, color-mix(in srgb, var(--brand) 12%, var(--card)), var(--card));
+  border-bottom:1px solid var(--line);
+}
+.ap-close,.ap-help{
+  flex:0 0 auto;width:34px;height:34px;border-radius:12px;
+  border:1px solid var(--line);background:var(--soft);color:var(--ink);
+  font-size:16px;font-weight:900;cursor:pointer;
+}
+.ap-help{color:var(--brand);border-color:color-mix(in srgb, var(--brand) 26%, var(--line))}
+.ap-title{flex:1 1 auto;display:flex;flex-direction:column;gap:2px;text-align:center}
+.ap-title b{font-size:16px;font-weight:900}
+.ap-title i{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted)}
+
+.ap-hero{
+  margin:12px 14px 6px;
+  padding:18px 16px 16px;
+  border-radius:22px;
+  background:
+    radial-gradient(120% 120% at 80% -10%, color-mix(in srgb, var(--brand) 26%, transparent) 0%, transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--brand) 12%, var(--card)), var(--card));
+  border:1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.ap-hero-big{font-size:44px;font-weight:900;letter-spacing:1px;color:var(--ink);line-height:1.1}
+.ap-hero-lb{font-size:13px;font-weight:900;color:var(--ink);margin-top:4px}
+.ap-hero-cd{
+  display:inline-block;margin-top:8px;padding:6px 12px;border-radius:999px;
+  background:color-mix(in srgb, var(--brand) 14%, var(--card));
+  border:1px solid color-mix(in srgb, var(--brand) 26%, var(--line));
+  color:var(--brand);font-size:11.5px;font-weight:900;
+}
+.ap-hero-meta{margin-top:8px;font-size:10.5px;font-weight:800;color:var(--muted)}
+.ap-hero-empty{padding:10px 6px;display:flex;flex-direction:column;gap:5px}
+.ap-hero-empty b{font-size:14px;font-weight:900}
+.ap-hero-empty span{font-size:11px;font-weight:800;color:var(--muted)}
+
+.ap-list{flex:1 1 auto;overflow-y:auto;padding:6px 14px 4px;display:flex;flex-direction:column;gap:9px}
+.ap-card{
+  display:flex;align-items:center;gap:9px;
+  padding:10px;border-radius:18px;
+  border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--card),color-mix(in srgb, var(--brand) 3%, var(--card)));
+  box-shadow:0 8px 18px rgba(30,41,59,.06);
+}
+.ap-card.off{opacity:.62}
+.ap-ico{
+  flex:0 0 auto;width:44px;height:44px;border-radius:14px;
+  display:grid;place-items:center;font-size:21px;cursor:pointer;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--brand) 15%, var(--card)), color-mix(in srgb, var(--brand) 5%, var(--card)));
+  border:1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
+}
+.ap-mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;background:none;border:0;text-align:right;cursor:pointer;font-family:inherit}
+.ap-time{font-size:22px;font-weight:900;color:var(--ink);letter-spacing:.5px}
+.ap-sub{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-cd{font-size:10px;font-weight:900;color:var(--brand)}
+.ap-switch{
+  flex:0 0 auto;width:48px;height:28px;border-radius:999px;border:0;cursor:pointer;
+  background:var(--line);position:relative;transition:background .18s ease;
+}
+.ap-switch.on{background:linear-gradient(135deg,var(--brand),var(--brand2))}
+.ap-knob{
+  position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .18s ease;
+}
+.ap-switch.on .ap-knob{transform:translateX(-20px)}
+
+.ap-foot{padding:10px 14px 14px;border-top:1px solid var(--line);background:var(--card)}
+.ap-add{
+  width:100%;min-height:48px;border:0;border-radius:16px;cursor:pointer;
+  background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;
+  font-family:inherit;font-size:13px;font-weight:900;
+  box-shadow:0 10px 22px rgba(79,70,229,.28);
+}
+
+/* ---------- ویرایشگر ---------- */
+.alarm-edit-dlg{
+  width:min(420px, calc(100vw - 20px));
+  max-height:calc(100vh - 20px);
+  border:0;border-radius:24px;padding:0;overflow:hidden;
+  background:var(--card);color:var(--ink);
+  box-shadow:0 30px 70px rgba(8,10,20,.45);
+  direction:rtl;font-family:inherit;
+}
+.alarm-edit-dlg::backdrop{background:rgba(8,10,16,.62);backdrop-filter:blur(6px)}
+.alarm-edit-dlg form{padding:16px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 20px);overflow-y:auto}
+.alarm-edit-dlg h2{font-size:15px;font-weight:900;text-align:center}
+.ae-time{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 6px}
+.ae-time select{width:92px;text-align:center;font-size:24px;font-weight:900;padding:8px}
+.ae-colon{font-size:26px;font-weight:900;color:var(--brand)}
+.ae-sec{display:flex;flex-direction:column;gap:6px}
+.ae-sec-t{font-size:11px;font-weight:900;color:var(--muted)}
+.ae-days{display:flex;flex-wrap:wrap;gap:5px}
+.ae-day{
+  padding:7px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--line);background:var(--soft);
+  color:var(--muted);font-family:inherit;font-size:10.5px;font-weight:900;
+}
+.ae-day.on{background:color-mix(in srgb, var(--brand) 14%, var(--card));border-color:color-mix(in srgb, var(--brand) 34%, var(--line));color:var(--brand)}
+.ae-repeat{display:flex;gap:6px;margin-top:2px}
+.ae-chip{
+  flex:1;padding:8px 6px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--line);background:var(--soft);color:var(--ink);
+  font-family:inherit;font-size:10.5px;font-weight:900;
+}
+.ae-chip.on{background:linear-gradient(135deg,var(--brand),var(--brand2));border-color:transparent;color:#fff}
+.ae-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 11px;border-radius:14px;border:1px solid var(--line);background:var(--soft);
+  font-size:11.5px;font-weight:900;
+}
+.ae-row select{width:auto;min-width:120px;font-size:11px;padding:6px 8px}
+.ae-ico{
+  width:42px;height:42px;border-radius:13px;font-size:20px;cursor:pointer;
+  border:1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
+  background:color-mix(in srgb, var(--brand) 9%, var(--card));
+}
+.ae-toggle{
+  padding:7px 14px;border-radius:999px;cursor:pointer;font-family:inherit;
+  font-size:10.5px;font-weight:900;border:1px solid var(--line);background:var(--card);color:var(--muted);
+}
+.ae-toggle.on{background:color-mix(in srgb, var(--brand) 12%, var(--card));border-color:color-mix(in srgb, var(--brand) 32%, var(--line));color:var(--brand)}
+
+.ap-icons{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:4px 0 10px}
+.ap-icon-opt{
+  aspect-ratio:1;border-radius:14px;font-size:22px;cursor:pointer;
+  border:1px solid var(--line);background:var(--soft);
+}
+.ap-icon-opt.on{border-color:var(--brand);background:color-mix(in srgb, var(--brand) 12%, var(--card))}
+
+:root[data-theme="dark"] .alarm-home-card{background:linear-gradient(160deg,#141a24,#171f2d);border-color:#2c3a52}
+:root[data-theme="dark"] .ahc-tx b{color:#e7edf6}
+:root[data-theme="dark"] .ap-hero{background:linear-gradient(160deg,#182134,#141a24);border-color:#2c3a52}
+:root[data-theme="dark"] .ap-hero-big{color:#f1f5f9}
+:root[data-theme="dark"] .ap-card{background:#141a24;border-color:#2c3a52}
+:root[data-theme="dark"] .ap-time{color:#e7edf6}
+:root[data-theme="dark"] .ap-switch{background:#2c3a52}
+:root[data-theme="dark"] .ae-row,
+:root[data-theme="dark"] .ae-day,
+:root[data-theme="dark"] .ae-chip,
+:root[data-theme="dark"] .ae-toggle,
+:root[data-theme="dark"] .ap-icon-opt{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .alarm-page-dlg,
+:root[data-theme="dark"] .alarm-edit-dlg{background:#101720;color:#e7edf6}
+:root[data-theme="dark"] .ap-foot{background:#101720;border-color:#22304a}
+
+
+/* در صفحهٔ بیدار باش، دکمهٔ راهنمای اختصاصی داریم */
+.alarm-page-dlg .dlg-help-btn{display:none !important}
+
+
+/* ---------- دکمهٔ بازگشت (مثلث) در همهٔ پنجره‌ها ---------- */
+.dlg-back-btn{
+  position:absolute;
+  top:8px;
+  inset-inline-start:8px;
+  inset-inline-end:auto;
+  z-index:51;
+  width:30px;height:30px;
+  display:grid;place-items:center;
+  padding:0;
+  border-radius:50%;
+  border:1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+  background:color-mix(in srgb, var(--brand) 8%, var(--card));
+  color:var(--brand);
+  cursor:pointer;
+  box-shadow:0 6px 14px rgba(79,70,229,.14);
+}
+.dlg-back-btn:active{transform:scale(.95)}
+.dbb-glyph{
+  font-size:19px;font-weight:900;line-height:1;
+  transform:translateY(-1px);
+}
+/* اگر پنجره دکمهٔ بستن چپ دارد، بازگشت پایین‌تر می‌رود */
+.dlg-back-btn.below{top:46px}
+:root[data-theme="dark"] .dlg-back-btn{background:#20293a;border-color:#8b8cf8;color:#c7d2fe}
+
+
+/* پنجره‌هایی که دکمهٔ بستن/بازگشت اختصاصی دارند */
+.alarm-page-dlg .dlg-back-btn,
+#helpCenterDlg .dlg-back-btn{display:none !important}
+
+
+/* =========================================================
+   بازطراحی یادآوری‌ها — تکمیل استایل‌ها
+   ========================================================= */
+/* کنترل تنظیمات شکلک: بزرگ و گویا */
+.qa-rem-list .qr-set-row{
+  min-height:56px !important;
+  padding:12px 14px !important;
+  border-style:solid !important;
+  border-color:color-mix(in srgb, var(--brand) 26%, var(--line)) !important;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--brand) 8%, var(--card)), var(--card)) !important;
+}
+.qa-rem-list .qr-set-ico{
+  width:38px !important;height:38px !important;border-radius:12px !important;
+  font-size:18px !important;
+  background:linear-gradient(135deg,var(--brand),var(--brand2)) !important;
+  color:#fff !important;
+  box-shadow:0 6px 14px rgba(79,70,229,.25);
+}
+.qa-rem-list .qr-set-tx{display:flex;flex-direction:column;gap:2px;text-align:right}
+.qa-rem-list .qr-set-tx b{font-size:12.5px;font-weight:900;color:var(--ink)}
+.qa-rem-list .qr-set-tx i{font-style:normal;font-size:10px;font-weight:800;color:var(--muted)}
+
+/* دکمهٔ «نمایش بیشتر» در فهرست فعال */
+.qal-more{
+  width:100%;min-height:44px;margin-top:2px;
+  border-radius:14px;cursor:pointer;
+  border:1px dashed color-mix(in srgb, var(--brand) 30%, var(--line));
+  background:color-mix(in srgb, var(--brand) 6%, var(--card));
+  color:var(--brand);font-family:inherit;font-size:11.5px;font-weight:900;
+}
+
+/* نمونهٔ شمارنده کنار شکلک در فرم */
+.rem-ico-demo{
+  flex:0 0 auto;min-width:46px;height:38px;padding:0 8px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:12px;
+  background:linear-gradient(145deg,#fff7e0,#ffe9b8);
+  border:1px solid #f3d27a;
+  box-shadow:0 6px 14px rgba(180,140,20,.16);
+}
+.rem-ico-demo b{font-size:13px;font-weight:900;color:#8a5b00;line-height:1}
+.rem-ico-demo i{font-style:normal;font-size:8px;font-weight:800;color:#a97a12;line-height:1.4}
+
+/* اندازهٔ قلم عبارت = نیم واحد بیشتر از قبل (13 → 13.5) */
+.rem-ico-row{font-size:13.5px !important}
+
+/* تکرار در فرم یادآور */
+.rem-repeat-sec .ae-repeat{display:flex;gap:6px;flex-wrap:wrap}
+.rem-repeat-sec .ae-chip{flex:1 1 auto;min-width:64px;min-height:38px}
+
+/* در تم تیره */
+:root[data-theme="dark"] .rem-ico-demo{background:#2a2416;border-color:#5c4a1e}
+:root[data-theme="dark"] .rem-ico-demo b{color:#ffd27a}
+:root[data-theme="dark"] .rem-ico-demo i{color:#d9b671}
+:root[data-theme="dark"] .qa-rem-list .qr-set-tx b{color:#e7edf6}
+
+/* انتخابگر شکلک یادآور */
+.rem-icon-sec{display:flex;flex-direction:column;gap:7px}
+.rem-icon-sec-t{font-size:11px;font-weight:900;color:var(--muted)}
+.rem-icon-pick{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.rem-ico-btn{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-size:18px;cursor:pointer}
+.rem-ico-btn.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card));box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 18%,transparent)}
+.qal-empty-add{margin-top:10px;padding:10px 14px;border-radius:12px;border:0;cursor:pointer;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-family:inherit;font-size:12px;font-weight:900}
+:root[data-theme=dark] .rem-ico-btn{background:#1a2230;border-color:#2c3a52}
+
+
+/* پنل یادآوری‌ها کنترل‌های بستن/بازگشت اختصاصی دارد */
+.qa-rem-list .dlg-back-btn,
+.qa-rem-list .dlg-help-btn,
+.qa-active-list .dlg-back-btn{display:none !important}
+
+\n.sr-empty-note{padding:14px 12px;margin:8px 0;text-align:center;font-size:11.5px;font-weight:800;color:var(--muted);border:1px dashed var(--line);border-radius:14px;background:var(--soft)}\n
+
+/* ---------- صفحهٔ گزارش: هیچ عنصر شناوری روی نمودار/دکمه‌ها نیفتد ---------- */
+body.tab-report .myc-tag{display:none !important}
+body.tab-report #qaFab{display:none !important}
+body.tab-report #fab{display:none !important}
+body.tab-report #view .sr-card{padding-bottom:18px}
+body.tab-report #helpFab{bottom:156px !important}
+
+
+/* ---------- نمودار دونات ---------- */
+.donut-bg{fill:none;stroke:rgba(15,23,42,.10);stroke-width:12}
+.donut-arc{fill:none;stroke-width:12;stroke-linecap:butt}
+:root[data-theme="dark"] .donut-bg{stroke:rgba(255,255,255,.14)}
+
+/* صفحهٔ گزارش: راهنما داخل نوار عنوان می‌آید، نه شناور */
+body.tab-report #helpFab{display:none !important}
+.sr-help-btn{
+  margin-inline-start:8px;
+  width:34px;height:34px;border-radius:50%;
+  border:1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+  background:color-mix(in srgb, var(--brand) 10%, var(--card));
+  color:var(--brand);font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;
+}
+
+
+/* در گزارش، دکمهٔ بازگشت داخل نوار عنوان است */
+body.tab-report #globalBack{display:none !important}
+.sr-back-btn{
+  width:34px;height:34px;border-radius:50%;
+  border:1px solid var(--line);background:var(--soft);color:var(--ink);
+  font-family:inherit;font-size:16px;font-weight:900;cursor:pointer;
+  margin-inline-end:6px;
+}
+
+
+/* فضای امن انتهای گزارش برای نوار پایین */
+body.tab-report #view{padding-bottom:92px}
+
+/* فاصلهٔ کارت وام از دکمهٔ + شناور */
+#view .loan-card{margin-inline-end:64px}
+
+
+/* ---------- تب تعهدات/اقساط: عناصر شناور مزاحم مخفی شوند ---------- */
+body.tab-obl #qaFab{display:none !important}
+body.tab-obl #helpFab{display:none !important}
+body.tab-obl #globalBack{display:none !important}
+body.tab-obl #view{padding-bottom:86px}
+body:not(.tab-home) #qaFab{display:none !important}
+
+
+/* ---------- بخش پرداخت‌های طلب/بدهی ---------- */
+.acc-pay-sec{
+  display:flex;flex-direction:column;gap:8px;
+  padding:11px 12px;border-radius:15px;
+  border:1px solid var(--line);background:var(--soft);
+}
+.acc-pay-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:900;color:var(--ink)}
+.acc-pay-head b{color:var(--brand);font-size:12px}
+.acc-pay-list{display:flex;flex-direction:column;gap:6px;max-height:130px;overflow-y:auto}
+.acc-pay-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.acc-pay-amt{font-weight:900;font-size:11.5px;color:var(--ink)}
+.acc-pay-date{flex:1 1 auto;font-size:10px;font-weight:800;color:var(--muted)}
+.acc-pay-del{
+  width:24px;height:24px;border-radius:50%;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;
+  font-size:11px;font-weight:900;cursor:pointer;
+}
+.acc-pay-add{display:flex;gap:6px}
+.acc-pay-add input{flex:1 1 auto}
+.acc-pay-empty{font-size:10.5px;font-weight:800;color:var(--muted);text-align:center;padding:6px}
+.acc-paid-sub{display:block;font-size:9px;font-weight:800;color:var(--muted);margin-top:2px}
+:root[data-theme="dark"] .acc-pay-row{background:#141a24;border-color:#2c3a52}
+:root[data-theme="dark"] .acc-pay-del{background:#2a1416;border-color:#5c2a2a;color:#fca5a5}
+
+.stats-cap{font-size:9.5px;font-weight:800;color:var(--muted);text-align:center;margin:-2px 0 8px}

@@ -376,6 +376,10 @@
     return list;
   }
 
+  function activeRows() {
+    return remListRows().filter(function (r) { return r.enabled !== false; });
+  }
+
   function openRemListDialog() {
     try {
       var dlg = document.getElementById('qaRemListDlg');
@@ -391,11 +395,18 @@
           '  <div class="qr-title">یادآوری‌ها</div>' +
           '  <div class="qr-sub" id="qrSub"></div>' +
           '</div>' +
-          '<div class="qr-actions">' +
-          '  <button type="button" class="qr-new" id="qrNew">+ یادآوری جدید</button>' +
-          '  <button type="button" class="qr-gear" id="qrGear" aria-label="تنظیمات دکمه">⚙</button>' +
-          '</div>' +
-          '<div class="qr-list" id="qrList"></div>' +
+          '<button type="button" class="qr-new" id="qrNew"><span class="qr-new-plus">+</span><span>یادآوری جدید</span></button>' +
+          '<button type="button" class="qr-menu-row" id="qrActive">' +
+          '  <span class="qr-menu-ico">🔔</span>' +
+          '  <span class="qr-menu-tx"><b>یادآوری‌های فعال</b><i id="qrActiveSub">—</i></span>' +
+          '  <span class="qr-menu-count" id="qrActiveCount">۰</span>' +
+          '  <span class="qr-menu-go">‹</span>' +
+          '</button>' +
+          '<button type="button" class="qr-set-row" id="qrGear">' +
+          '  <span class="qr-set-ico">⚙</span>' +
+          '  <span class="qr-set-tx"><b>شکلک روی صفحه</b><i>اندازه، جای نمایش و شمارنده</i></span>' +
+          '  <span class="qr-menu-go">‹</span>' +
+          '</button>' +
           '<div class="dact"><button type="button" class="primary" id="qrClose">بستن</button></div>' +
           '</form>';
 
@@ -409,6 +420,11 @@
           setTimeout(openMenu, 140);
         };
 
+        dlg.querySelector('#qrActive').onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          setTimeout(openActiveList, 120);
+        };
+
         dlg.querySelector('#qrNew').onclick = function () {
           try { dlg.close(); } catch (e) { }
           setTimeout(function () {
@@ -419,96 +435,211 @@
         };
       }
 
-      var list = dlg.querySelector('#qrList');
-      list.textContent = '';
-
-      var rows = remListRows();
+      var rows = activeRows();
       var sub = dlg.querySelector('#qrSub');
-      if (sub) sub.textContent = rows.length ? fa(rows.length) + ' یادآور' : 'هنوز یادآوری نداری';
+      if (sub) sub.textContent = rows.length ? fa(rows.length) + ' یادآور ثبت شده' : 'هنوز یادآوری نداری';
 
-      if (!rows.length) {
-        var empty = document.createElement('div');
-        empty.className = 'qr-empty';
-        empty.innerHTML = '<b>یادآوری‌ای ثبت نشده</b><span>با دکمهٔ «+ یادآوری جدید» یکی بساز</span>';
-        list.appendChild(empty);
+      var cnt = dlg.querySelector('#qrActiveCount');
+      if (cnt) cnt.textContent = fa(rows.length);
+
+      /* اگر پنل باز بماند و یادآوری اضافه/حذف شود، شمارنده هم‌زمان به‌روز شود */
+      try {
+        if (!dlg.__countTimer) {
+          dlg.__countTimer = setInterval(function () {
+            try {
+              if (!dlg.open) return;
+              var n2 = activeRows().length;
+              if (cnt && cnt.textContent !== fa(n2)) cnt.textContent = fa(n2);
+            } catch (e) { }
+          }, 900);
+        }
+      } catch (e) { }
+
+      var asub = dlg.querySelector('#qrActiveSub');
+      if (asub) {
+        if (!rows.length) asub.textContent = 'هنوز یادآوری نداری';
+        else {
+          var nx = rows.slice().sort(function (a, b) {
+            try { return window.jdnOf(a) - window.jdnOf(b); } catch (e) { return 0; }
+          })[0];
+          asub.textContent = 'نزدیک‌ترین: ' + ((nx && nx.title) ? nx.title : 'یادآور') + (nx && window.dateLabel ? ' · ' + window.dateLabel(nx) : '');
+        }
       }
 
-      rows.forEach(function (r) {
-        var row = document.createElement('div');
-        row.className = 'qr-row';
+      if (!dlg.open) dlg.showModal();
+    } catch (e) { }
+  }
 
-        var main = document.createElement('button');
-        main.type = 'button';
-        main.className = 'qr-main';
+  /* ---------------- فهرست زیبای یادآوری‌های فعال ---------------- */
+  function openActiveList() {
+    try {
+      var dlg = document.getElementById('qaActiveDlg');
 
-        var t = document.createElement('div');
-        t.className = 'qr-t';
-        t.textContent = r.title || 'یادآور';
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'qaActiveDlg';
+        dlg.className = 'qa-dlg qa-active-list';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '<div class="qal-head">' +
+          '  <button type="button" class="qal-back" id="qalBack" aria-label="بازگشت">‹</button>' +
+          '  <div class="qal-ttx"><b>یادآوری‌های فعال</b><i id="qalSub"></i></div>' +
+          '  <button type="button" class="qal-new" id="qalNew" aria-label="یادآوری جدید">+</button>' +
+          '</div>' +
+          '<div class="qal-list" id="qalList"></div>' +
+          '<div class="qal-foot"><button type="button" class="qal-close" id="qalClose">بستن</button></div>' +
+          '</form>';
 
-        var meta = document.createElement('div');
-        meta.className = 'qr-meta';
-        try {
-          meta.textContent = (window.dateLabel ? window.dateLabel(r) : '') +
-            (r.hour != null ? ' · ' + fa(String(r.hour).padStart(2, '0')) + ':' + fa(String(r.minute == null ? 0 : r.minute).padStart(2, '0')) : '');
-        } catch (e) { meta.textContent = ''; }
+        document.body.appendChild(dlg);
 
-        main.appendChild(t);
-        main.appendChild(meta);
+        dlg.querySelector('#qalBack').onclick = function () {
+          try { dlg.close(); } catch (e) { }
+          /* مبدأ این صفحه، پنل یادآوری‌هاست */
+          setTimeout(function () {
+            try { openRemListDialog(); } catch (e) { }
+          }, 120);
+        };
 
-        main.onclick = function () {
+        dlg.querySelector('#qalClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+
+        dlg.querySelector('#qalNew').onclick = function () {
           try { dlg.close(); } catch (e) { }
           setTimeout(function () {
-            try { if (typeof window.openRem === 'function') window.openRem(r); } catch (e) { }
-          }, 150);
+            try { if (typeof window.openRem === 'function') window.openRem(null); } catch (e) { }
+          }, 140);
         };
+      }
 
-        var del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'qr-del';
-        del.setAttribute('aria-label', 'حذف یادآور');
-        del.textContent = '🗑';
+      var list = dlg.querySelector('#qalList');
+      list.textContent = '';
 
-        del.onclick = function (ev) {
-          try { ev.stopPropagation(); } catch (e) { }
+      var rows = activeRows();
+      var subEl = dlg.querySelector('#qalSub');
+      if (subEl) subEl.textContent = rows.length ? fa(rows.length) + ' یادآور' : 'خالی';
 
-          var doDelete = function () {
-            try {
-              var i = S.d.reminders.findIndex(function (x) { return x.id === r.id; });
-              if (i >= 0) S.d.reminders.splice(i, 1);
+      if (!rows.length) {
+        var e = document.createElement('div');
+        e.className = 'qal-empty';
+        e.innerHTML = '<b>یادآوری‌ای نداری</b><span>با دکمهٔ + یکی بساز</span>';
+        list.appendChild(e);
+      }
 
-              try {
-                var tg = (S.d.settings && S.d.settings.tags) || null;
-                if (tg) {
-                  ['positions', 'hidden', 'colors', 'shapes', 'textModes', 'customTexts', 'sizes'].forEach(function (k) {
-                    try { if (tg[k]) delete tg[k][r.id]; } catch (e) { }
-                  });
-                }
-              } catch (e) { }
+      var today = 0;
+      try { today = (window.effToday ? effToday() : window.todayJdn()); } catch (e) { today = 0; }
 
-              save();
-              try { scheduleNotifications(); } catch (e) { }
-              try { render(); } catch (e) { }
-              try { renderCal(); } catch (e) { }
-              try { renderDayRem(); } catch (e) { }
+      var REPEAT_T = { once: '', daily: 'هر روز', weekly: 'هر هفته', monthly: 'هر ماه' };
 
-              openRemListDialog();
-              try { if (window.toast) toast('یادآور حذف شد'); } catch (e) { }
-            } catch (e) { }
+      function nextJdnOf(r) {
+        try {
+          if (typeof window.MYC_REM_NEXT === 'function') return MYC_REM_NEXT(r);
+          return window.jdnOf(r);
+        } catch (e) { return 0; }
+      }
+
+      function remCountdown(r) {
+        try {
+          var jd = nextJdnOf(r);
+          var dd = jd - today;
+          if (dd < 0) return { t: 'گذشته', cls: 'late' };
+          if (dd === 0) return { t: 'امروز', cls: 'today' };
+          if (dd === 1) return { t: 'فردا', cls: '' };
+          if (dd <= 30) return { t: fa(dd) + ' روز مانده', cls: '' };
+          return { t: fa(Math.round(dd / 30)) + ' ماه مانده', cls: '' };
+        } catch (e) { return { t: '', cls: '' }; }
+      }
+
+      var PAGE = 40;
+      var shown = Math.min(rows.length, PAGE);
+
+      function paintRows() {
+        list.textContent = '';
+
+        if (!rows.length) {
+          var e0 = document.createElement('div');
+          e0.className = 'qal-empty';
+          e0.innerHTML = '<b>یادآوری‌ای نداری</b><span>با دکمهٔ پایین یک یادآور بساز</span>';
+
+          var add0 = document.createElement('button');
+          add0.type = 'button';
+          add0.className = 'qal-empty-add';
+          add0.textContent = '+ یادآور جدید';
+          add0.onclick = function () {
+            try { dlg.close(); } catch (e) { }
+            setTimeout(function () {
+              try { if (typeof window.openRem === 'function') window.openRem(null); } catch (e) { }
+            }, 140);
+          };
+          e0.appendChild(add0);
+
+          list.appendChild(e0);
+          return;
+        }
+
+        rows.slice(0, shown).forEach(function (r) {
+          var row = document.createElement('div');
+          row.className = 'qal-row';
+
+          var ico = document.createElement('span');
+          ico.className = 'qal-ico';
+          ico.textContent = r.icon || '🔔';
+
+          var tx = document.createElement('span');
+          tx.className = 'qal-tx';
+
+          var b = document.createElement('b');
+          b.textContent = r.title || 'یادآور';
+          tx.appendChild(b);
+
+          var meta = document.createElement('i');
+          var parts = [];
+          try { if (window.dateLabel) parts.push(window.dateLabel(r)); } catch (e) { }
+          if (r.hour != null) {
+            parts.push(fa(String(r.hour).padStart(2, '0')) + ':' + fa(String(r.minute == null ? 0 : r.minute).padStart(2, '0')));
+          }
+          if (r.repeat && REPEAT_T[r.repeat]) parts.push(REPEAT_T[r.repeat]);
+          meta.textContent = parts.join(' · ');
+          tx.appendChild(meta);
+
+          var pill = document.createElement('span');
+          pill.className = 'qal-pill';
+          var cd = remCountdown(r);
+          pill.textContent = cd.t;
+          if (cd.cls) pill.classList.add(cd.cls);
+
+          if (r.repeat && r.repeat !== 'once') {
+            pill.textContent = 'تکرار · ' + pill.textContent;
+          }
+
+          var go = document.createElement('span');
+          go.className = 'qal-go';
+          go.textContent = '‹';
+
+          row.append(ico, tx, pill, go);
+
+          row.onclick = function () {
+            try { dlg.close(); } catch (e) { }
+            setTimeout(function () {
+              try { if (typeof window.openRem === 'function') window.openRem(r); } catch (e) { }
+            }, 140);
           };
 
-          try {
-            if (typeof mycConfirm === 'function') {
-              mycConfirm('این یادآور حذف شود؟', doDelete, null, { danger: true, title: 'حذف یادآور', icon: '🗑', yes: 'حذف کن' });
-            } else {
-              doDelete();
-            }
-          } catch (e) { }
-        };
+          list.appendChild(row);
+        });
 
-        row.appendChild(main);
-        row.appendChild(del);
-        list.appendChild(row);
-      });
+        if (rows.length > shown) {
+          var more = document.createElement('button');
+          more.type = 'button';
+          more.className = 'qal-more';
+          more.textContent = 'نمایش ' + fa(Math.min(PAGE, rows.length - shown)) + ' یادآور بیشتر';
+          more.onclick = function () {
+            shown = Math.min(rows.length, shown + PAGE);
+            paintRows();
+          };
+          list.appendChild(more);
+        }
+      }
+
+      paintRows();
 
       if (!dlg.open) dlg.showModal();
     } catch (e) { }
@@ -787,7 +918,9 @@
     refresh: sync,
     menu: openMenu,
     edit: openEditor,
-    config: cfg
+    config: cfg,
+    openList: openRemListDialog,
+    openActive: openActiveList
   };
 
   build();

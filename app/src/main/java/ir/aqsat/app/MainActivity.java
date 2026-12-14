@@ -44,6 +44,13 @@ public class MainActivity extends Activity {
 
     private static final int REQ_PICK_FILE = 1001;
     private static final int REQ_NOTIF = 1002;
+    private static final int REQ_RINGTONE = 1010;
+
+    private android.media.MediaPlayer wakePlayer = null;
+
+    /* پخش صدای آلارم (پیش‌نمایش و آلارم داخل برنامه) */
+    private android.media.MediaPlayer alarmPlayer = null;
+    private android.media.Ringtone alarmRingtone = null;
     private static final int REQ_QR = 1003;
     private static final int REQ_PHOTO = 1004;
     private Uri photoUri = null;
@@ -383,6 +390,201 @@ public class MainActivity extends Activity {
             try { sp.edit().putBoolean("done_v1", true).apply(); } catch (Throwable t2) { }
         }
     }
+    /** شناسهٔ منبع صدا برای کلید صدا */
+    private int alarmRes(String key) {
+        if (key == null) return 0;
+        switch (key) {
+            case "a1": return R.raw.alarm_1;
+            case "a2": return R.raw.alarm_2;
+            case "a3": return R.raw.alarm_3;
+            case "a4": return R.raw.alarm_4;
+            case "a5": return R.raw.alarm_5;
+            case "a6": return R.raw.alarm_6;
+            case "a7": return R.raw.alarm_7;
+            case "a8": return R.raw.alarm_8;
+            default: return 0;
+        }
+    }
+
+    /** پخش صدای آلارم انتخاب‌شده */
+    private void playAlarmSound(final String key) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    stopAlarmSound();
+
+                    if ("system".equals(key)) {
+                        android.net.Uri u = android.provider.Settings.System.DEFAULT_NOTIFICATION_URI;
+                        alarmRingtone = android.media.RingtoneManager.getRingtone(MainActivity.this, u);
+                        if (alarmRingtone != null) {
+                            if (Build.VERSION.SDK_INT >= 21) {
+                                alarmRingtone.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                        .build());
+                            }
+                            alarmRingtone.play();
+                        }
+                        return;
+                    }
+
+                    int res = alarmRes(key);
+                    if (res <= 0) return;
+
+                    android.media.MediaPlayer mp = android.media.MediaPlayer.create(MainActivity.this, res);
+                    if (mp == null) return;
+
+                    if (Build.VERSION.SDK_INT >= 21) {
+                        mp.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build());
+                    }
+
+                    mp.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
+                        public void onCompletion(android.media.MediaPlayer m) {
+                            try { m.release(); } catch (Throwable t) { }
+                        }
+                    });
+
+                    alarmPlayer = mp;
+                    mp.start();
+                } catch (Throwable t) { }
+            }
+        });
+    }
+
+    /** توقف پخش صدا */
+    private void stopAlarmSound() {
+        try {
+            if (alarmPlayer != null) {
+                alarmPlayer.stop();
+                alarmPlayer.release();
+            }
+        } catch (Throwable t) { }
+        alarmPlayer = null;
+
+        try {
+            if (alarmRingtone != null && alarmRingtone.isPlaying()) alarmRingtone.stop();
+        } catch (Throwable t) { }
+        alarmRingtone = null;
+    }
+
+    /* ---------- بیدار باش ---------- */
+    private int wakeRes(String key) {
+        if (key == null) return 0;
+        switch (key) {
+            case "w1": return R.raw.wake_1;
+            case "w2": return R.raw.wake_2;
+            case "w3": return R.raw.wake_3;
+            case "w4": return R.raw.wake_4;
+            case "w5": return R.raw.wake_5;
+            case "w6": return R.raw.wake_6;
+            default: return 0;
+        }
+    }
+
+    private void playWakeSoundNow(final String key) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    stopWakeSoundNow();
+
+                    android.net.Uri uri;
+                    if (key != null && (key.startsWith("content://") || key.startsWith("file://"))) {
+                        uri = android.net.Uri.parse(key);
+                    } else if (key == null || "system".equals(key)) {
+                        uri = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM);
+                        if (uri == null) uri = android.provider.Settings.System.DEFAULT_NOTIFICATION_URI;
+                    } else {
+                        int res = wakeRes(key);
+                        if (res == 0) return;
+                        uri = android.net.Uri.parse("android.resource://" + getPackageName() + "/" + res);
+                    }
+
+                    android.media.MediaPlayer mp = new android.media.MediaPlayer();
+                    mp.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build());
+                    mp.setDataSource(MainActivity.this, uri);
+                    mp.setLooping(false);
+                    mp.prepare();
+                    wakePlayer = mp;
+                    mp.start();
+                } catch (Throwable t) { }
+            }
+        });
+    }
+
+    private void stopWakeSoundNow() {
+        try {
+            if (wakePlayer != null) {
+                wakePlayer.stop();
+                wakePlayer.release();
+            }
+        } catch (Throwable t) { }
+        wakePlayer = null;
+    }
+
+    private void scheduleWakeAlarms(String json) {
+        try {
+            org.json.JSONObject root = new org.json.JSONObject(json);
+            org.json.JSONArray items = root.optJSONArray("items");
+
+            android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am == null) return;
+
+            /* لغو زمان‌بندی‌های قبلی */
+            for (int i = 0; i < 64; i++) {
+                Intent old = new Intent(this, WakeReceiver.class);
+                int flags0 = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) flags0 |= PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent op = PendingIntent.getBroadcast(this, 7000 + i, old, flags0);
+                if (op != null) {
+                    am.cancel(op);
+                    op.cancel();
+                }
+            }
+
+            if (items == null) return;
+
+            int count = Math.min(items.length(), 64);
+            for (int i = 0; i < count; i++) {
+                org.json.JSONObject it = items.getJSONObject(i);
+                long at = it.optLong("at", 0);
+                if (at <= System.currentTimeMillis()) continue;
+
+                Intent in = new Intent(this, WakeReceiver.class);
+                in.putExtra("label", it.optString("label", "بیدار باش"));
+                in.putExtra("soundKey", it.optString("soundKey", "system"));
+                in.putExtra("customUri", it.optString("customUri", ""));
+                in.putExtra("vibrate", it.optBoolean("vibrate", true));
+                in.putExtra("snoozeMin", it.optInt("snoozeMin", 5));
+                in.putExtra("dismiss", it.optString("dismiss", "math"));
+                in.putExtra("hour", it.optInt("hour", 0));
+                in.putExtra("minute", it.optInt("minute", 0));
+
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+
+                PendingIntent pi = PendingIntent.getBroadcast(this, 7000 + i, in, flags);
+
+                try {
+                    if (Build.VERSION.SDK_INT >= 21) {
+                        am.setAlarmClock(new android.app.AlarmManager.AlarmClockInfo(at, pi), pi);
+                    } else if (Build.VERSION.SDK_INT >= 23) {
+                        am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                    } else {
+                        am.setExact(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                    }
+                } catch (SecurityException se) {
+                    am.set(android.app.AlarmManager.RTC_WAKEUP, at, pi);
+                }
+            }
+        } catch (Throwable t) { }
+    }
+
     private void askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33) {
             if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
@@ -1082,7 +1284,7 @@ public class MainActivity extends Activity {
                                     getSystemService(android.content.Context.PRINT_SERVICE);
 
                             if (pm == null) {
-                                android.widget.Toast.makeText(MainActivity.this,
+                                android.widget.android.widget.Toast.makeText(MainActivity.this,
                                         "سرویس چاپ در دسترس نیست", android.widget.Toast.LENGTH_LONG).show();
                                 return;
                             }
@@ -1095,12 +1297,12 @@ public class MainActivity extends Activity {
                                     .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS)
                                     .build());
 
-                            android.widget.Toast.makeText(MainActivity.this,
+                            android.widget.android.widget.Toast.makeText(MainActivity.this,
                                     "در پنجرهٔ چاپ، «ذخیره به PDF» را انتخاب کن",
                                     android.widget.Toast.LENGTH_LONG).show();
                         } catch (Throwable t) {
                             try {
-                                android.widget.Toast.makeText(MainActivity.this,
+                                android.widget.android.widget.Toast.makeText(MainActivity.this,
                                         "باز کردن پنجرهٔ چاپ ناموفق بود", android.widget.Toast.LENGTH_LONG).show();
                             } catch (Throwable t2) { }
                         }
@@ -1259,7 +1461,7 @@ public class MainActivity extends Activity {
                             MainActivity.this.startActivity(Intent.createChooser(i, "باز کردن فایل"));
                         } catch (Throwable t) {
                             try {
-                                android.widget.Toast.makeText(MainActivity.this,
+                                android.widget.android.widget.Toast.makeText(MainActivity.this,
                                         "برنامه‌ای برای باز کردن این فایل نیست",
                                         android.widget.Toast.LENGTH_LONG).show();
                             } catch (Throwable t2) { }
@@ -1925,10 +2127,116 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String alarmSounds() {
+            return "[{\"k\":\"system\",\"t\":\"صدای سیستم\"}," +
+                   "{\"k\":\"a1\",\"t\":\"زنگ نرم\"}," +
+                   "{\"k\":\"a2\",\"t\":\"یادآور ملایم\"}," +
+                   "{\"k\":\"a3\",\"t\":\"بوق دوتایی\"}," +
+                   "{\"k\":\"a4\",\"t\":\"آلارم کلاسیک\"}," +
+                   "{\"k\":\"a5\",\"t\":\"آلارم تدریجی\"}," +
+                   "{\"k\":\"a6\",\"t\":\"زنگ دیجیتال\"}," +
+                   "{\"k\":\"a7\",\"t\":\"ملودی صبح\"}," +
+                   "{\"k\":\"a8\",\"t\":\"هشدار فوری\"}]";
+        }
+
+        @JavascriptInterface
+        public void playAlarm(String key) {
+            MainActivity.this.playAlarmSound(key);
+        }
+
+        @JavascriptInterface
+        public void stopAlarm() {
+            MainActivity.this.stopAlarmSound();
+        }
+
+        @JavascriptInterface
+        public boolean chequeUpsert(String json) {
+            try { return new ChequeDb(MainActivity.this).upsert(json); } catch (Throwable t) { return false; }
+        }
+
+        @JavascriptInterface
+        public int chequeBulk(String jsonArray) {
+            try { return new ChequeDb(MainActivity.this).bulkUpsert(jsonArray); } catch (Throwable t) { return -1; }
+        }
+
+        @JavascriptInterface
+        public boolean chequeDelete(String id) {
+            try { return new ChequeDb(MainActivity.this).delete(id); } catch (Throwable t) { return false; }
+        }
+
+        @JavascriptInterface
+        public String chequeQuery(String json) {
+            try { return new ChequeDb(MainActivity.this).query(json); } catch (Throwable t) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public String chequeCounts() {
+            try { return new ChequeDb(MainActivity.this).counts(); } catch (Throwable t) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public String chequeGet(String id) {
+            try { return new ChequeDb(MainActivity.this).get(id); } catch (Throwable t) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public String chequePhotoSave(String id, String base64) {
+            try { return new ChequeDb(MainActivity.this).savePhoto(id, base64); } catch (Throwable t) { return ""; }
+        }
+
+        @JavascriptInterface
+        public String chequePhotoRead(String rel) {
+            try { return new ChequeDb(MainActivity.this).readPhoto(rel); } catch (Throwable t) { return ""; }
+        }
+
+        @JavascriptInterface
+        public boolean chequePhotoDelete(String rel) {
+            try { return new ChequeDb(MainActivity.this).deletePhoto(rel); } catch (Throwable t) { return false; }
+        }
+
+        @JavascriptInterface
+        public void scheduleAlarms(String json) {
+            MainActivity.this.scheduleWakeAlarms(json);
+        }
+
+        @JavascriptInterface
+        public void playWakeSound(String key) {
+            MainActivity.this.playWakeSoundNow(key);
+        }
+
+        @JavascriptInterface
+        public void stopWakeSound() {
+            MainActivity.this.stopWakeSoundNow();
+        }
+
+        @JavascriptInterface
+        public void pickAlarmSound() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent i = new Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER);
+                        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE,
+                                android.media.RingtoneManager.TYPE_ALARM);
+                        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+                        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+                        startActivityForResult(i, REQ_RINGTONE);
+                    } catch (Throwable t) {
+                        android.widget.Toast.makeText(MainActivity.this, "انتخاب آهنگ ممکن نشد", android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void schedule(String json) {
             try {
                 JSONObject root = new JSONObject(json);
                 boolean sound = root.optBoolean("sound", true);
+
+                try {
+                    getSharedPreferences("myc_prefs", MODE_PRIVATE).edit()
+                            .putString("last_schedule", json).apply();
+                } catch (Throwable t) { }
                 JSONArray items = root.optJSONArray("items");
 
                 AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
@@ -1936,7 +2244,7 @@ public class MainActivity extends Activity {
 
                 // پاک‌کردن زمان‌بندی‌های قبلی
                 for (int i = 0; i < ALARM_MAX; i++) {
-                    PendingIntent old = pendingFor(i, sound, "", "");
+                    PendingIntent old = pendingFor(i, sound, "system", "", "");
                     if (old != null) {
                         am.cancel(old);
                         old.cancel();
@@ -1953,8 +2261,10 @@ public class MainActivity extends Activity {
                     String title = it.optString("title", "MyC");
                     String body = it.optString("body", "");
                     boolean itemSound = it.optBoolean("sound", sound);
+                    String soundKey = it.optString("soundKey", root.optString("soundKey", "system"));
+                    if (!itemSound) soundKey = "none";
 
-                    PendingIntent pi = pendingFor(i, itemSound, title, body);
+                    PendingIntent pi = pendingFor(i, itemSound, soundKey, title, body);
                     if (pi == null) continue;
 
                     if (Build.VERSION.SDK_INT >= 23) {
@@ -1968,11 +2278,12 @@ public class MainActivity extends Activity {
             }
         }
 
-        private PendingIntent pendingFor(int index, boolean sound, String title, String body) {
+        private PendingIntent pendingFor(int index, boolean sound, String soundKey, String title, String body) {
             Intent intent = new Intent(MainActivity.this, AlarmReceiver.class);
             intent.putExtra("title", title);
             intent.putExtra("body", body);
             intent.putExtra("sound", sound);
+            intent.putExtra("soundKey", soundKey);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
             return PendingIntent.getBroadcast(MainActivity.this, ALARM_BASE + index, intent, flags);

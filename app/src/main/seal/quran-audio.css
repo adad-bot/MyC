@@ -1,0 +1,137 @@
+/* ============================================================
+   MyC — ترتیل قرآن کریم (استایل مستقل)
+   ============================================================ */
+
+.qa-audio-entry { margin: 8px 0 10px; display: flex; justify-content: center; }
+.qa-audio-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+  background: color-mix(in srgb, var(--brand) 8%, var(--card));
+  color: var(--brand); font-family: inherit; font-size: 12px; font-weight: 900;
+}
+.qa-audio-btn:active { transform: scale(.97); }
+.qab-ico { font-size: 15px; }
+
+.qa-audio-panel {
+  margin: 6px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  overflow: hidden;
+  display: none;
+}
+.qa-audio-panel.open { display: block; }
+
+.qap-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 10%, var(--card)), var(--card));
+  border-bottom: 1px solid var(--line);
+}
+.qap-title { flex: 1 1 auto; text-align: center; font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.qap-collapse, .qap-settings {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--soft); color: var(--ink);
+  font-size: 13px; font-weight: 900; cursor: pointer;
+}
+
+.qap-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.qap-row { display: flex; align-items: center; gap: 8px; }
+.qap-row label { font-size: 11px; font-weight: 900; color: var(--muted); min-width: 46px; }
+.qap-row select { flex: 1 1 auto; font-size: 11.5px; padding: 8px 10px; min-height: 38px; }
+
+.qap-meta { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.qap-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qap-meta-row b { color: var(--brand); }
+.qap-meta-row i { font-style: normal; opacity: .8; }
+.qap-rec-status { font-size: 9.5px; font-weight: 800; color: var(--muted); }
+
+.qap-bar { height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.qap-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--brand), var(--brand2)); transition: width .25s ease; }
+.qap-progress-tx { font-size: 9.5px; font-weight: 800; color: var(--muted); min-height: 12px; }
+
+.qap-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.qap-actions button { flex: 1 1 auto; min-width: 90px; font-size: 11px; padding: 9px 8px; border-radius: 11px; }
+
+.qap-player {
+  margin-top: 4px; padding: 10px;
+  border-radius: 14px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--brand) 4%, var(--soft));
+  display: flex; flex-direction: column; gap: 6px;
+}
+.qpp-title { font-size: 11px; font-weight: 900; color: var(--ink); text-align: center; }
+.qpp-times { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 800; color: var(--muted); direction: ltr; }
+.qpp-ctrls { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.qpp-ctrls button {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  font-size: 13px; font-weight: 900; cursor: pointer;
+}
+.qpp-ctrls .qpp-play { width: 46px; height: 46px; background: linear-gradient(135deg, var(--brand), var(--brand2)); color: #fff; border: 0; }
+.qpp-opts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; font-size: 10px; font-weight: 800; color: var(--muted); }
+.qpp-opts label { display: inline-flex; align-items: center; gap: 4px; }
+.qpp-opts select { font-size: 10px; padding: 4px 6px; min-height: 28px; }
+.qpp-chk input { width: 15px; height: 15px; }
+
+.qap-manage { margin-top: 4px; }
+.qap-mgr-toggle {
+  width: 100%; padding: 9px; border-radius: 11px; cursor: pointer;
+  border: 1px dashed color-mix(in srgb, var(--brand) 30%, var(--line));
+  background: color-mix(in srgb, var(--brand) 4%, var(--card));
+  color: var(--brand); font-family: inherit; font-size: 10.5px; font-weight: 900;
+}
+.qap-mgr { display: none; margin-top: 6px; flex-direction: column; gap: 5px; }
+.qap-mgr.open { display: flex; }
+.qap-mgr-head { font-size: 10px; font-weight: 900; color: var(--muted); }
+.qap-mgr-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: var(--soft); }
+.qap-mgr-info { flex: 1 1 auto; display: flex; flex-direction: column; }
+.qap-mgr-info b { font-size: 10.5px; font-weight: 900; color: var(--ink); }
+.qap-mgr-info i { font-style: normal; font-size: 9px; font-weight: 800; color: var(--muted); }
+.qap-mgr-del { font-size: 9.5px; padding: 5px 9px; border-radius: 8px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; cursor: pointer; }
+.qap-mgr-all { margin-top: 4px; font-size: 10px; padding: 8px; border-radius: 10px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; cursor: pointer; }
+
+/* پرسش دانلود */
+.qa-audio-ask {
+  width: min(340px, calc(100vw - 24px));
+  border: 0; border-radius: 20px; padding: 18px 16px;
+  background: var(--card); color: var(--ink);
+  box-shadow: 0 24px 60px rgba(8, 10, 20, .45);
+  direction: rtl; font-family: inherit;
+}
+.qa-audio-ask::backdrop { background: rgba(8, 10, 16, .6); backdrop-filter: blur(4px); }
+.qa-audio-ask .qaa-ico { font-size: 34px; text-align: center; }
+.qa-audio-ask h2 { font-size: 14px; font-weight: 900; text-align: center; margin: 6px 0 8px; }
+.qaa-tx { font-size: 11px; line-height: 1.9; color: var(--muted); text-align: center; margin: 0 0 10px; }
+.qaa-rows { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.qaa-row { display: flex; justify-content: space-between; font-size: 11px; padding: 6px 8px; border-radius: 9px; background: var(--soft); }
+.qaa-row span { color: var(--muted); font-weight: 800; }
+.qaa-row b { color: var(--ink); font-weight: 900; }
+.qaa-btns { display: flex; flex-direction: column; gap: 6px; }
+.qaa-btns button { min-height: 40px; border-radius: 11px; font-family: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer; }
+
+:root[data-theme="dark"] .qap-head { background: #141a24; border-color: #2c3a52; }
+:root[data-theme="dark"] .qap-title { color: #e7edf6; }
+:root[data-theme="dark"] .qpp-ctrls button { background: #1a2230; border-color: #2c3a52; color: #e7edf6; }
+:root[data-theme="dark"] .qap-mgr-row { background: #1a2230; }
+:root[data-theme="dark"] .qap-mgr-info b { color: #e7edf6; }
+:root[data-theme="dark"] .qap-collapse,
+:root[data-theme="dark"] .qap-settings { background: #1a2230; border-color: #2c3a52; color: #e7edf6; }
+
+
+/* نتایج جست‌وجوی قرآن */
+.aq-count { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; color: var(--muted); margin: 6px 0; }
+.aq-count b { color: var(--brand); font-size: 12px; }
+.aq-ms { font-size: 9px; opacity: .7; }
+.aq-scope { font-style: normal; margin-inline-start: auto; font-size: 9.5px; color: var(--brand); }
+.aq-group { margin: 8px 0 4px; font-size: 10px; font-weight: 900; color: var(--muted); }
+.aq-group.sim { color: #b45309; }
+.aq-item { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; text-align: right; padding: 8px 10px; margin-bottom: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-family: inherit; }
+.aq-item b { font-size: 11px; font-weight: 900; color: var(--ink); }
+.aq-item i { display: block; width: 100%; font-style: normal; font-size: 10.5px; color: var(--muted); line-height: 1.9; }
+.aq-item.sim { border-style: dashed; }
+.aq-b { font-size: 8.5px; font-weight: 900; padding: 1px 5px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 12%, var(--card)); color: var(--brand); }
+.aq-b.f { background: #ecfdf5; color: #047857; }
+.aq-suggest { width: 100%; margin: 4px 0 8px; padding: 8px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--brand) 35%, var(--line)); background: color-mix(in srgb, var(--brand) 6%, var(--card)); color: var(--brand); font-family: inherit; font-size: 10.5px; font-weight: 900; cursor: pointer; }
+.aq-empty { padding: 12px; text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
+.aq-empty b { color: var(--brand); }
