@@ -19360,19 +19360,130 @@ window.mycSvcActions = svcResultActions;
       timer = setTimeout(render, 140);
     });
 
+    /* ---------- هایلایت عبارت جست‌وجو ---------- */
+    function normCharOf(ch) {
+      var code = ch.charCodeAt(0);
+      if (code >= 0x064B && code <= 0x0652) return '';
+      if (code === 0x0670 || (code >= 0x06D6 && code <= 0x06ED) || code === 0x0640) return '';
+      if ('أإآٱ'.indexOf(ch) >= 0) return 'ا';
+      if (ch === 'ي' || ch === 'ى') return 'ی';
+      if (ch === 'ة') return 'ه';
+      if (ch === 'ؤ') return 'و';
+      if (ch === 'ئ') return 'ی';
+      return ch;
+    }
+
+    function markHtml(text, query) {
+      try {
+        var q = (window.MYC_QURAN_SEARCH ? MYC_QURAN_SEARCH.normalize(query) : query) || '';
+        q = q.replace(/\s+/g, ' ').trim();
+        if (!q) return esc(text);
+
+        var src = String(text || '');
+        var norm = '', map = [];
+        for (var i = 0; i < src.length; i++) {
+          var c = normCharOf(src[i]);
+          if (!c) continue;
+          if (c === ' ' && norm.slice(-1) === ' ') continue;
+          norm += c;
+          map.push(i);
+        }
+
+        var ranges = [];
+        var idx = 0;
+        while ((idx = norm.indexOf(q, idx)) >= 0) {
+          var a = map[idx];
+          var b = map[idx + q.length - 1];
+          if (a != null && b != null) ranges.push([a, b + 1]);
+          idx += q.length;
+        }
+        if (!ranges.length) return esc(src);
+
+        var html = '', pos = 0;
+        ranges.forEach(function (r) {
+          if (r[0] < pos) return;
+          html += esc(src.slice(pos, r[0])) + '<mark class="q-hit">' + esc(src.slice(r[0], r[1])) + '</mark>';
+          pos = r[1];
+        });
+        html += esc(src.slice(pos));
+        return html;
+      } catch (e) { return esc(text); }
+    }
+
+    /* ---------- نمایش آیه در پنجرهٔ مستقل (بازگشت = همان نتایج) ---------- */
     function jump(item) {
       try {
         var all = list();
-        var found = null;
+        var found = null, idx = -1;
         for (var i = 0; i < all.length; i++) {
-          if (all[i].s === item.s && Number(all[i].n) === Number(item.n)) { found = all[i]; break; }
+          if (all[i].s === item.s && Number(all[i].n) === Number(item.n)) { found = all[i]; idx = i; break; }
         }
-        if (found) {
-          var page = window.__aqPageOf ? window.__aqPageOf(found) : 0;
-          if (window.__aqGo) window.__aqGo(page);
+        if (!found) return;
+
+        var per = 6;
+        var page = Math.floor(idx / per);
+        var pageRows = all.slice(page * per, page * per + per);
+
+        var scopeEl2 = box.querySelector('#aqScope');
+        var scope2 = scopeEl2 ? scopeEl2.value : 'both';
+        var qraw = input.value.trim();
+
+        var dlg = document.getElementById('qAyahDlg');
+        if (!dlg) {
+          dlg = document.createElement('dialog');
+          dlg.id = 'qAyahDlg';
+          dlg.className = 'qa-ayah-dlg';
+          dlg.setAttribute('data-own-back', '1');
+          dlg.innerHTML =
+            '<form method="dialog">' +
+            '  <div class="qav-head"><b id="qavTitle"></b><button type="button" class="qav-x" id="qavX">✕</button></div>' +
+            '  <div class="qav-sub" id="qavSub"></div>' +
+            '  <div class="qav-body" id="qavBody"></div>' +
+            '  <div class="qav-foot"><button type="button" class="qav-close" id="qavClose">بستن و بازگشت به نتایج</button></div>' +
+            '</form>';
+          document.body.appendChild(dlg);
+          dlg.querySelector('#qavX').onclick = function () { try { dlg.close(); } catch (e) { } };
+          dlg.querySelector('#qavClose').onclick = function () { try { dlg.close(); } catch (e) { } };
         }
-        results.innerHTML = '';
-        input.value = '';
+
+        dlg.querySelector('#qavTitle').textContent = String(found.s).replace('سُورَةُ ', '');
+        dlg.querySelector('#qavSub').textContent = 'صفحهٔ ' + fa(page + 1) + ' از ' + fa(Math.ceil(all.length / per)) +
+          ' · آیهٔ ' + fa(found.n) + (qraw ? ' · جست‌وجو: «' + qraw + '»' : '');
+
+        var body = dlg.querySelector('#qavBody');
+        body.textContent = '';
+
+        pageRows.forEach(function (r) {
+          var isHit = (r === found);
+          var card = document.createElement('div');
+          card.className = 'qav-ayah' + (isHit ? ' hit' : '');
+
+          if (scope2 !== 'fa') {
+            var ar = document.createElement('div');
+            ar.className = 'qav-ar';
+            ar.dir = 'rtl';
+            ar.innerHTML = markHtml(r.ar, qraw) + ' <span class="qav-num">﴿' + fa(r.n) + '﴾</span>';
+            card.appendChild(ar);
+          }
+          if (scope2 !== 'ar') {
+            var faEl = document.createElement('div');
+            faEl.className = 'qav-fa';
+            faEl.innerHTML = markHtml(r.fa, qraw);
+            card.appendChild(faEl);
+          }
+
+          body.appendChild(card);
+        });
+
+        if (!dlg.open) dlg.showModal();
+
+        /* اسکرول به آیهٔ هدف */
+        setTimeout(function () {
+          try {
+            var hit = dlg.querySelector('.qav-ayah.hit');
+            if (hit) hit.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          } catch (e) { }
+        }, 120);
       } catch (e) { }
     }
 
