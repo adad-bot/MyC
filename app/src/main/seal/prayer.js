@@ -99,12 +99,26 @@
         p.vibrate = false;
 
       }
+      /* نمایش کارت: فلگ پایدار مستقل از تنظیمات */
+      try {
+        var pf = localStorage.getItem('myc_prayer_show');
+        if (pf === '1') p.show = true;
+        else if (pf === '0') p.show = false;
+        else { localStorage.setItem('myc_prayer_show', '1'); p.show = true; }
+      } catch (e) { }
+
       /* نسخهٔ ۳: کارت اوقات شرعی یک‌بار به‌صورت پیش‌فرض روشن شود */
       if (p.cfgV !== 3) {
         p.cfgV = 3;
-        p.show = true;
         try { saveCfg(); } catch (e) { }
       }
+
+      /* فلگ پایدار نمایش کارت (مقدم بر تنظیمات) */
+      try {
+        var pf2 = localStorage.getItem('myc_prayer_show');
+        if (pf2 === '1') p.show = true;
+        else if (pf2 === '0') p.show = false;
+      } catch (e) { }
 
       /* اگر «پنهان» بدون انتخاب کاربر ثبت شده باشد، دوباره نمایش داده شود */
       if (p.show === false && !p.showSet) {
@@ -702,14 +716,12 @@
           '  </div>' +
           '  <div class="pr-arcbox" id="prArcBox"></div>' +
           '  <div class="pr-times" id="prTimes"></div>' +
-          '  <div class="pr-tut">' +
-          '    <button type="button" class="pr-tuthead" id="prTutBtn"><span>آموزش تصویری اوقات شرعی</span><i id="prTutArrow">▾</i></button>' +
-          '    <div class="pr-tutbody" id="prTutBody"></div>' +
+          '  <div class="pr-menu">' +
+          '    <button type="button" class="pr-menurow" id="prAdhanMenu"><span class="pr-mi">🎧</span><span class="pr-mtx"><b>مدیریت پخش اذان</b><i>مؤذن، ربنا و پخش خودکار</i></span><span class="pr-ma">‹</span></button>' +
+          '    <button type="button" class="pr-menurow" id="prTutMenu"><span class="pr-mi">📖</span><span class="pr-mtx"><b>آموزش اوقات شرعی</b><i>طلوع، ظهر، غروب، مغرب…</i></span><span class="pr-ma">‹</span></button>' +
+          '    <button type="button" class="pr-menurow" id="prQiblaMenu"><span class="pr-mi">🧭</span><span class="pr-mtx"><b>قبله‌نما</b><i>جهت قبله با حسگر گوشی</i></span><span class="pr-ma">‹</span></button>' +
           '  </div>' +
-          '  <div class="pr-tools">' +
-          '    <button type="button" class="pr-tool" id="prQibla"><b>🧭 قبله‌نما</b><i id="prQiblaTxt">جهت قبله</i></button>' +
-          '    <button type="button" class="pr-tool" id="prHide"><b id="prHideLbl">پنهان‌کردن از صفحهٔ اصلی</b><i id="prHideTxt">روی صفحهٔ اصلی</i></button>' +
-          '  </div>' +
+          '  <label class="pr-hidechk"><input type="checkbox" id="prHideChk"><i></i><span>کارت اوقات شرعی در صفحه اصلی نمایش داده نشود</span></label>' +
           '</div>' +
           '<div class="pr-foot"><button type="button" class="pr-ok" id="prOk">بستن</button></div>' +
           '</form>';
@@ -777,59 +789,27 @@
         dlg.querySelector('#prX').onclick = function () { try { dlg.close(); } catch (e) { } };
         dlg.querySelector('#prOk').onclick = function () { try { dlg.close(); } catch (e) { } };
 
-        dlg.querySelector('#prHide').onclick = function () {
+        dlg.querySelector('#prHideChk').onchange = function () {
           var c = cfg();
-          var doToggle = function () {
-            c.show = !c.show;
-            c.showSet = true;   /* انتخاب کاربر ثبت شود */
-            saveCfg();
-            paint();
-            try { render(); } catch (e) { }
-            try { toast(c.show ? 'کارت اوقات شرعی نمایش داده می‌شود' : 'کارت اوقات شرعی پنهان شد'); } catch (e) { }
-          };
-          if (c.show && typeof window.mycConfirm === 'function') {
-            window.mycConfirm('کارت اوقات شرعی از صفحهٔ اصلی پنهان شود؟', doToggle, null,
-              { title: 'پنهان‌کردن کارت اوقات شرعی', icon: '🕌', yes: 'پنهان کن' });
-          } else {
-            doToggle();
-          }
+          c.show = !this.checked;
+          c.showSet = true;
+          try { localStorage.setItem('myc_prayer_show', c.show ? '1' : '0'); } catch (e) { }
+          saveCfg();
+          try { paint(); } catch (e) { }
+          try { render(); } catch (e) { }
+          try { toast(c.show ? 'کارت اوقات شرعی نمایش داده می‌شود' : 'کارت اوقات شرعی پنهان شد'); } catch (e) { }
         };
 
-        dlg.querySelector('#prQibla').onclick = function () {
-          var c = cfg();
-
-          /* بدون شهر هم نتیجه می‌دهد: مبنای پیش‌فرض تهران */
-          var lat = (c.lat == null) ? 35.6892 : Number(c.lat);
-          var lon = (c.lon == null) ? 51.3890 : Number(c.lon);
-
-          var b = qibla(lat, lon);
-          var el = dlg.querySelector('#prQiblaTxt');
-          if (el) el.textContent = fa(Math.round(b)) + '° از شمال';
-
-          var box = dlg.querySelector('#prQibla');
-          if (box) box.classList.add('on');
-
-          try {
-            toast(c.lat == null
-              ? ('جهت قبله برای تهران: ' + fa(Math.round(b)) + '° — برای دقت بیشتر شهر را انتخاب کن')
-              : ('جهت قبله: ' + fa(Math.round(b)) + '° از شمال'));
-          } catch (e) { }
+        dlg.querySelector('#prAdhanMenu').onclick = function () {
+          try { openAdhanDlg(); } catch (e) { }
         };
 
-        var tutOpen = false;
-        dlg.querySelector('#prTutBtn').onclick = function () {
-          tutOpen = !tutOpen;
-          var body = dlg.querySelector('#prTutBody');
-          if (body) {
-            paintTutorial();
-            body.classList.toggle('open', tutOpen);
-            body.style.display = tutOpen ? 'block' : 'none';
-          }
-          var ar = dlg.querySelector('#prTutArrow');
-          if (ar) ar.textContent = tutOpen ? '▴' : '▾';
-          if (tutOpen) {
-            try { body.scrollIntoView({ block: 'nearest' }); } catch (e) { }
-          }
+        dlg.querySelector('#prTutMenu').onclick = function () {
+          try { openTutorialDlg(); } catch (e) { }
+        };
+
+        dlg.querySelector('#prQiblaMenu').onclick = function () {
+          try { openQiblaDlg(); } catch (e) { }
         };
 
         dlg.querySelector('#prModes').addEventListener('click', function (ev) {
@@ -1159,13 +1139,9 @@
         }
       } catch (e) { }
 
-      dlg.querySelector('#prHideTxt').textContent = c.show ? 'روی صفحهٔ اصلی دیده می‌شود' : 'روی صفحهٔ اصلی دیده نمی‌شود';
-      dlg.querySelector('#prHide').classList.toggle('on', !c.show);
 
-      var qb = dlg.querySelector('#prQibla');
       if (c.lat != null) {
         var b = qibla(Number(c.lat), Number(c.lon));
-        dlg.querySelector('#prQiblaTxt').textContent = fa(Math.round(b)) + '° از شمال';
         qb.classList.add('on');
       }
     } catch (e) { }
@@ -1663,4 +1639,189 @@
   /* کارت باید در همان اولین رندر صفحهٔ اصلی هم حاضر باشد؛
      چون این فایل بعد از app.js بارگذاری می‌شود، یک رندر سبک بعد از آماده‌شدن انجام می‌دهیم. */
   setTimeout(function () { try { if (typeof window.render === 'function') window.render(); } catch (e) { } }, 90);
+
+  /* ================= آموزش گرافیکی اوقات شرعی ================= */
+  function openTutorialDlg() {
+    try {
+      var dlg = document.getElementById('prTutDlg');
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'prTutDlg';
+        dlg.className = 'pr-tutdlg';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '  <div class="pr-subhead"><b>آموزش اوقات شرعی</b><button type="button" class="pr-x2" id="prTutX">✕</button></div>' +
+          '  <div class="pr-tutpick" id="prTutPick"></div>' +
+          '  <div class="pr-tutscene" id="prTutScene"></div>' +
+          '  <div class="pr-tutinfo" id="prTutInfo"></div>' +
+          '  <div class="pr-foot"><button type="button" class="pr-ok" id="prTutOk">بستن</button></div>' +
+          '</form>';
+        document.body.appendChild(dlg);
+        dlg.querySelector('#prTutX').onclick = function () { try { dlg.close(); } catch (e) { } };
+        dlg.querySelector('#prTutOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+      }
+
+      var T = todayTimes() || {};
+      var now = new Date();
+      var nowMin = now.getHours() * 60 + now.getMinutes();
+
+      var DEFS = [
+        ['fajr', 'اذان صبح', 'dawn', 'از طلوع فجر صادق تا طلوع آفتاب؛ وقت نماز صبح.'],
+        ['sunrise', 'طلوع آفتاب', 'rise', 'لبهٔ بالای خورشید از افق شرقی پیدا می‌شود؛ پایان وقت نماز صبح.'],
+        ['dhuhr', 'ظهر شرعی', 'noon', 'خورشید از نصف‌النهار محلی می‌گذرد و سایه کوتاه‌ترین حالت را دارد؛ آغاز وقت ظهر.'],
+        ['asr', 'عصر', 'afternoon', 'پایان وقت اختصاصی ظهر؛ وقت نماز عصر تا غروب ادامه دارد.'],
+        ['sunset', 'غروب آفتاب', 'sunset', 'قرص خورشید در افق غربی پنهان می‌شود.'],
+        ['maghrib', 'اذان مغرب', 'dusk', 'پس از از بین رفتن سرخی سمت مشرق (حدود ۱۵ دقیقه بعد از غروب).'],
+        ['isha', 'عشاء', 'night', 'پس از مغرب آغاز و تا نیمه‌شب شرعی ادامه دارد.'],
+        ['midnight', 'نیمه‌شب شرعی', 'mid', 'میانهٔ فاصلهٔ مغرب تا فجر فردا؛ پایان وقت عشاء.']
+      ];
+
+      function toMin(h) { return h == null ? null : Math.floor(h * 60); }
+
+      /* نزدیک‌ترین وقت سپری‌شده */
+      var best = null, bestMin = -1;
+      DEFS.forEach(function (d) {
+        var m = toMin(T[d[0]]);
+        if (m != null && m <= nowMin && m > bestMin) { bestMin = m; best = d[0]; }
+      });
+      if (!best) best = 'midnight';
+
+      var pick = dlg.querySelector('#prTutPick');
+      var scene = dlg.querySelector('#prTutScene');
+      var info = dlg.querySelector('#prTutInfo');
+
+      function sceneFor(kind) {
+        var sky = kind === 'night' || kind === 'mid' ? '#0b1220'
+          : kind === 'dawn' ? '#fde68a'
+          : kind === 'dusk' ? '#fca5a5'
+          : kind === 'sunset' ? '#fdba74'
+          : kind === 'rise' ? '#bae6fd'
+          : kind === 'noon' ? '#93c5fd' : '#e0f2fe';
+        var sunX = kind === 'rise' ? 60 : kind === 'noon' ? 150 : kind === 'afternoon' ? 190 : kind === 'sunset' ? 240 : kind === 'dawn' ? 40 : 150;
+        var sunY = kind === 'noon' ? 24 : (kind === 'night' || kind === 'mid') ? 30 : (kind === 'rise' || kind === 'sunset' || kind === 'dusk' || kind === 'dawn') ? 76 : 60;
+        var isNight = kind === 'night' || kind === 'mid' || kind === 'dawn';
+
+        var g = '<svg viewBox="0 0 300 150" class="pr-scene">';
+        g += '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
+             '<stop offset="0" stop-color="' + sky + '"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient></defs>';
+        g += '<rect x="0" y="0" width="300" height="150" rx="16" fill="url(#sky)"/>';
+
+        if (isNight) {
+          for (var i = 0; i < 14; i++) {
+            var sx = 12 + (i * 37) % 280, sy = 10 + (i * 53) % 60;
+            g += '<circle cx="' + sx + '" cy="' + sy + '" r="1.4" fill="#e2e8f0" opacity=".8"/>';
+          }
+        }
+
+        g += '<line x1="14" y1="96" x2="286" y2="96" stroke="#64748b" stroke-width="2"/>';
+        g += '<text x="14" y="112" font-size="9" fill="#475569">افق شرقی</text>';
+        g += '<text x="240" y="112" font-size="9" fill="#475569">افق غربی</text>';
+
+        if (isNight) {
+          g += '<circle cx="' + sunX + '" cy="' + sunY + '" r="12" fill="#e2e8f0"/>';
+        } else {
+          g += '<circle cx="' + sunX + '" cy="' + sunY + '" r="14" fill="#fbbf24"/>';
+          for (var a = 0; a < 8; a++) {
+            var ang = a * Math.PI / 4;
+            g += '<line x1="' + (sunX + Math.cos(ang) * 19) + '" y1="' + (sunY + Math.sin(ang) * 19) +
+                 '" x2="' + (sunX + Math.cos(ang) * 26) + '" y2="' + (sunY + Math.sin(ang) * 26) +
+                 '" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>';
+          }
+        }
+
+        /* کمان حرکت خورشید */
+        g += '<path d="M40 96 Q150 ' + (kind === 'noon' ? '6' : '20') + ' 260 96" fill="none" stroke="#93c5fd" stroke-width="2" stroke-dasharray="4 5"/>';
+        g += '</svg>';
+        return g;
+      }
+
+      function select(k) {
+        var def = DEFS.filter(function (d) { return d[0] === k; })[0] || DEFS[0];
+        var m = toMin(T[def[0]]);
+        pick.querySelectorAll('.pr-tutchip').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-k') === k); });
+        scene.innerHTML = sceneFor(def[2]);
+        info.textContent = def[1] + ' — ' + def[3] + (m != null ? ' (ساعت ' + hm(T[def[0]]) + ')' : '');
+      }
+
+      pick.textContent = '';
+      DEFS.forEach(function (d) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pr-tutchip';
+        b.setAttribute('data-k', d[0]);
+        b.textContent = d[1];
+        b.onclick = function () { select(d[0]); };
+        pick.appendChild(b);
+      });
+
+      select(best);
+      if (!dlg.open) dlg.showModal();
+    } catch (e) { }
+  }
+
+  /* ================= قبله‌نما (حسگر واقعی) ================= */
+  function openQiblaDlg() {
+    try {
+      var dlg = document.getElementById('qiblaDlg');
+      if (!dlg) {
+        dlg = document.createElement('dialog');
+        dlg.id = 'qiblaDlg';
+        dlg.className = 'qibla-dlg';
+        dlg.innerHTML =
+          '<form method="dialog">' +
+          '  <div class="pr-subhead"><b>قبله‌نما</b><button type="button" class="pr-x2" id="qbX">✕</button></div>' +
+          '  <div class="qb-wrap">' +
+          '    <div class="qb-ring"><span class="qb-n">N</span><div class="qb-needle" id="qbNeedle"></div><div class="qb-dot"></div></div>' +
+          '    <div class="qb-info" id="qbInfo">در حال دریافت حسگر…</div>' +
+          '  </div>' +
+          '  <div class="pr-foot"><button type="button" class="pr-ok" id="qbOk">بستن</button></div>' +
+          '</form>';
+        document.body.appendChild(dlg);
+        dlg.querySelector('#qbX').onclick = function () { try { dlg.close(); } catch (e) { } };
+        dlg.querySelector('#qbOk').onclick = function () { try { dlg.close(); } catch (e) { } };
+      }
+
+      var c = cfg();
+      var lat = (c.lat == null) ? 35.6892 : Number(c.lat);
+      var lon = (c.lon == null) ? 51.3890 : Number(c.lon);
+      var bearing = qibla(lat, lon);
+      var needle = dlg.querySelector('#qbNeedle');
+      var info = dlg.querySelector('#qbInfo');
+      var got = false;
+
+      info.textContent = 'جهت قبله: ' + fa(Math.round(bearing)) + '° از شمال';
+
+      function onOrient(ev) {
+        var head = null;
+        if (typeof ev.webkitCompassHeading === 'number') head = ev.webkitCompassHeading;
+        else if (typeof ev.alpha === 'number') head = 360 - ev.alpha;
+        if (head == null) return;
+        got = true;
+        needle.style.transform = 'rotate(' + (bearing - head) + 'deg)';
+        info.textContent = 'جهت قبله: ' + fa(Math.round(bearing)) + '° از شمال · جهت گوشی: ' + fa(Math.round(head)) + '°';
+      }
+
+      function attach() {
+        if (window.DeviceOrientationEvent) {
+          window.addEventListener('deviceorientationabsolute', onOrient, true);
+          window.addEventListener('deviceorientation', onOrient, true);
+        }
+        setTimeout(function () {
+          if (!got) info.textContent = 'حسگر قطب‌نما در این دستگاه در دسترس نیست؛ جهت قبله ' + fa(Math.round(bearing)) + '° از شمال است.';
+        }, 2500);
+      }
+
+      if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().then(function (r) { if (r === 'granted') attach(); else info.textContent = 'مجوز حسگر جهت‌یابی داده نشد.'; }).catch(function () { info.textContent = 'دسترسی به حسگر ممکن نشد.'; });
+      } else {
+        attach();
+      }
+
+      if (!dlg.open) dlg.showModal();
+    } catch (e) { }
+  }
+
+  window.MYC_PRAYER_TUT = { open: openTutorialDlg };
+  window.MYC_QIBLA = { open: openQiblaDlg };
+
 })();

@@ -12040,3 +12040,41 @@ button.pr-t{border:1px solid var(--line);background:var(--soft);color:var(--ink)
 button.pr-t.sel{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand)}
 .pr-timeinfo{margin:8px 0 4px;padding:8px 10px;border-radius:10px;background:var(--soft);color:var(--muted);font-size:10.5px;font-weight:700;line-height:1.9;min-height:38px}
 :root[data-theme="dark"] .pr-timeinfo{background:#1a2230;color:#cbd5e1}
+
+/* فقط یک دکمهٔ شناور روی خانه: دکمهٔ یادآوری (قابل جابه‌جایی) */
+body.tab-home #fab{display:none !important}
+/* انتخابگر ساعت بیدارباش: ساعت چپ، دقیقه راست */
+.ae-time{direction:ltr;display:flex;align-items:center;justify-content:center;gap:10px}
+.ae-time select{min-width:84px;text-align:center;direction:ltr;font-variant-numeric:tabular-nums;font-weight:900;font-size:20px}
+.ae-time .ae-colon{font-weight:900;opacity:.7}
+
+/* منوهای صفحه اوقات شرعی */
+.pr-menu{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.pr-menurow{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1.4px solid var(--line);background:var(--soft);color:var(--ink);font-family:inherit;text-align:right;cursor:pointer}
+.pr-mi{font-size:20px}
+.pr-mtx{flex:1;display:flex;flex-direction:column}
+.pr-mtx b{font-size:12px;font-weight:900}
+.pr-mtx i{font-style:normal;font-size:9.5px;color:var(--muted);font-weight:700}
+.pr-ma{font-size:16px;color:var(--brand)}
+.pr-hidechk{display:flex;align-items:center;gap:10px;margin:12px 0 8px;padding:12px;border-radius:14px;border:1.4px solid var(--line);background:var(--card);font-size:10.5px;font-weight:800;color:var(--ink);cursor:pointer}
+.pr-hidechk input{position:absolute;opacity:0;width:0;height:0}
+.pr-hidechk i{width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;flex:0 0 auto;transition:.2s}
+.pr-hidechk i::after{content:'';position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.pr-hidechk input:checked + i{background:var(--brand)}
+.pr-hidechk input:checked + i::after{right:19px}
+.pr-subhead{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px;font-weight:900}
+.pr-x2{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:900}
+.pr-tutdlg,.qibla-dlg{width:min(360px,calc(100vw - 20px));border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:0;box-shadow:0 24px 60px rgba(8,10,20,.35)}
+.pr-tutdlg::backdrop,.qibla-dlg::backdrop{background:rgba(8,10,16,.55);backdrop-filter:blur(4px)}
+.pr-tutdlg form,.qibla-dlg form{display:flex;flex-direction:column;max-height:calc(100vh - 24px);overflow:auto}
+.pr-tutscene{padding:10px}
+.pr-scene{width:100%;height:auto;display:block;border-radius:14px}
+.pr-tutinfo{margin:0 12px 10px;padding:9px 10px;border-radius:10px;background:var(--soft);color:var(--muted);font-size:10.5px;font-weight:700;line-height:1.9}
+.qb-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px}
+.qb-ring{position:relative;width:220px;height:220px;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,#fff,#eef2ff);display:grid;place-items:center}
+.qb-needle{position:absolute;width:4px;height:90px;background:linear-gradient(var(--brand),#ef4444);border-radius:4px;transform-origin:50% 100%;top:20px;transition:transform .2s linear}
+.qb-dot{width:14px;height:14px;border-radius:50%;background:var(--brand)}
+.qb-n{position:absolute;top:6px;font-size:10px;font-weight:900;color:var(--muted)}
+.qb-info{font-size:10.5px;font-weight:800;color:var(--muted);text-align:center;line-height:1.9}
+:root[data-theme="dark"] .pr-menurow,:root[data-theme="dark"] .pr-hidechk{background:#1a2230;border-color:#2c3a52;color:#e7edf6}
+:root[data-theme="dark"] .qb-ring{background:radial-gradient(circle,#1e293b,#0f172a)}

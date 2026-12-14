@@ -6725,6 +6725,13 @@ function applyFontScale() {
 const view = $('view');
 
 function render() {
+  /* کلاس تب روی body برای قواعد نمایش عناصر شناور */
+  try {
+    if (!window.__tabClassSet) window.__tabClassSet = true;
+    ['home','tx','obl','notes','report'].forEach(function (t) { document.body.classList.remove('tab-' + t); });
+    document.body.classList.add('tab-' + (S.tab || 'home'));
+  } catch (e) { }
+
   /* اگر صفحه/زیرصفحه عوض شده باشد، از بالای صفحه شروع می‌کنیم؛
      وگرنه موقعیت اسکرول حفظ می‌شود تا صفحه نپرد */
   var key = (S.tab || '') + '|' + (S.oblTab || '') + '|' + (S.detailLoan ? '1' : '0');
@@ -23835,13 +23842,13 @@ setInterval(function () {
     for (var hh = 0; hh < 24; hh++) {
       var o = document.createElement('option');
       o.value = hh;
-      o.textContent = pad2(hh);
+      o.textContent = (typeof fa === 'function' ? fa(pad2(hh)) : pad2(hh));
       dlg.querySelector('#aeHour').appendChild(o);
     }
     for (var mm = 0; mm < 60; mm++) {
       var o2 = document.createElement('option');
       o2.value = mm;
-      o2.textContent = pad2(mm);
+      o2.textContent = (typeof fa === 'function' ? fa(pad2(mm)) : pad2(mm));
       dlg.querySelector('#aeMinute').appendChild(o2);
     }
 
