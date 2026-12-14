@@ -24281,7 +24281,7 @@ setInterval(function () {
     try {
       if (!dlg) return true;
       if (dlg.hasAttribute('data-own-back')) return true;
-      return !!dlg.querySelector('.pr-x, .ap-back, .ap-close, .dlg-back-btn, .dlg-back, #svcBack, #apkX, .apk-x, [data-nav-back]');
+      return !!dlg.querySelector('.pr-x, .ap-back, .ap-close, .dlg-back-btn, .dlg-back, #svcBack, #apkX, .apk-x, .dd-x, #ddX, [data-nav-back]');
     } catch (e) { return true; }
   }
 
