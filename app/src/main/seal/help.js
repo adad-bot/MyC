@@ -1379,7 +1379,7 @@
 (function () {
   'use strict';
 
-  var SKIP = { helpCenterDlg: 1, helpMsgDlg: 1 };
+  var SKIP = { helpCenterDlg: 1, helpMsgDlg: 1, dateDlg: 1 };
 
   function makeBtn(dlg) {
     try {

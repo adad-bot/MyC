@@ -5178,6 +5178,11 @@ function buildTodayOccCard() {
     card.appendChild(row);
   });
 
+  /* کل کارت (نه فقط ردیف‌ها) کلیک‌پذیر باشد */
+  card.addEventListener('click', function () {
+    try { openOccDay(jdn); } catch (e) { }
+  });
+
   return card;
 }
 
@@ -12727,6 +12732,24 @@ function licInfo() {
 /* ---------- پیام‌های زیبا ---------- */
 function licDialog(title, bodyHtml, buttons, opts) {
   let dlg = document.getElementById('licDlg');
+
+  /* اگر پنجرهٔ دیگری باز است، لایسنس را به بعد از بسته‌شدن آن موکول کن */
+  try {
+    const others = [...document.querySelectorAll('dialog[open]')].filter(d => d.id !== 'licDlg');
+    if (others.length) {
+      const top = others[others.length - 1];
+      const run = function () {
+        try { top.removeEventListener('close', run); } catch (e) { }
+        setTimeout(function () {
+          if (!document.querySelector('dialog[open]')) {
+            try { licDialog(title, bodyHtml, buttons, opts); } catch (e) { }
+          }
+        }, 150);
+      };
+      top.addEventListener('close', run);
+      return dlg;
+    }
+  } catch (e) { }
 
   if (!dlg) {
     dlg = document.createElement('dialog');
@@ -21073,7 +21096,7 @@ function setDynamicCal(on) {
 
 function mycWeatherCfg() {
   var DEF = {
-    enabled: true,
+    enabled: false,
     type: 'auto',
     speed: 40,
     density: 25,
@@ -24121,43 +24144,29 @@ setInterval(function () {
 })();
 
 /* =========================================================
-   پشتهٔ سراسری بازگشت (MYC_NAV_STACK_V1)
-   هر پنجره‌ای که باز می‌شود، نقطهٔ ورود، اسکرول و فوکوس
-   ذخیره می‌شود؛ بازگشت دقیقاً همان‌جا برمی‌گردد.
+   ناوبری واحد (MYC_NAV_V2)
+   یک پیاده‌سازی: __mycNavStack (state) + __mycDlgOrder (پنجره‌ها)
+   - بازگشت: آخرین پنجرهٔ باز → یک لایهٔ state → خانه
+   - فقط یک دکمهٔ بازگشت تزریقی، فقط برای پنجره‌های بدون کنترل اختصاصی
    ========================================================= */
 (function () {
   'use strict';
 
-  if (window.__mycNavStackV1) return;
-  window.__mycNavStackV1 = true;
+  if (window.__mycNavV2) return;
+  window.__mycNavV2 = true;
 
-  var proto = window.HTMLDialogElement && HTMLDialogElement.prototype;
-  if (!proto) return;
-
-  var stack = [];
-  var _showModal = proto.showModal;
-  var _show = proto.show;
-  var _close = proto.close;
-
-  function snapPage() {
-    var v = document.getElementById('view');
-    return {
-      y: window.scrollY || window.pageYOffset || 0,
-      v: v ? (v.scrollTop || 0) : 0
-    };
+  function ownBack(dlg) {
+    try {
+      if (!dlg) return true;
+      if (dlg.hasAttribute('data-own-back')) return true;
+      return !!dlg.querySelector('.pr-x, .ap-back, .ap-close, .dlg-back-btn, .dlg-back, #svcBack, #apkX, .apk-x, [data-nav-back]');
+    } catch (e) { return true; }
   }
 
-  function focusOf(el2) {
+  function ensureBack(dlg) {
     try {
-      if (!el2 || el2 === document.body) return null;
-      if (!el2.focus) return null;
-      return el2;
-    } catch (e) { return null; }
-  }
-
-  function injectBack(dlg) {
-    try {
-      if (!dlg || !dlg.id) return;
+      if (!dlg || !dlg.id || ownBack(dlg)) return;
+      if (dlg.id === 'dateDlg') return; /* دکمه‌های ماه قبل/بعد در هدر همان پنجره‌اند */
       if (dlg.querySelector(':scope > .dlg-back-btn')) return;
 
       var b = document.createElement('button');
@@ -24166,200 +24175,46 @@ setInterval(function () {
       b.setAttribute('aria-label', 'بازگشت');
       b.title = 'بازگشت';
       b.innerHTML = '<span class="dbb-glyph">‹</span>';
-
       b.addEventListener('click', function (ev) {
         try { ev.preventDefault(); ev.stopPropagation(); } catch (e) { }
         try { window.mycBack && window.mycBack(); } catch (e) { }
       });
-
       dlg.appendChild(b);
     } catch (e) { }
   }
 
-  function push(dlg) {
-    try {
-      var top = stack.length ? stack[stack.length - 1] : null;
-      var op = focusOf(document.activeElement);
-      var caret = null;
-
-      try {
-        if (op && (op.tagName === 'INPUT' || op.tagName === 'TEXTAREA') &&
-            typeof op.selectionStart === 'number') {
-          caret = { start: op.selectionStart, end: op.selectionEnd };
-        }
-      } catch (e) { }
-
-      var entry = {
-        dlg: dlg,
-        opener: op,
-        caret: caret,
-        page: snapPage(),
-        scrollTop: 0,
-        parentScrollTop: top ? (top.dlg.scrollTop || 0) : 0,
-        at: Date.now()
-      };
-
-      stack.push(entry);
-
-      setTimeout(function () {
-        try { entry.scrollTop = dlg.scrollTop || 0; } catch (e) { }
-      }, 0);
-
-      injectBack(dlg);
-    } catch (e) { }
-  }
-
-  function restore(entry) {
-    try {
-      var top = stack.length ? stack[stack.length - 1] : null;
-
-      if (top && top.dlg && top.dlg.open) {
-        var keep = (typeof entry.parentScrollTop === 'number' && entry.parentScrollTop > 0)
-          ? entry.parentScrollTop : (top.scrollTop || 0);
-        try { top.dlg.scrollTop = keep; } catch (e) { }
-        /* چند تلاش برای پایدار ماندن اسکرول پس از چیدمان */
-        try {
-          setTimeout(function () { try { top.dlg.scrollTop = keep; } catch (e2) { } }, 60);
-          setTimeout(function () { try { top.dlg.scrollTop = keep; } catch (e2) { } }, 220);
-        } catch (e) { }
-      } else {
-        try { window.scrollTo(0, entry.page.y || 0); } catch (e) { }
-        try {
-          var v = document.getElementById('view');
-          if (v && entry.page.v) v.scrollTop = entry.page.v;
-        } catch (e) { }
+  /* یک ناظر: هر پنجرهٔ تازه‌بازشده حداکثر یک دکمهٔ بازگشت می‌گیرد */
+  try {
+    var mo = new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var t = list[i].target;
+        if (t && t.tagName === 'DIALOG' && t.open) ensureBack(t);
       }
+    });
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  } catch (e) { }
 
-      var f = entry.opener;
-      if (f && f.isConnected) {
-        setTimeout(function () {
-          try { f.focus({ preventScroll: true }); } catch (e) { try { f.focus(); } catch (e2) { } }
-
-          try {
-            if (entry.caret && typeof f.setSelectionRange === 'function') {
-              f.setSelectionRange(entry.caret.start, entry.caret.end);
-            }
-          } catch (e) { }
-        }, 40);
-      }
-    } catch (e) { }
-  }
-
-  function drop(dlg) {
-    for (var i = stack.length - 1; i >= 0; i--) {
-      if (stack[i].dlg === dlg) {
-        var entry = stack[i];
-        try { entry.scrollTop = dlg.scrollTop || entry.scrollTop || 0; } catch (e) { }
-        stack.splice(i, 1);
-
-        /* اگر بالاترین لایه بود، به لایهٔ قبل برگرد */
-        if (i === stack.length) restore(entry);
-        return entry;
-      }
-    }
-    return null;
-  }
-
-  proto.showModal = function () {
-    var r = _showModal.apply(this, arguments);
-    try { push(this); } catch (e) { }
-    return r;
-  };
-
-  proto.show = function () {
-    var r = _show.apply(this, arguments);
-    try { push(this); } catch (e) { }
-    return r;
-  };
-
-  proto.close = function () {
-    var r = _close.apply(this, arguments);
-    try { drop(this); } catch (e) { }
-    return r;
-  };
-
-  /* بستن با کلید Esc هم از پشته عبور کند */
+  /* Esc فقط از مسیر واحد */
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
-    if (!stack.length) return;
-
-    var top = stack[stack.length - 1];
-    if (top && top.dlg && top.dlg.open) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      try { top.dlg.close(); } catch (e) { }
-    }
-  }, true);
-
-  function back() {
-    try {
-      /* آخرین پنجرهٔ باز از نظر پشته */
-      for (var i = stack.length - 1; i >= 0; i--) {
-        var d = stack[i].dlg;
-        if (d && d.open) {
-          try { d.close(); } catch (e) { }
-          return true;
-        }
-      }
-
-      /* اگر پشته خالی شد ولی پنجره‌ای باز مانده (بازشده پیش از این ماژول) */
-      var any = document.querySelectorAll('dialog[open]');
-      if (any.length) {
-        try { any[any.length - 1].close(); } catch (e) { }
-        return true;
-      }
-    } catch (e) { }
-    return false;
-  }
-
-  var prevAndroidBack = window.onAndroidBack;
-  var prevMycBack = window.mycBack;
-
-  window.mycBack = function () {
-    if (back()) return true;
-    try { if (typeof prevMycBack === 'function') return prevMycBack(); } catch (e) { }
-    return false;
-  };
-
-  window.onAndroidBack = function () {
-    if (back()) return;
-    try { if (typeof prevAndroidBack === 'function') return prevAndroidBack(); } catch (e) { }
-  };
-
-  /* پنجره‌هایی که پیش از بارگذاری این ماژول باز بوده‌اند */
-  function __navInitialScan() {
-    try {
-      var list = document.querySelectorAll('dialog[open]');
-      for (var i = 0; i < list.length; i++) {
-        var d = list[i];
-        var known = false;
-        for (var k = 0; k < stack.length; k++) if (stack[k].dlg === d) { known = true; break; }
-        if (!known) {
-          stack.push({ dlg: d, opener: null, caret: null, page: snapPage(), scrollTop: d.scrollTop || 0, parentScrollTop: 0, at: Date.now() });
-          injectBack(d);
-        }
-      }
-    } catch (e) { }
-  }
-
-  setTimeout(__navInitialScan, 400);
-  setInterval(__navInitialScan, 1500);
-
-  /* هر دکمه‌ای که data-nav-back دارد، از پشته برمی‌گردد */
-  document.addEventListener('click', function (ev) {
-    try {
-      var b = ev.target && ev.target.closest ? ev.target.closest('[data-nav-back]') : null;
-      if (!b) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      if (window.mycBack) window.mycBack();
-    } catch (e) { }
+    var any = document.querySelector('dialog[open]');
+    if (!any) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    try { window.mycBack && window.mycBack(); } catch (e) { }
   }, true);
 
   window.MYC_NAV = {
-    depth: function () { return stack.length; },
-    back: back,
-    top: function () { return stack.length ? stack[stack.length - 1].dlg.id : ''; }
+    depth: function () {
+      try { return (window.__mycDlgOrder || []).filter(function (d) { return d && d.open; }).length; } catch (e) { return 0; }
+    },
+    back: function () { return window.mycBack ? window.mycBack() : false; },
+    top: function () {
+      try {
+        var l = (window.__mycDlgOrder || []).filter(function (d) { return d && d.open; });
+        return l.length ? l[l.length - 1].id : '';
+      } catch (e) { return ''; }
+    }
   };
 })();
 

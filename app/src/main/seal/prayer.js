@@ -877,15 +877,43 @@
         times.appendChild(e);
       } else {
         var np = nextPrayer(t);
+        var TDESC = {
+          fajr: 'از طلوع فجر صادق تا طلوع آفتاب؛ وقت نماز صبح.',
+          sunrise: 'لبهٔ بالای خورشید از افق شرقی پیدا می‌شود؛ پایان وقت نماز صبح.',
+          dhuhr: 'خورشید از وسط آسمان می‌گذرد (زوال)؛ آغاز وقت ظهر.',
+          asr: 'پایان وقت اختصاصی ظهر؛ وقت عصر تا غروب ادامه دارد.',
+          sunset: 'قرص خورشید در افق غربی پنهان می‌شود.',
+          maghrib: 'پس از از بین رفتن سرخی سمت مشرق؛ وقت نماز مغرب.',
+          isha: 'پس از مغرب تا نیمه‌شب شرعی؛ وقت نماز عشاء.',
+          midnight: 'میانهٔ مغرب تا فجر فردا؛ پایان وقت عشاء.'
+        };
+
+        var info = dlg.querySelector('#prTimeInfo');
+        if (!info) {
+          info = document.createElement('div');
+          info.id = 'prTimeInfo';
+          info.className = 'pr-timeinfo';
+          times.parentNode.insertBefore(info, times.nextSibling);
+        }
+        info.textContent = 'روی هر وقت شرعی بزن تا توضیحش را ببینی.';
+
         [['fajr', 'صبح'], ['sunrise', 'طلوع'], ['dhuhr', 'ظهر'], ['asr', 'عصر'],
          ['sunset', 'غروب'], ['maghrib', 'مغرب'], ['isha', 'عشاء'], ['midnight', 'نیمه‌شب']].forEach(function (x) {
-          var cell = document.createElement('div');
+          var cell = document.createElement('button');
+          cell.type = 'button';
           cell.className = 'pr-t' + (x[0] === np.key ? ' on' : '');
           var k = document.createElement('span');
           k.textContent = x[1];
           var v = document.createElement('b');
           v.textContent = hm(t[x[0]]);
           cell.append(k, v);
+
+          cell.addEventListener('click', function () {
+            dlg.querySelectorAll('#prTimes .pr-t').forEach(function (z) { z.classList.remove('sel'); });
+            cell.classList.add('sel');
+            info.textContent = x[1] + ' — ' + (TDESC[x[0]] || '') + ' (ساعت ' + hm(t[x[0]]) + ')';
+          });
+
           times.appendChild(cell);
         });
       }
@@ -1216,6 +1244,40 @@
       note.className = 'pr-step-note';
       note.textContent = 'اوقات این برنامه بر پایهٔ فجر ۱۷٫۷ درجه و مغرب ۴٫۵ درجه (روش شیعه) و برای شهر انتخابی محاسبه می‌شود.';
       body.appendChild(note);
+
+      /* انتخابگر آموزشی: هر وقت شرعی با توضیح مستقل */
+      var TUT = [
+        ['fajr', 'اذان صبح', 'از طلوع فجر صادق تا طلوع آفتاب؛ وقت نماز صبح.'],
+        ['sunrise', 'طلوع آفتاب', 'لبهٔ بالای خورشید از افق شرقی پیدا می‌شود و وقت نماز صبح پایان می‌یابد.'],
+        ['dhuhr', 'ظهر شرعی', 'خورشید از وسط آسمان می‌گذرد (زوال)؛ وقت نماز ظهر آغاز می‌شود.'],
+        ['asr', 'عصر', 'پایان وقت اختصاصی ظهر؛ وقت نماز عصر تا غروب ادامه دارد.'],
+        ['sunset', 'غروب آفتاب', 'قرص خورشید در افق غربی پنهان می‌شود.'],
+        ['maghrib', 'اذان مغرب', 'پس از از بین رفتن سرخی سمت مشرق (حدود ۱۵ دقیقه بعد از غروب).'],
+        ['isha', 'عشاء', 'پس از مغرب آغاز و تا نیمه‌شب شرعی ادامه دارد.'],
+        ['midnight', 'نیمه‌شب شرعی', 'میانهٔ فاصلهٔ مغرب تا فجر فردا؛ پایان وقت عشاء.']
+      ];
+
+      var pick = document.createElement('div');
+      pick.className = 'pr-tutpick';
+      var info = document.createElement('div');
+      info.className = 'pr-tutinfo';
+      info.id = 'prTutInfo';
+      info.textContent = 'یک وقت شرعی را انتخاب کن تا توضیح آن را ببینی.';
+
+      TUT.forEach(function (row) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pr-tutchip';
+        b.textContent = row[1];
+        b.onclick = function () {
+          pick.querySelectorAll('.pr-tutchip').forEach(function (x) { x.classList.toggle('on', x === b); });
+          info.textContent = row[2];
+        };
+        pick.appendChild(b);
+      });
+
+      body.appendChild(pick);
+      body.appendChild(info);
     } catch (e) { }
   }
 
