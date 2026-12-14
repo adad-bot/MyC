@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="260" height="260">
+<defs>
+  <radialGradient id="g1" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#d9f99d" stop-opacity="0.8"/>
+    <stop offset=".35" stop-color="#d9f99d" stop-opacity="0.36"/>
+    <stop offset="1" stop-color="#d9f99d" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="g2" cx="45%" cy="40%" r="65%">
+    <stop offset="0" stop-color="#fffde7"/><stop offset=".5" stop-color="#d9f99d"/><stop offset="1" stop-color="#d9f99d" stop-opacity=".55"/>
+  </radialGradient>
+  <linearGradient id="w1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset="1" stop-color="#cbd5e1" stop-opacity=".35"/></linearGradient>
+  <filter id="blur1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+  <filter id="blur2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<!-- big glow -->
+<circle cx="150" cy="176" r="92" fill="url(#g1)" filter="url(#blur1)"/>
+<circle cx="150" cy="176" r="46" fill="url(#g1)"/>
+<!-- wings -->
+<g>
+  <path d="M150 130 C118 104 84 80 56 66 C78 104 106 134 146 152Z" fill="url(#w1)" stroke="#e2e8f0" stroke-width="1" opacity=".9"/>
+  <path d="M154 130 C186 100 220 76 248 62 C228 102 200 132 160 152Z" fill="url(#w1)" stroke="#e2e8f0" stroke-width="1" opacity=".9"/>
+  <path d="M150 132 C128 114 104 96 82 84" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".6"/>
+  <path d="M154 132 C176 112 200 94 222 82" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".6"/>
+</g>
+<!-- body -->
+<g>
+  <ellipse cx="150" cy="120" rx="11" ry="18" fill="#2a331b"/>
+  <path d="M139 120 C139 106 161 106 161 120 L160 132 C152 138 148 138 140 132Z" fill="#a3e635"/>
+  <ellipse cx="150" cy="150" rx="15" ry="10" fill="#2a331b"/>
+  <ellipse cx="150" cy="176" rx="19" ry="26" fill="url(#g2)" filter="url(#blur2)"/>
+  <ellipse cx="150" cy="176" rx="15" ry="22" fill="url(#g2)"/>
+  <ellipse cx="150" cy="178" rx="7" ry="11" fill="#fffde7" opacity=".85"/>
+  <path d="M144 162 C144 174 146 188 150 196" stroke="#ffffff" stroke-width="1.2" opacity=".35" fill="none"/>
+  <path d="M156 162 C156 174 154 188 150 196" stroke="#ffffff" stroke-width="1.2" opacity=".3" fill="none"/>
+</g>
+<!-- head + antennae -->
+<circle cx="150" cy="102" r="10" fill="#2a331b"/>
+<path d="M146 94 C138 80 130 70 120 62" stroke="#2a331b" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M154 94 C162 80 170 70 180 62" stroke="#2a331b" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="119" cy="61" r="2.2" fill="#2a331b"/><circle cx="181" cy="61" r="2.2" fill="#2a331b"/>
+<!-- legs -->
+<g stroke="#2a331b" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85">
+  <path d="M141 138 L128 156"/><path d="M143 146 L132 168"/>
+  <path d="M159 138 L172 156"/><path d="M157 146 L168 168"/>
+</g>
+</svg>

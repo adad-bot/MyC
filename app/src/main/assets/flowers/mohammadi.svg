@@ -1,0 +1,27 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" width="200" height="220">
+  <defs>
+    <radialGradient id="p1" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#db2777"/></radialGradient>
+    <radialGradient id="p2" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#fce7f3"/><stop offset="1" stop-color="#ec4899"/></radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+  </defs>
+  <!-- stem + leaves -->
+  <path d="M100 130 C102 165 96 190 100 214" stroke="#166534" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M100 178 C80 170 68 156 62 140 C82 142 96 154 100 166Z" fill="url(#leaf)"/>
+  <path d="M101 190 C120 184 134 172 140 156 C120 158 106 168 100 180Z" fill="url(#leaf)"/>
+  <path d="M98 160 C82 156 72 146 66 134 C82 136 93 145 98 154Z" fill="#22c55e" opacity=".85"/>
+  <!-- outer petals -->
+  <g>
+    <ellipse cx="100" cy="72" rx="46" ry="38" fill="url(#p1)"/>
+    <ellipse cx="66" cy="92" rx="35" ry="30" fill="url(#p2)" transform="rotate(-30 66 92)"/>
+    <ellipse cx="134" cy="92" rx="35" ry="30" fill="url(#p2)" transform="rotate(30 134 92)"/>
+  </g>
+  <!-- middle petals -->
+  <g>
+    <ellipse cx="100" cy="72" rx="30" ry="24" fill="#f472b6" opacity=".9"/>
+    <ellipse cx="84" cy="84" rx="22" ry="17" fill="#f9a8d4" transform="rotate(-25 84 84)"/>
+    <ellipse cx="116" cy="84" rx="22" ry="17" fill="#f9a8d4" transform="rotate(25 116 84)"/>
+  </g>
+  <!-- inner swirl -->
+  <path d="M100 60 C112 62 120 72 118 84 C116 96 104 100 94 96 C86 92 84 82 90 76 C95 71 104 74 104 81" fill="none" stroke="#be185d" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+  <circle cx="100" cy="84" r="10" fill="#be185d" opacity=".35"/>
+</svg>

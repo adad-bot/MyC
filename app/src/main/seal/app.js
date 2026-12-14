@@ -21260,6 +21260,8 @@ try {
 
 /* ================= افکت برف / برگ روی کارت تاریخ صفحهٔ اصلی ================= */
 var __mycWeatherFX = null;
+var __mycWxPreview = null;
+var __mycWxT1 = 0, __mycWxT2 = 0;
 
 /* ================= افکت آب‌وهوا: تنظیمات + رندر ================= */
 /* تنظیم «نمای پویای تقویم» */
@@ -21349,6 +21351,33 @@ function mycWeatherType() {
   return c.type;
 }
 
+function mycIsDay() {
+  try {
+    var t = (window.MYC_PRAYER && window.MYC_PRAYER.times) ? window.MYC_PRAYER.times() : null;
+    if (!t || !isFinite(t.sunrise) || !isFinite(t.sunset)) return true;
+    var now = new Date();
+    var cur = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+    return cur >= t.sunrise && cur <= t.sunset;
+  } catch (e) { return true; }
+}
+
+function mycWeatherResolvedType() {
+  var raw = mycWeatherType();
+  if (raw === 'sun') return mycIsDay() ? 'summer' : 'firefly';
+  return raw;
+}
+
+function mycWeatherMaybeSwitch() {
+  try {
+    if (!S || S.tab !== 'home') return;
+    var c = mycWeatherCfg();
+    if (!c.enabled || c.type === 'none') return;
+    var t = mycWeatherResolvedType();
+    if (!t || t === 'none') return;
+    if (window.__mycWeatherCur !== t) mycWeatherRefresh();
+  } catch (e) { }
+}
+
 function mycWeatherSave() {
   try { save(); } catch (e) { }
 }
@@ -21369,8 +21398,9 @@ function mycWeatherRefresh() {
 
     if (!c.enabled || c.type === 'none') return;
 
-    var type = mycWeatherType();
+    var type = mycWeatherResolvedType();
     if (!type || type === 'none') return;
+    window.__mycWeatherCur = type;
 
     var sp = (Number(c.speed) || 40) / 100;
     var speed = 0.12 + sp * 0.63;
@@ -21441,14 +21471,16 @@ function mycWeatherSettings() {
         '</form>';
 
       document.body.appendChild(dlg);
-      dlg.querySelector('#wxX').onclick = function () { try { dlg.close(); } catch (e) { } };
-      dlg.querySelector('#wxClose').onclick = function () { try { dlg.close(); } catch (e) { } };
+      var stopPrev = function () { try { if (__mycWxPreview && __mycWxPreview.stop) __mycWxPreview.stop(); } catch (e) { } __mycWxPreview = null; try { if (typeof __mycWxT1 !== 'undefined' && __mycWxT1) clearTimeout(__mycWxT1); if (typeof __mycWxT2 !== 'undefined' && __mycWxT2) clearTimeout(__mycWxT2); __mycWxT1 = __mycWxT2 = 0; } catch (e) { } };
+      dlg.querySelector('#wxX').onclick = function () { stopPrev(); try { dlg.close(); } catch (e) { } };
+      dlg.querySelector('#wxClose').onclick = function () { stopPrev(); try { dlg.close(); } catch (e) { } };
+      dlg.addEventListener('close', stopPrev);
     }
 
     var SEASONS = [
       ['auto', 'خودکار', 'فصل جاری', '🍃'],
       ['petal', 'بهار', 'گلبرگ محمدی', '🌸'],
-      ['sun', 'تابستان', 'تلألو آفتاب', '☀️'],
+      ['sun', 'تابستان', 'پروانه و تلألو نور', '☀️'],
       ['leaf', 'پاییز', 'برگریزان', '🍂'],
       ['snow', 'زمستان', 'برف', '❄️']
     ];
@@ -21501,18 +21533,21 @@ function mycWeatherSettings() {
 
     function wxPreview() {
       try {
+        if (!dlg.open) return;
         var box = dlg.querySelector('#wxPreview');
         box.textContent = '';
 
         if (!window.HQWeatherFX) return;
+        try { if (__mycWxPreview && __mycWxPreview.stop) __mycWxPreview.stop(); } catch (e) { }
+        __mycWxPreview = null;
 
-        var type = mycWeatherType();
+        var type = mycWeatherResolvedType();
         if (!type || type === 'none') return;
 
         var sp = (Number(c.speed) || 40) / 100;
         var ds = Math.round(10 + ((Number(c.density) || 45) / 100) * 26);
 
-        HQWeatherFX.start(box, {
+        __mycWxPreview = HQWeatherFX.start(box, {
           type: type,
           density: ds,
           speed: 0.12 + sp * 0.63,
@@ -21523,24 +21558,36 @@ function mycWeatherSettings() {
 
     var en = dlg.querySelector('#wxEnabled');
     en.checked = !!c.enabled;
-    en.onchange = function () { c.enabled = en.checked; mycWeatherSave(); mycWeatherRefresh(); };
+    en.onchange = function () { c.enabled = en.checked; mycWeatherSave(); try { if (!c.enabled && __mycWxPreview && __mycWxPreview.stop) { __mycWxPreview.stop(); __mycWxPreview = null; } } catch (e) { } mycWeatherRefresh(); };
 
     var sp = dlg.querySelector('#wxSpeed');
     var spv = dlg.querySelector('#wxSpeedVal');
     sp.value = c.speed || 40;
     spv.textContent = fa(sp.value);
-    sp.oninput = function () { c.speed = Number(sp.value); spv.textContent = fa(sp.value); mycWeatherSave(); mycWeatherRefresh(); };
+    sp.oninput = function () {
+      c.speed = Number(sp.value); spv.textContent = fa(sp.value); mycWeatherSave();
+      var v = 0.12 + (Number(c.speed) || 40) / 100 * 0.63;
+      try { if (__mycWeatherFX && __mycWeatherFX.setSpeed) __mycWeatherFX.setSpeed(v); else mycWeatherRefresh(); } catch (e) { }
+      try { if (__mycWxPreview && __mycWxPreview.setSpeed) __mycWxPreview.setSpeed(v); } catch (e) { }
+    };
 
     var dn = dlg.querySelector('#wxDens');
     var dnv = dlg.querySelector('#wxDensVal');
     dn.value = c.density || 45;
     dnv.textContent = fa(dn.value);
-    dn.oninput = function () { c.density = Number(dn.value); dnv.textContent = fa(dn.value); mycWeatherSave(); mycWeatherRefresh(); };
+    dn.oninput = function () {
+      c.density = Number(dn.value); dnv.textContent = fa(dn.value); mycWeatherSave();
+      var v = Math.round(6 + ((Number(c.density) || 25) / 100) * 34);
+      var pv = Math.round(10 + ((Number(c.density) || 25) / 100) * 26);
+      try { if (__mycWeatherFX && __mycWeatherFX.setDensity) __mycWeatherFX.setDensity(v); else mycWeatherRefresh(); } catch (e) { }
+      try { if (__mycWxPreview && __mycWxPreview.setDensity) __mycWxPreview.setDensity(pv); } catch (e) { }
+    };
 
     if (!dlg.open) dlg.showModal();
     /* پیش‌نمایش باید بعد از باز شدن ساخته شود تا اندازه داشته باشد */
-    setTimeout(wxPreview, 120);
-    setTimeout(wxPreview, 420);
+    try { if (__mycWxT1) clearTimeout(__mycWxT1); if (__mycWxT2) clearTimeout(__mycWxT2); } catch (e) { }
+    __mycWxT1 = setTimeout(wxPreview, 120);
+    __mycWxT2 = setTimeout(wxPreview, 420);
   } catch (e) { }
 }
 
@@ -22201,7 +22248,14 @@ window.onAndroidBack = function () {
 window.mycBack = __mycBack;
 
 /* تازه‌سازی آفتاب/ماه هر دقیقه */
-setInterval(function () { try { if (S && S.tab === 'home' && dynamicCalOn()) { applySunVars(); refreshSkyIcon(); } } catch (e) { } }, 60000);
+setInterval(function () {
+  try {
+    if (S && S.tab === 'home') {
+      if (dynamicCalOn()) { applySunVars(); refreshSkyIcon(); }
+      if (typeof mycWeatherMaybeSwitch === 'function') mycWeatherMaybeSwitch();
+    }
+  } catch (e) { }
+}, 60000);
 
 
 /* ثبت snapshot قبل از هر رندر */

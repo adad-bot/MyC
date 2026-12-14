@@ -1,0 +1,50 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="400" height="440">
+<defs>
+<radialGradient id="vp1" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#ede9fe"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4c1d95"/></radialGradient>
+<radialGradient id="vp2" cx="50%" cy="40%" r="72%"><stop offset="0" stop-color="#e9d5ff"/><stop offset=".55" stop-color="#7c3aed"/><stop offset="1" stop-color="#3b0764"/></radialGradient>
+<linearGradient id="vl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#14532d"/></linearGradient>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="petalShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#2e1065" flood-opacity=".3"/></filter>
+</defs>
+<ellipse cx="200" cy="420" rx="90" ry="12" fill="#1f2937" opacity=".18" filter="url(#soft)"/>
+<path d="M200 250 C200 320 200 380 200 428" stroke="#166534" stroke-width="7" fill="none" stroke-linecap="round"/>
+<!-- leaves -->
+<g filter="url(#petalShadow)">
+<path d="M198 356 C150 348 116 318 98 280 C146 284 184 314 198 342Z" fill="url(#vl)"/>
+<path d="M202 372 C252 364 290 338 310 300 C262 306 226 330 202 356Z" fill="url(#vl)"/>
+<path d="M198 318 C164 310 136 288 120 262 C156 264 184 286 198 304Z" fill="#16a34a" opacity=".9"/>
+</g>
+<!-- top petals (2) -->
+<ellipse cx="200" cy="176" rx="118" ry="100" fill="#6d28d9"/>
+<g filter="url(#petalShadow)">
+<path d="M196 120 C248 90 306 116 300 166 C296 190 274 208 248 212 C248 168 226 138 196 120Z" fill="url(#vp2)"/>
+<path d="M196 120 C144 90 86 116 92 166 C96 190 118 208 144 212 C144 168 164 138 196 120Z" fill="url(#vp2)"/>
+</g>
+<!-- side petals -->
+<g filter="url(#petalShadow)">
+<path d="M196 152 C150 132 86 152 78 208 C72 244 106 268 150 260 C164 240 184 228 200 226 C216 228 236 240 250 260 C294 268 328 244 322 208 C314 152 250 132 196 152Z" fill="url(#vp1)"/>
+</g>
+<!-- bottom large petal -->
+<g filter="url(#petalShadow)">
+<path d="M196 214 C236 222 284 246 292 288 C300 330 258 358 200 360 C142 358 100 330 108 288 C116 246 158 222 196 214Z" fill="url(#vp1)"/>
+</g>
+<!-- dark blotch + yellow center on bottom petal -->
+<path d="M146 280 C164 252 186 244 200 250 C214 244 236 252 254 280 C232 310 214 318 200 320 C186 318 168 310 146 280Z" fill="#3b0764" opacity=".78"/>
+<circle cx="200" cy="272" r="16" fill="#facc15"/>
+<circle cx="192" cy="256" r="5" fill="#fde68a"/>
+<circle cx="210" cy="258" r="4" fill="#fde68a"/>
+<!-- whiskers -->
+<g stroke="#2e1065" stroke-width="3" stroke-linecap="round" opacity=".75" fill="none">
+<path d="M188 286 L176 318"/><path d="M198 288 L198 322"/><path d="M208 286 L220 316"/>
+<path d="M180 294 L160 310"/><path d="M220 292 L240 308"/>
+</g>
+<!-- petal veins -->
+<g stroke="#4c1d95" stroke-width="2" fill="none" opacity=".35" stroke-linecap="round">
+<path d="M196 126 C182 150 170 176 166 204"/>
+<path d="M196 126 C214 150 230 176 234 204"/>
+<path d="M200 224 C200 246 200 266 200 286"/>
+</g>
+<!-- highlights -->
+<path d="M110 196 C124 176 144 166 164 164" stroke="#f5f3ff" stroke-width="4" fill="none" opacity=".4" stroke-linecap="round"/>
+<path d="M140 320 C162 340 180 346 200 346" stroke="#f5f3ff" stroke-width="3" fill="none" opacity=".25" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,38 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="400" height="440">
+<defs>
+<radialGradient id="rp1" cx="45%" cy="32%" r="78%"><stop offset="0" stop-color="#ffe4e4"/><stop offset=".5" stop-color="#ef4444"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient>
+<radialGradient id="rp2" cx="50%" cy="40%" r="72%"><stop offset="0" stop-color="#fecaca"/><stop offset=".6" stop-color="#dc2626"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient>
+<linearGradient id="rl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#14532d"/></linearGradient>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="petalShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#450a0a" flood-opacity=".3"/></filter>
+</defs>
+<ellipse cx="200" cy="420" rx="80" ry="12" fill="#1f2937" opacity=".18" filter="url(#soft)"/>
+<path d="M198 252 C196 310 206 380 200 428" stroke="#14532d" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path d="M204 270 C200 316 206 376 201 424" stroke="#22c55e" stroke-width="2.2" fill="none" opacity=".45" stroke-linecap="round"/>
+<g filter="url(#petalShadow)">
+<path d="M197 348 C150 338 118 310 100 272 C146 278 182 306 198 334Z" fill="url(#rl)"/>
+<path d="M202 366 C248 358 284 336 302 302 C258 308 224 330 202 352Z" fill="url(#rl)"/>
+<path d="M196 314 C152 306 126 286 110 258 C150 262 182 284 197 304Z" fill="#15803d" opacity=".95"/>
+</g>
+<g fill="#14532d">
+<path d="M160 264 C158 288 174 302 196 306 C218 302 234 288 232 264 C218 276 208 282 196 284 C184 282 172 276 160 264Z"/>
+</g>
+<!-- outer petals -->
+<g filter="url(#petalShadow)">
+<path d="M196 252 C124 250 74 214 76 166 C78 118 122 84 166 100 C150 62 190 34 224 60 C262 36 292 80 274 114 C310 116 328 166 300 200 C342 218 322 270 268 256 C244 272 214 268 196 252Z" fill="url(#rp2)"/>
+</g>
+<path d="M88 172 C110 204 144 220 184 224" stroke="#7f1d1d" stroke-width="2.4" fill="none" opacity=".3"/>
+<path d="M300 160 C286 200 250 222 212 228" stroke="#7f1d1d" stroke-width="2.4" fill="none" opacity=".3"/>
+<path d="M118 118 C142 136 164 150 186 156" stroke="#fee2e2" stroke-width="3.2" fill="none" opacity=".5"/>
+<path d="M276 110 C252 134 230 150 210 156" stroke="#fee2e2" stroke-width="3" fill="none" opacity=".45"/>
+<!-- inner petals -->
+<g filter="url(#petalShadow)">
+<path d="M196 242 C152 236 118 206 120 170 C122 138 154 118 184 134 C172 106 202 86 226 108 C258 92 282 128 264 154 C292 172 278 212 244 220 C232 236 214 240 196 242Z" fill="url(#rp1)"/>
+</g>
+<path d="M130 180 C150 202 172 214 194 218" stroke="#991b1b" stroke-width="1.8" fill="none" opacity=".3"/>
+<path d="M262 172 C246 198 224 214 204 218" stroke="#991b1b" stroke-width="1.8" fill="none" opacity=".3"/>
+<!-- spiral center -->
+<path d="M196 126 C228 124 248 150 240 180 C232 212 196 222 170 204 C150 188 148 156 170 142 C186 132 210 136 214 156 C216 170 206 182 192 180" fill="none" stroke="#450a0a" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+<path d="M198 160 C210 162 216 174 210 184" fill="none" stroke="#fecaca" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<circle cx="196" cy="174" r="16" fill="#7f1d1d" opacity=".28"/>
+</svg>
