@@ -21096,7 +21096,7 @@ function setDynamicCal(on) {
 
 function mycWeatherCfg() {
   var DEF = {
-    enabled: false,
+    enabled: true,
     type: 'auto',
     speed: 40,
     density: 25,
